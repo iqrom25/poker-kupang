@@ -21,6 +21,7 @@ export const DEFAULT_CFG = {
   clean: false,    // bersih: 2 daun harus sewarna
   penalty: false,  // juara 4 memberi kartu terbesar ke juara 1
   autoSkip: false, // pemain yang tidak punya kartu untuk melawan langsung skip sendiri
+  hint: false,     // tombol Saran yang memilihkan kartu
   points: 'rank',  // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
   end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless' (tanpa hitung poin)
   rounds: 5,
@@ -29,7 +30,7 @@ export const DEFAULT_CFG = {
 };
 const CHOICES = {
   arena: ARENAS.map(a => a[0]),
-  law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], autoSkip: [true, false], points: ['win', 'rank'],
+  law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], autoSkip: [true, false], hint: [true, false], points: ['win', 'rank'],
   end: ['rounds', 'points', 'endless'], timer: [0, 15, 30, 60]
 };
 export const LIMITS = { rounds: [1, 100], target: [1, 500] }; // angka bebas dalam rentang ini

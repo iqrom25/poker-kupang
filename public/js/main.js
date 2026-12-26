@@ -25,6 +25,7 @@ const OPTS = [
   ['clean', 'Mode 2 daun', [[false, 'Kotor'], [true, 'Bersih']], 'Bersih: 2 daun harus sewarna. Kotor: 2 daun boleh beda warna.'],
   ['penalty', 'Hukuman juara 4', null, 'Juara 4 memberi kartu terbesarnya ke juara 1 di awal ronde berikutnya. Jumlah kartu tetap seimbang.'],
   ['autoSkip', 'Auto skip', null, 'Langsung skip kalau tidak ada kartu yang bisa melawan. Lawan jadi lebih mudah menebak bahwa kamu tidak punya kartunya.'],
+  ['hint', 'Tombol Saran', null, 'Tombol yang memilihkan kartu untukmu saat giliranmu. Berlaku untuk semua pemain di meja.'],
   ['end', 'Permainan berakhir', [['rounds', 'Jumlah ronde'], ['points', 'Target poin'], ['endless', 'Endless']], ''],
   ['rounds', 'Jumlah ronde', [[3, '3'], [5, '5'], [10, '10'], [20, '20']], ''],
   ['target', 'Target poin', [[5, '5'], [10, '10'], [20, '20'], [30, '30'], [50, '50']], ''],
@@ -205,7 +206,7 @@ function render(fresh) {
   }
   $('sort').textContent = manual ? 'Urut: bebas' : sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
   const c = [...sel], chk = mine && c.length ? E.check(ctx(), v.hand, c) : null, p = chk?.play || (c.length ? E.classify(c, v.cfg) : null);
-  $('play').disabled = !(mine || gift) || !c.length; $('skip').disabled = !mine || !v.pile; $('hint').disabled = !mine && !gift;
+  $('play').disabled = !(mine || gift) || !c.length; $('skip').disabled = !mine || !v.pile; $('hint').hidden = !v.cfg.hint; $('hint').disabled = !mine && !gift;
   $('play').textContent = gift ? 'Berikan' : p && p.type !== 'single' ? `Mainkan ${E.TYPE_NAMES[p.type]}` : 'Mainkan';
   status();
 }
