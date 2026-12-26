@@ -4,6 +4,7 @@ import { makeCards, ikatBand, pen, CARD_H } from './cards.js';
 import { buildPerson, disposePerson } from './person.js';
 import { LOCAL } from './avatar.js';
 import { buildArena } from './arena.js';
+import { pileSpots, LEAN } from './pile.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -113,7 +114,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
 
   // ---- ukuran layar & kamera ----
   let W = 1, H = 1, handH = 0, menu = true, camK = 1, narrow = false, offY = 0; const look = V(0, 0, 0), from = {}, goal = {};
-  const PITCH = { wide: .42, tall: .58 }, LEAN = .42; // LEAN: kartu di meja sedikit ditegakkan ke arah pemain supaya terbaca
+  const PITCH = { wide: .42, tall: .58 };
   function pose(m) {
     const a = W / H;
     if (m) return { p: V(a < 1 ? 1.5 : 3.6, 2.9, a < 1 ? 17 : 13), l: V(a < 1 ? 0 : -1.6, a < 1 ? -3 : 1.5, -3), f: a < 1 ? 58 : 44, o: 0 };
@@ -180,10 +181,11 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     const want = new Set(trick.flatMap(t => t.cards));
     let k = 0;
     for (const [c, o] of onTable) if (!want.has(c)) { onTable.delete(c); const a = k++ * .35; tween(o, { p: V(-2.5 + a * .1, .05, -9 - a), q: flat(1.2 + a), s: .5 }, 520, { arc: .6, done: () => S.remove(o) }); }
+    const s = cs(), step = n => Math.min(.64, (narrow ? 6.4 : 7) / s / n) * s, rels = trick.map(t => (t.by - me + 4) % 4), spots = pileSpots(trick.map((t, i) => ({ rel: rels[i], n: t.cards.length })), CARD_H / 2 * s, step);
     trick.forEach((t, i) => {
-      const rel = (t.by - me + 4) % 4, [dx, dz] = DIR[rel], n = t.cards.length, age = trick.length - 1 - i, s = cs(), sp = Math.min(.64, (narrow ? 6.4 : 7) / s / n), tilt = [0, .1, -.05, -.1][rel];
+      const rel = rels[i], [dx, dz] = DIR[rel];
       t.cards.forEach((c, j) => {
-        const u = (j - (n - 1) / 2) * sp * s, to = { p: V(dx * .55 + Math.cos(tilt) * u, .03 + CARD_H / 2 * s * Math.sin(LEAN) + i * .05 + j * .013, dz * .5 + (narrow ? 0 : .15) - Math.sin(tilt) * u - age * .5), q: flat(tilt, LEAN), s };
+        const a = spots[i][j], to = { p: V(a.x, a.y, a.z), q: flat(a.tilt, LEAN), s };
         let o = onTable.get(c);
         if (!o) { o = cards.table(c); const a = rel === 0 && fromHand(c); if (a) { o.position.copy(a.p); o.quaternion.copy(a.q); o.scale.setScalar(a.s); } else { o.position.set(dx * 4.2, .9, dz * 4.2); o.quaternion.setFromEuler(new THREE.Euler(0, Math.atan2(dx, dz), 0)); o.scale.setScalar(.7); }
           S.add(o); onTable.set(c, o); tween(o, to, 430, { delay: j * 45, arc: rel ? .8 : .3 }); }

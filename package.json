@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=20.11" },
-  "scripts": { "start": "node dev/server.mjs", "test": "node test/engine.test.js && node test/room.test.js && node test/mic.test.js" }
+  "scripts": { "start": "node dev/server.mjs", "test": "node test/engine.test.js && node test/room.test.js && node test/mic.test.js && node test/pile.test.js" }
 }
