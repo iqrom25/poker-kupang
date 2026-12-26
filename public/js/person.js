@@ -27,7 +27,7 @@ export function buildPerson(avatar) {
   // badan, tangan, leher
   body(lathe([[0, -.9], [1.05, -.9], [1.1, .1], [1.02, .8], [.82, 1.35], [.4, 1.68], [0, 1.72]]), mat(shirt)).scale.z = .72;
   body(new THREE.CylinderGeometry(.24, .28, .4, 12), mat(skin), 0, 1.8, 0);
-  both(s => { const a = body(new THREE.CapsuleGeometry(.2, .95, 4, 10), mat(shirt), s * .98, .72, .5); a.rotation.set(-1.05, 0, s * .32); body(ball(.23, 12, 10), mat(outfit === 2 ? accent : skin), s * .72, .98, 1.12); });
+  both(s => { const a = body(new THREE.CapsuleGeometry(.2, .95, 4, 10), mat(shirt), s * .98, .72, .5); a.rotation.set(-1.05, 0, s * .32); body(ball(.23, 12, 10), mat(outfit === 2 || outfit === 6 ? accent : skin), s * .72, .98, 1.12); });
   if (outfit === 0) { const o = body(new THREE.CylinderGeometry(1.05, 1.13, .5, 28, 1, true), sashMat(accent, shirt), 0, .72, 0); o.scale.z = .74; o.rotation.z = .22; }
   if (outfit === 1) {
     const o = body(lathe([[1.5, -.95], [1.34, .2], [1.12, 1.1], [.62, 1.72], [.44, 1.95]], 24, PI * .36, PI * 1.28), mat(accent, { side: 2 }), 0, 0, -.06); o.scale.z = .85;
@@ -43,9 +43,23 @@ export function buildPerson(avatar) {
     const a = body(new THREE.ShapeGeometry(tri), mat(0xffffff, { side: 2 }), 0, .1, .74), b = body(new THREE.ShapeGeometry(tie), mat(accent === shirt ? 0xb3202c : accent, { side: 2 }), 0, .1, .78); a.rotation.x = b.rotation.x = -.3; a.position.z = 1.0; b.position.z = 1.03;
   }
 
+  if (outfit === 5) { // baju silat: kerah menyilang, ikat pinggang tenun dengan ujung menjuntai
+    const cloth = sashMat(accent, shirt);
+    both(s => { const o = body(new THREE.CapsuleGeometry(.075, .74, 4, 10), mat(accent), s * .2, 1.15, .61); o.rotation.set(-.49, 0, -s * .5); });
+    const o = body(new THREE.CylinderGeometry(1.09, 1.13, .34, 28, 1, true), cloth, 0, .2, 0); o.scale.z = .75;
+    body(ball(.17, 12, 10), mat(accent), .42, .2, .8); both(s => { const e = body(new THREE.PlaneGeometry(.2, .75), cloth, .42 + s * .13, -.2, .88); e.rotation.z = s * .16; });
+    both(s => { const c = body(new THREE.TorusGeometry(.215, .06, 8, 16), mat(accent), s * .78, .87, .93); c.rotation.set(.5, 0, 0); });
+  }
+  if (outfit === 6) { // zirah kerang: pelindung bahu berlapis seperti kerang dan pita tenun di dada
+    both(s => [0, 1, 2].forEach(i => { const o = body(ball(.47 - i * .04, 18, 8, 0, 7, 0, 1.25), mat(i % 2 ? shirt : accent), s * (.86 + i * .13), 1.2 - i * .2, .06); o.rotation.z = -s * (.35 + i * .22); }));
+    const p = body(lathe([[1.15, .2], [1.12, .8], [.92, 1.36], [.58, 1.62]], 24, -1.2, 2.4), mat(accent, { side: 2 }), 0, 0, .03); p.scale.z = .78;
+    const t = body(new THREE.CylinderGeometry(1.1, 1.17, .3, 28, 1, true, -1.25, 2.5), sashMat(shirt, accent), 0, .74, .05); t.scale.z = .8;
+    body(new THREE.TorusGeometry(.46, .13, 8, 22), mat(shirt), 0, 1.68, 0).rotation.x = PI / 2;
+  }
+
   // kepala
   put(ball(.62, 24, 18), mat(skin)).scale.set(.95, 1.06, .95);
-  if (![5, 9, 11, 12].includes(headgear)) both(s => put(ball(.13, 10, 8), mat(skin), s * .6, 0, 0));
+  if (![5, 9, 11, 12, 15].includes(headgear)) both(s => put(ball(.13, 10, 8), mat(skin), s * .6, 0, 0));
   const hair = (len = 1.35) => put(ball(.67, 22, 16, 0, 7, 0, len), mat(face === 5 && headgear !== 0 ? 0xe8e3d8 : HAIR), 0, .04, -.05);
   const band = (r, h, y, m) => put(new THREE.CylinderGeometry(r, r + .02, h, 26, 1, true), m, 0, y, 0);
   const longHair = () => { hair(1.45); const o = put(new THREE.CapsuleGeometry(.48, .75, 6, 14), mat(HAIR), 0, -.35, -.34); o.scale.z = .55; };
@@ -69,7 +83,19 @@ export function buildPerson(avatar) {
     () => { longHair(); const c = band(.5, .22, .66, mat(GOLD, { side: 2 })); c.position.z = -.02; for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2; put(new THREE.ConeGeometry(.13, .34, 4), mat(GOLD), Math.sin(a) * .5, .9, Math.cos(a) * .5 - .02); } put(ball(.09, 10, 8), mat(accent), 0, .68, .5); },
     () => { hair(); put(ball(.92, 28, 20), flatMat(0xcfeaf5, { transparent: true, opacity: .26, depthWrite: false }), 0, .02, 0); put(new THREE.TorusGeometry(.72, .13, 10, 28), mat(accent), 0, -.62, 0).rotation.x = PI / 2; both(s => { const e = put(new THREE.CylinderGeometry(.17, .17, .16, 14), mat(accent), s * .9, .02, 0); e.rotation.z = PI / 2; }); },
     () => both(s => { const a = put(new THREE.CylinderGeometry(.035, .05, .6, 8), mat(skin), s * .3, .82, 0); a.rotation.z = -s * .3; put(ball(.13, 12, 10), mat(accent), s * .4, 1.14, 0); }),
-    () => {}
+    () => {},
+    () => { // ikat pendekar: rambut dikuncir rendah, ikat kepala tenun bersimpul di samping
+      hair(1.42); const q = put(new THREE.CapsuleGeometry(.15, .75, 5, 12), mat(HAIR), .42, -.55, -.38); q.rotation.set(.15, 0, .3); put(new THREE.TorusGeometry(.15, .05, 8, 16), mat(GOLD), .34, -.22, -.42).rotation.x = PI / 2;
+      const cloth = sashMat(accent, shirt), b = band(.67, .2, .3, cloth); b.rotation.z = .08; put(ball(.12, 12, 10), mat(accent), .66, .36, .06);
+      [0, 1].forEach(i => { const e = put(new THREE.PlaneGeometry(.17, .55), cloth, .8 + i * .1, .1 + i * .06, .02 - i * .08); e.rotation.set(0, .5, .3 + i * .35); });
+    },
+    () => { // helm layar: kubah dengan sirip seperti ikan layar dan kerang di telinga
+      put(ball(.73, 28, 18, 0, 7, 0, 1.36), mat(accent), 0, .04, -.02); put(ball(.735, 26, 12, PI * .92, PI * 1.16, 1.3, 1.05), mat(accent, { side: 2 }), 0, .04, -.02);
+      band(.74, .13, .2, sashMat(shirt, accent));
+      const s = new THREE.Shape(); s.moveTo(.42, .5); s.quadraticCurveTo(.3, 1.02, -.02, 1.3); s.quadraticCurveTo(-.06, 1.12, -.24, 1.2); s.quadraticCurveTo(-.28, 1.0, -.48, 1.02); s.quadraticCurveTo(-.5, .82, -.74, .74); s.quadraticCurveTo(-.7, .4, -.62, .2); s.closePath();
+      put(new THREE.ExtrudeGeometry(s, { depth: .07, bevelEnabled: false }), mat(shirt), -.035, 0, 0).rotation.y = -PI / 2;
+      both(q => [-1, 0, 1].forEach(i => { const e = put(new THREE.ConeGeometry(.13, .52, 8), mat(i ? shirt : accent), q * .82, .06 + i * .17, -.12); e.rotation.set(0, 0, -q * (PI / 2 - i * .5)); e.scale.z = .5; }));
+    }
   ][headgear]();
 
   // wajah
@@ -84,7 +110,12 @@ export function buildPerson(avatar) {
     () => { strip(mat(0x2b2830, { side: 2 }), 1.2, .5, .645); strip(flatMat(0x7fe3f0, { side: 2 }), 1.36, .17, .66); if (headgear !== 5) smile(); else strip(mat(accent, { side: 2 }), 1.75, .8, .64); },
     () => { eyes(dark); const w = mat(headgear === 0 ? HAIR : 0xe8e3d8), b = put(ball(.42, 16, 12), w, 0, -.42, .3); b.scale.set(1, headgear === 7 ? 1.6 : .95, .75); both(s => { const m = put(new THREE.CapsuleGeometry(.065, .2, 4, 8), w, s * .13, -.13, .6); m.rotation.z = s * 1.15; }); },
     () => { put(ball(.075, 12, 10), dark, .21, .06, .56); const l = put(new THREE.CylinderGeometry(.17, .17, .05, 16), dark, -.21, .06, .57); l.rotation.set(PI / 2, 0, .2); const t = put(new THREE.TorusGeometry(.63, .025, 6, 36), dark, 0, .1, 0); t.rotation.set(PI / 2, .16, 0); smile(); },
-    () => { eyes(dark); smile(); both(s => { const m = put(new THREE.CapsuleGeometry(.06, .22, 4, 8), mat(HAIR), s * .14, -.1, .6); m.rotation.z = s * 1.2; }); }
+    () => { eyes(dark); smile(); both(s => { const m = put(new THREE.CapsuleGeometry(.06, .22, 4, 8), mat(HAIR), s * .14, -.1, .6); m.rotation.z = s * 1.2; }); },
+    () => { // topeng selam: pelat dengan dua kaca bundar dan celah napas
+      strip(mat(accent, { side: 2 }), 1.12, 1.35, .65);
+      both(s => { const x = s * .23, f = put(new THREE.TorusGeometry(.17, .05, 10, 24), mat(shirt), x, .08, .62), e = put(new THREE.CylinderGeometry(.16, .16, .05, 20), flatMat(0xfff0b8), x, .08, .6); f.rotation.y = s * .3; e.rotation.set(PI / 2, 0, -s * .3); });
+      [-2, -1, 0, 1, 2].forEach(i => put(new THREE.CapsuleGeometry(.022, .16 - Math.abs(i) * .03, 3, 6), dark, i * .085, -.3, .62 - Math.abs(i) * .012));
+    }
   ][face]();
   g.traverse(o => { if (o.isMesh) o.castShadow = !o.material.transparent; });
   return g;
