@@ -54,6 +54,11 @@ dialog>.row{position:sticky;bottom:-22px;background:var(--paper);padding:12px 0 
 #result li:first-child{background:var(--gold)}#result li span{font-weight:400;font-size:15px}
 fieldset{border:0;margin:0;padding:12px 0;border-bottom:1px solid #7d142026;display:grid;gap:7px}
 legend{font-weight:700;padding:0;float:left}fieldset p{font-size:14.5px;line-height:1.4}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;font-size:16px;font-weight:700;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:56px;min-height:0;height:32px;margin:0;padding:0;border:0;border-radius:999px;background:#a08b78;cursor:inherit;transition:background .18s}
+.switch input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .18s}
+.switch input:checked{background:var(--teal)}.switch input:checked::after{transform:translateX(24px)}
+.red{color:#c2182b}.black{color:#17171c}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{font-weight:600;cursor:pointer}.seg input{position:absolute;opacity:0;width:1px;min-height:0;height:1px;padding:0}
 .seg span{display:grid;place-items:center;min-height:44px;padding:6px 15px;border-radius:11px;background:var(--soft)}.seg input:checked+span{background:var(--teal);color:#fff}.seg input:focus-visible+span{outline:3px solid var(--maroon);outline-offset:2px}.seg input:disabled:not(:checked)+span{opacity:.5}
 #rules h3{font:400 21px "Lilita One",Impact,sans-serif;margin:16px 0 4px;color:var(--maroon)}#rules ul{margin:0;padding-left:20px}

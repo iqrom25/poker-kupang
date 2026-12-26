@@ -47,7 +47,7 @@ assert.deepEqual(E.giftOptions(H('JB JR 2c')), [52, 53]); assert.deepEqual(E.gif
   for (const [end, target] of [['points', 5], ['points', 10], ['endless', 5]]) {
     const S = E.newMatch(cfg({ end, target }), [{}, {}, {}, {}]);
     const fin = () => { S.round++; Object.assign(S, { phase: 'play', turn: 0, order: [1, 2], pile: null, passed: [false, false, false, false], hands: [H('9c'), [], [], H('4d')] }); E.play(S, 0, H('9c')); };
-    S.scores = [4, 0, 0, 0]; fin(); assert.equal(S.phase, end === 'points' && target === 5 ? 'over' : 'end'); assert.deepEqual(S.scores, [5, 5, 3, 0]);
+    S.scores = [4, 0, 0, 0]; fin(); assert.equal(S.phase, end === 'points' && target === 5 ? 'over' : 'end'); assert.deepEqual(S.scores, end === 'endless' ? [4, 0, 0, 0] : [5, 5, 3, 0]);
   }
 }
 // simulasi penuh di semua gabungan pengaturan

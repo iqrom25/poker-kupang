@@ -11,33 +11,37 @@ let cfg = E.cleanCfg(store.get('cfg', {})), sortBy = store.get('sort', 'rank'), 
 let solo = null, link = null, v = null, sel = new Set(), focus = -1, playable = null, warnT = 0, deadline = 0, limit = 0, scene, lastSeq = -1;
 
 // ---------- pengaturan ----------
+// Pilihan `null` berarti mati/nyala, ditampilkan sebagai switch.
 const OPTS = [
-  ['law3', 'Hukum 3', [[false, 'Mati'], [true, 'Nyala']], 'Pemegang kartu 3 harus menutup dengan kartu 3, sendiri atau dalam kombinasi. Kalau punya beberapa, sebagian boleh turun lebih dulu.'],
-  ['joker', 'Joker', [[false, 'Tanpa joker'], [true, 'Pakai 2 joker']], 'Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠, hanya untuk satuan. 54 kartu dibagi habis: dua pemain acak mendapat 14.'],
+  ['law3', 'Hukum 3', null, 'Pemegang kartu 3 harus menutup dengan kartu 3, sendiri atau dalam kombinasi. Kalau punya beberapa, sebagian boleh turun lebih dulu.'],
+  ['joker', 'Pakai 2 joker', null, 'Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠, hanya untuk satuan. 54 kartu dibagi habis: dua pemain acak mendapat 14.'],
   ['clean', 'Mode pair', [[false, 'Kotor'], [true, 'Bersih']], 'Bersih: pair harus sewarna. Kotor: pair boleh beda warna.'],
-  ['penalty', 'Hukuman juara 4', [[false, 'Mati'], [true, 'Nyala']], 'Juara 4 memberi kartu terbesarnya ke juara 1 di awal ronde berikutnya. Jumlah kartu tetap seimbang.'],
-  ['points', 'Hitung poin', [['rank', '5 · 3 · 1 · 0'], ['win', 'Juara 1 saja, 1 poin']], ''],
+  ['penalty', 'Hukuman juara 4', null, 'Juara 4 memberi kartu terbesarnya ke juara 1 di awal ronde berikutnya. Jumlah kartu tetap seimbang.'],
   ['end', 'Permainan berakhir', [['rounds', 'Jumlah ronde'], ['points', 'Target poin'], ['endless', 'Endless']], ''],
   ['rounds', 'Jumlah ronde', [[3, '3'], [5, '5'], [10, '10'], [20, '20']], ''],
   ['target', 'Target poin', [[5, '5'], [10, '10'], [20, '20'], [30, '30'], [50, '50']], ''],
+  ['points', 'Hitung poin', [['rank', '5 · 3 · 1 · 0'], ['win', 'Juara 1 saja, 1 poin']], ''],
   ['timer', 'Batas waktu giliran', [[15, '15 dtk'], [30, '30 dtk'], [60, '60 dtk'], [0, 'Tanpa batas']], 'Hanya berlaku kalau ada lebih dari satu pemain manusia. Lewat waktu, giliran dimainkan otomatis.']
 ];
+// Simbol gambar diwarnai seperti di kartu: ♦♥ merah, ♣♠ hitam. \uFE0E mencegah HP menggantinya dengan emoji.
+const suitHtml = s => s.replace(/[♦♥]/g, '<b class="red">$&\uFE0E</b>').replace(/[♣♠]/g, '<b class="black">$&\uFE0E</b>');
 function openCfg(c, edit) {
   $('opts').replaceChildren(...OPTS.map(([k, title, ch, note]) => {
     const f = document.createElement('fieldset'); f.disabled = !edit; f.id = 'opt-' + k;
-    f.innerHTML = `<legend>${title}</legend><div class="seg">${ch.map(([val, t], i) => `<label><input type="radio" id="${k}-${i}" name="${k}" ${c[k] === val ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>${note ? `<p>${note}</p>` : ''}`;
-    f.addEventListener('change', e => { cfg = E.cleanCfg({ ...cfg, [k]: ch[+e.target.id.split('-')[1]][0] }); store.set('cfg', cfg); if (v?.phase === 'lobby') link?.send({ a: 'cfg', cfg }); dep(cfg); });
+    f.innerHTML = (ch ? `<legend>${title}</legend><div class="seg">${ch.map(([val, t], i) => `<label><input type="radio" id="${k}-${i}" name="${k}" ${c[k] === val ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`
+      : `<label class="switch"><span>${title}</span><input type="checkbox" role="switch" id="${k}" ${c[k] ? 'checked' : ''}></label>`) + (note ? `<p>${suitHtml(note)}</p>` : '');
+    f.addEventListener('change', e => { cfg = E.cleanCfg({ ...cfg, [k]: ch ? ch[+e.target.id.split('-')[1]][0] : e.target.checked }); store.set('cfg', cfg); if (v?.phase === 'lobby') link?.send({ a: 'cfg', cfg }); dep(cfg); });
     return f;
   }));
   dep(c); $('cfg').showModal();
 }
-const dep = c => { $('opt-rounds').hidden = c.end !== 'rounds'; $('opt-target').hidden = c.end !== 'points'; };
-const cfgText = c => [c.law3 && 'Hukum 3', c.joker && 'Joker', c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0', c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
-$('rules').innerHTML = `<h3>Tujuan</h3><p>Empat pemain berlomba menghabiskan kartu untuk menjadi juara 1 sampai 4.</p>
+const dep = c => { $('opt-rounds').hidden = c.end !== 'rounds'; $('opt-target').hidden = c.end !== 'points'; $('opt-points').hidden = c.end === 'endless'; };
+const cfgText = c => [c.law3 && 'Hukum 3', c.joker && 'Joker', c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
+$('rules').innerHTML = suitHtml(`<h3>Tujuan</h3><p>Empat pemain berlomba menghabiskan kartu untuk menjadi juara 1 sampai 4.</p>
 <h3>Jalannya permainan</h3><ul><li>Di ronde pertama semua kartu 3 dibuang, lalu pemegang 4♣ membuka. 4♣ boleh keluar sendiri atau dalam kombinasi, misalnya 44 atau 456.</li><li>Giliran berjalan searah jarum jam. Lawan kartu di meja dengan kartu yang lebih besar dan bergambar sama, atau skip.</li><li>Pemain yang skip menunggu sampai meja bersih.</li><li>Kalau tidak ada yang melawan, pemilik kartu terakhir bebas membuka lagi. Kalau kartunya sudah habis, pemain di sebelahnya yang membuka.</li><li>Ronde selanjutnya dibuka juara 1 dengan kartu apa saja.</li></ul>
 <h3>Urutan kartu</h3><p>3 sampai K, lalu A, 2, dan Joker. Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠. Joker boleh membuka, kecuali di putaran pertama ronde.</p>
 <h3>Kombinasi</h3><ul><li>Pair: dua kartu senilai</li><li>3 of a kind: tiga kartu senilai</li><li>Seri: minimal tiga kartu berurutan segambar, paling tinggi K</li><li>4 of a kind: empat kartu senilai</li></ul><p>Kombinasi dilawan kombinasi sejenis yang lebih besar dan bergambar sama. Contoh: 5♣5♦ dilawan 8♣8♦. Seri dilawan seri dengan jumlah kartu yang sama.</p>
-<h3>Kendali</h3><p>Ketuk kartu untuk memilih. Di keyboard: panah untuk pindah, spasi untuk memilih, Enter untuk main, S untuk skip.</p>`;
+<h3>Kendali</h3><p>Ketuk kartu untuk memilih. Di keyboard: panah untuk pindah, spasi untuk memilih, Enter untuk main, S untuk skip.</p>`);
 
 // ---------- suara ----------
 let ac;
@@ -67,6 +71,7 @@ function runSolo(room) {
 let toastT;
 function toast(t, ms = 2600) { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), ms); }
 function warn(t) { warnT = Date.now() + 2200; $('status').textContent = t; $('status').className = 'warn'; setTimeout(() => v && status(), 2250); }
+const scored = () => v.cfg.end !== 'endless'; // endless dimainkan tanpa hitung poin
 const names = i => i === v.me ? 'Kamu' : v.seats[i].name;
 const cardsText = c => c.map(E.cardLabel).join(' ');
 
@@ -111,10 +116,10 @@ function render(fresh) {
   playable = mine ? new Set(legal.flat()) : gift ? new Set(E.giftOptions(v.hand)) : null;
   const h = sorted(); if (fresh) scene.setTrick(v.trick, v.seq, v.me);
   scene.setHand(h, playable, sel, focus); scene.setCounts(v.counts, v.me); scene.setTurn(['play', 'gift'].includes(v.phase) ? (v.turn - v.me + 4) % 4 : -1);
-  $('roundno').textContent = `Ronde ${v.round}${v.cfg.end === 'rounds' ? '/' + v.cfg.rounds : ''}`; $('flags').textContent = `Poinmu ${v.scores[v.me]} · ${cfgText(v.cfg)}`;
+  $('roundno').textContent = `Ronde ${v.round}${v.cfg.end === 'rounds' ? '/' + v.cfg.rounds : ''}`; $('flags').textContent = (scored() ? `Poinmu ${v.scores[v.me]} · ` : '') + cfgText(v.cfg);
   for (let r = 1; r < 4; r++) {
     const i = (v.me + r) % 4, t = $('tag' + r), pos = v.order.indexOf(i), sm = document.createElement('small');
-    sm.textContent = `${pos >= 0 ? 'Juara ' + (pos + 1) : v.counts[i] + ' kartu'} · ${v.scores[i]} poin`; t.replaceChildren(v.seats[i].name + (v.seats[i].away ? ' (pergi)' : v.seats[i].bot && v.code ? ' (bot)' : ''), sm);
+    sm.textContent = `${pos >= 0 ? 'Juara ' + (pos + 1) : v.counts[i] + ' kartu'}${scored() ? ` · ${v.scores[i]} poin` : ''}`; t.replaceChildren(v.seats[i].name + (v.seats[i].away ? ' (pergi)' : v.seats[i].bot && v.code ? ' (bot)' : ''), sm);
     if (v.passed[i] && pos < 0 && v.phase === 'play') { const e = document.createElement('em'); e.textContent = 'Skip'; t.append(e); }
     t.className = 'tag' + (pos >= 0 ? ' out' : v.turn === i && ['play', 'gift'].includes(v.phase) ? ' on' : '');
   }
@@ -155,7 +160,7 @@ function showResult() {
   const pts = v.cfg.points === 'win' ? [1, 0, 0, 0] : [5, 3, 1, 0];
   const list = over ? [0, 1, 2, 3].sort((a, b) => v.scores[b] - v.scores[a] || v.wins[b] - v.wins[a]) : v.order;
   d.querySelector('ol').replaceChildren(...list.map((s, i) => { const li = document.createElement('li'); const add = (t, x) => { const e = document.createElement(t); e.textContent = x; li.append(e); };
-    const same = over ? 1 + list.findIndex(o => v.scores[o] === v.scores[s] && v.wins[o] === v.wins[s]) : i + 1; add('b', same); add('div', names(s)); add('span', over ? `${v.wins[s]}x juara 1` : `+${pts[i]}`); add('strong', `${v.scores[s]} poin`); return li; }));
+    const same = over ? 1 + list.findIndex(o => v.scores[o] === v.scores[s] && v.wins[o] === v.wins[s]) : i + 1; add('b', same); add('div', names(s)); if (scored()) { add('span', over ? `${v.wins[s]}x juara 1` : `+${pts[i]}`); add('strong', `${v.scores[s]} poin`); } return li; }));
   $('resnote').textContent = (v.left?.length ? `Sisa kartu ${names(v.order[3])}: ${cardsText([...v.left].sort((a, b) => a - b))}. ` : '') + (v.host === v.me ? '' : `Menunggu ${v.seats[v.host].name} melanjutkan.`);
   $('next').hidden = v.host !== v.me; $('next').textContent = over ? 'Main lagi' : 'Ronde berikutnya'; d.showModal(); if (list[0] === v.me) sfx('win');
 }

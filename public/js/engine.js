@@ -19,7 +19,7 @@ export const DEFAULT_CFG = {
   clean: false,    // bersih: pair harus sewarna
   penalty: false,  // juara 4 memberi kartu terbesar ke juara 1
   points: 'rank',  // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
-  end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless'
+  end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless' (tanpa hitung poin)
   rounds: 5,
   target: 20,
   timer: 30        // detik per giliran, hanya saat main bersama
@@ -197,7 +197,7 @@ export function pass(S, seat) {
 function endRound(S) {
   S.order.push([0, 1, 2, 3].find(s => !S.order.includes(s)));
   const pts = S.cfg.points === 'win' ? [1, 0, 0, 0] : [5, 3, 1, 0];
-  S.order.forEach((s, i) => S.scores[s] += pts[i]);
+  if (S.cfg.end !== 'endless') S.order.forEach((s, i) => S.scores[s] += pts[i]);
   S.wins[S.order[0]]++;
   S.prev = [...S.order];
   const c = S.cfg;
