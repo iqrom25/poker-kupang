@@ -21,16 +21,26 @@ const OPTS = [
   ['rounds', 'Jumlah ronde', [[3, '3'], [5, '5'], [10, '10'], [20, '20']], ''],
   ['target', 'Target poin', [[5, '5'], [10, '10'], [20, '20'], [30, '30'], [50, '50']], ''],
   ['points', 'Hitung poin', [['rank', '5 · 3 · 1 · 0'], ['win', 'Juara 1 saja, 1 poin']], ''],
-  ['timer', 'Batas waktu giliran', [[15, '15 dtk'], [30, '30 dtk'], [60, '60 dtk'], [0, 'Tanpa batas']], 'Hanya berlaku kalau ada lebih dari satu pemain manusia. Lewat waktu, giliran dimainkan otomatis.']
+  ['timer', 'Batas waktu giliran', [[15, '15 dtk'], [30, '30 dtk'], [60, '60 dtk'], [0, 'Tanpa batas']], 'Hanya berlaku kalau ada lebih dari satu pemain manusia. Lewat waktu, giliran otomatis skip. Kalau sedang membuka, kartu terkecil yang turun.']
 ];
 // Simbol gambar diwarnai seperti di kartu: ♦♥ merah, ♣♠ hitam. \uFE0E mencegah HP menggantinya dengan emoji.
 const suitHtml = s => s.replace(/[♦♥]/g, '<b class="red">$&\uFE0E</b>').replace(/[♣♠]/g, '<b class="black">$&\uFE0E</b>');
+const customHtml = (k, val, on) => `<label><input type="radio" id="${k}-custom" name="${k}" ${on ? 'checked' : ''}><span>Custom</span></label><input type="number" class="num" id="${k}-num" aria-label="Isi sendiri, ${E.LIMITS[k].join(' sampai ')}" inputmode="numeric" min="${E.LIMITS[k][0]}" max="${E.LIMITS[k][1]}" step="1" value="${val}" ${on ? '' : 'hidden'}>`;
+const sendCfg = () => { if (v?.phase === 'lobby' && v.host === v.me) link?.send({ a: 'cfg', cfg }); };
+const setCfg = (k, val) => { cfg = E.cleanCfg({ ...cfg, [k]: val }); store.set('cfg', cfg); dep(cfg); };
 function openCfg(c, edit) {
   $('opts').replaceChildren(...OPTS.map(([k, title, ch, note]) => {
     const f = document.createElement('fieldset'); f.disabled = !edit; f.id = 'opt-' + k;
-    f.innerHTML = (ch ? `<legend>${title}</legend><div class="seg">${ch.map(([val, t], i) => `<label><input type="radio" id="${k}-${i}" name="${k}" ${c[k] === val ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`
+    f.innerHTML = (ch ? `<legend>${title}</legend><div class="seg">${ch.map(([val, t], i) => `<label><input type="radio" id="${k}-${i}" name="${k}" ${c[k] === val ? 'checked' : ''}><span>${t}</span></label>`).join('')}${E.LIMITS[k] ? customHtml(k, c[k], ch.every(([val]) => val !== c[k])) : ''}</div>`
       : `<label class="switch"><span>${title}</span><input type="checkbox" role="switch" id="${k}" ${c[k] ? 'checked' : ''}></label>`) + (note ? `<p>${suitHtml(note)}</p>` : '');
-    f.addEventListener('change', e => { cfg = E.cleanCfg({ ...cfg, [k]: ch ? ch[+e.target.id.split('-')[1]][0] : e.target.checked }); store.set('cfg', cfg); if (v?.phase === 'lobby') link?.send({ a: 'cfg', cfg }); dep(cfg); });
+    const num = f.querySelector('.num');
+    f.addEventListener('change', e => {
+      if (e.target === num) num.value = cfg[k]; // angka di luar rentang kembali ke nilai sah terakhir
+      else if (e.target.id === k + '-custom') { num.hidden = false; num.value = cfg[k]; num.focus(); num.select(); }
+      else { if (num) num.hidden = true; setCfg(k, ch ? ch[+e.target.id.split('-')[1]][0] : e.target.checked); }
+      sendCfg();
+    });
+    num?.addEventListener('input', () => { const [lo, hi] = E.LIMITS[k], n = Math.min(hi, num.valueAsNumber); if (n >= lo) setCfg(k, Math.round(n)); });
     return f;
   }));
   dep(c); $('cfg').showModal();

@@ -26,11 +26,13 @@ export const DEFAULT_CFG = {
 };
 const CHOICES = {
   law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], points: ['win', 'rank'],
-  end: ['rounds', 'points', 'endless'], rounds: [3, 5, 10, 20], target: [5, 10, 20, 30, 50], timer: [0, 15, 30, 60]
+  end: ['rounds', 'points', 'endless'], timer: [0, 15, 30, 60]
 };
+export const LIMITS = { rounds: [1, 100], target: [1, 500] }; // angka bebas dalam rentang ini
 export function cleanCfg(c) {
   const o = { ...DEFAULT_CFG };
   for (const k in CHOICES) if (c && CHOICES[k].includes(c[k])) o[k] = c[k];
+  for (const k in LIMITS) if (c && Number.isInteger(c[k]) && c[k] >= LIMITS[k][0] && c[k] <= LIMITS[k][1]) o[k] = c[k];
   return o;
 }
 

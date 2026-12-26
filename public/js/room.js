@@ -29,9 +29,14 @@ function schedule(room, now) {
   room.v++;
 }
 export const turnInfo = S => ({ cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: S.turn });
-function autoStep({ S }) {
+function autoStep({ S, limit }) {
   if (S.phase === 'discard') return E.finishDiscard(S);
   if (S.phase === 'gift') return E.giveGift(S, S.turn, chooseGift(S.hands[S.turn], S.cfg));
+  if (limit) { // pemain kehabisan waktu: skip. Pembuka tidak bisa skip, jadi kartu satuan terkecilnya yang turun
+    if (S.pile) return E.pass(S, S.turn);
+    const low = E.legalPlays(turnInfo(S), S.hands[S.turn]).filter(c => c.length === 1).sort((a, b) => E.rank(a[0]) - E.rank(b[0]))[0];
+    if (low) return E.play(S, S.turn, low);
+  }
   const m = chooseMove(turnInfo(S), S.hands[S.turn]);
   return m ? E.play(S, S.turn, m) : E.pass(S, S.turn);
 }
