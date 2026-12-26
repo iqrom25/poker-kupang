@@ -8,6 +8,7 @@ const ok = (t, hand, cards) => !!E.check(t, H(hand), H(cards)).play;
 assert.equal(E.cardLabel(E.C4), '4♣');
 assert.equal(E.cleanCfg({ rounds: 7 }).rounds, 7); assert.equal(E.cleanCfg({ target: 137 }).target, 137);
 for (const x of [0, -1, 2.5, 101, '7', null, NaN]) assert.equal(E.cleanCfg({ rounds: x }).rounds, 5);
+assert.equal(E.cleanCfg({}).arena, 'pantai'); assert.equal(E.cleanCfg({ arena: 'bulan' }).arena, 'pantai'); for (const [a] of E.ARENAS) assert.equal(E.cleanCfg({ arena: a }).arena, a);
 // satuan: segambar dan lebih besar; urutan ... K A 2 Joker
 assert(ok(T('7c'), '8c 8d', '8c')); assert(!ok(T('7c'), '8c 8d', '8d')); assert(!ok(T('7c'), '6c', '6c'));
 assert(ok(T('Ac'), '2c', '2c')); assert(!ok(T('2c'), 'Ac', 'Ac'));

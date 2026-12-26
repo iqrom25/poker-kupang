@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { makeCards, ikatBand, CARD_H } from './cards.js';
 import { buildPerson, disposePerson } from './person.js';
 import { LOCAL } from './avatar.js';
+import { buildArena } from './arena.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -16,7 +17,7 @@ function canvasTex(w, h, draw) {
 // Posisi relatif dari sudut pandangku: 0 aku (bawah), 1 kiri, 2 atas, 3 kanan = searah jarum jam.
 const DIR = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 
-export async function createScene(canvas, { onTap, onReorder }) {
+export async function createScene(canvas, { onTap, onReorder, arena: firstArena = 'pantai' }) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.autoClear = false; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .1, 300);
@@ -24,54 +25,20 @@ export async function createScene(canvas, { onTap, onReorder }) {
   const cards = await makeCards(Math.min(8, R.capabilities.getMaxAnisotropy()));
 
   // cahaya sore
-  S.add(new THREE.HemisphereLight(0xfff0dc, 0x9a6a58, 2.1));
+  const hemi = new THREE.HemisphereLight(0xfff0dc, 0x9a6a58, 2.1); S.add(hemi);
   const sun = new THREE.DirectionalLight(0xffd9a0, 2.3); sun.position.set(-9, 15, -5); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, far: 45 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .03; S.add(sun);
 
-  // langit, laut, pulau, pasir
-  const sky = mesh(new THREE.SphereGeometry(150, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, map: canvasTex(16, 512, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, 0, h * .52); [[0, '#2f8fa3'], [.5, '#7cc0b8'], [.78, '#ffd38a'], [.93, '#ff9a5c'], [1, '#f7704a']].forEach(([a, c]) => g.addColorStop(a, c));
-    x.fillStyle = g; x.fillRect(0, 0, w, h); }) }), 0, 0, 0, S);
-  mesh(new THREE.CircleGeometry(9, 48), new THREE.MeshBasicMaterial({ color: 0xfff1c4 }), 14, 8, -135, S);
-  const seaTex = canvasTex(512, 512, (x, w, h) => {
-    x.fillStyle = '#15909b'; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 420; i++) { const y = Math.random() * h, l = 14 + Math.random() * 60; x.fillStyle = i % 5 ? 'rgba(6,96,112,.35)' : 'rgba(255,214,150,.6)'; x.beginPath(); x.ellipse(Math.random() * w, y, l / 2, 1.6, 0, 0, 7); x.fill(); } });
-  seaTex.wrapS = seaTex.wrapT = THREE.RepeatWrapping; seaTex.repeat.set(16, 12);
-  mesh(new THREE.PlaneGeometry(300, 130), new THREE.MeshBasicMaterial({ map: seaTex }), 0, -2.2, -79, S).rotation.x = -Math.PI / 2;
-  mesh(new THREE.PlaneGeometry(300, 60), mat(0xf0cf95), 0, -2.1, 11, S).rotation.x = -Math.PI / 2;
-  const foam = mesh(new THREE.PlaneGeometry(300, 1), new THREE.MeshBasicMaterial({ color: 0xfff6e4, transparent: true, opacity: .85 }), 0, -2.05, -19, S); foam.rotation.x = -Math.PI / 2;
-  for (const [x, w, h, c] of [[-62, 40, 9, 0x3f7f86], [-28, 26, 5, 0x5a9594], [62, 48, 11, 0x3a767f]]) mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.MeshBasicMaterial({ color: c }), x, -3, -125, S).scale.set(w, h, 3);
-
-  // perahu layar
-  const boat = new THREE.Group(); boat.position.set(-13, -1.7, -44); S.add(boat);
-  const hull = mesh(new THREE.SphereGeometry(1, 16, 8, 0, 7, Math.PI / 2, Math.PI / 2), mat(0x7d1420, { side: 2 }), 0, .7, 0, boat); hull.scale.set(3.6, 1.1, .9);
-  mesh(new THREE.CylinderGeometry(.07, .07, 6), mat(0x5b3520), 0, 3.4, 0, boat);
-  const tri = (a, c) => mesh(new THREE.ShapeGeometry(new THREE.Shape(a.map(p => new THREE.Vector2(...p)))), new THREE.MeshBasicMaterial({ color: c, side: 2 }), 0, 0, 0, boat);
-  tri([[.15, 1.4], [3.1, 1.5], [.15, 6.3]], 0xfff3dc); tri([[-.15, 1.5], [-2, 1.6], [-.15, 5.4]], 0xe2a72e);
-
-  // lantai papan
-  const deck = mesh(new THREE.CylinderGeometry(12.5, 12.5, .5, 64), [mat(0x6b3d24), mat(0xffffff, { map: canvasTex(1024, 1024, (x, w, h) => {
-    for (let i = 0; i < 20; i++) { x.fillStyle = ['#b9794a', '#ad6d40', '#c08352', '#a8683c'][i * 7 % 4]; x.fillRect(0, i * h / 20, w, h / 20); x.fillStyle = '#7a4727'; x.fillRect(0, i * h / 20, w, 3); x.fillRect(i * 331 % w, i * h / 20, 3, h / 20); }
-  }) }), mat(0x6b3d24)], 0, -1.95, 0, S); deck.receiveShadow = true;
-
-  // pohon lontar
-  const leaf = new THREE.InstancedMesh(new THREE.CircleGeometry(1.9, 7, -.75, 1.5), mat(0x4d7a35, { side: 2 }), 6 * 18), D = new THREE.Object3D(); let li = 0;
-  for (const [x, z, h, t] of [[-15, -11, 13, .07], [-20, -7, 10, .12], [-11, -16, 10, -.05], [16, -12, 14, -.08], [21, -9, 10.5, -.13], [12.5, -16.5, 9, .06]]) {
-    const g = new THREE.Group(); g.position.set(x, -2.1, z); g.rotation.z = t; S.add(g);
-    mesh(new THREE.CylinderGeometry(.24, .42, h, 9), mat(0x74513c), 0, h / 2, 0, g); g.updateMatrixWorld();
-    for (let i = 0; i < 18; i++) {
-      const a = i * 2.4, e = 1.25 - i * .115; // dari tegak di pucuk sampai terkulai
-      D.position.set(Math.cos(a) * Math.cos(e) * .5, h + Math.sin(e) * .5, Math.sin(a) * Math.cos(e) * .5); D.rotation.set(0, -a, 0); D.rotateZ(e); D.rotateX(.5); D.updateMatrix();
-      leaf.setMatrixAt(li++, D.matrix.premultiply(g.matrixWorld)); leaf.setColorAt(li - 1, new THREE.Color().setHSL(.26 - i * .004, .45, .4 - i * .011));
-    }
+  // arena di sekeliling meja
+  let arena = null, arenaId = '';
+  function setArena(id) {
+    if (id === arenaId) return; arenaId = id;
+    if (arena) { S.remove(arena.group); arena.dispose(); }
+    arena = buildArena(id); S.add(arena.group);
+    const [sky, ground, amb, col, power, pos] = arena.light; hemi.color.set(sky); hemi.groundColor.set(ground); hemi.intensity = amb; sun.color.set(col); sun.intensity = power; sun.position.set(...pos);
   }
-  S.add(leaf);
-
-  // lampu gantung
-  const wood = mat(0x5b3520), bulb = new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), poles = [[-9.5, -6.5], [-3.8, -10.6], [3.8, -10.6], [9.5, -6.5]];
-  poles.forEach(([x, z]) => mesh(new THREE.CylinderGeometry(.1, .14, 8, 8), wood, x, 2.1, z, S));
-  for (let i = 0; i < 3; i++) { const a = V(poles[i][0], 6, poles[i][1]), b = V(poles[i + 1][0], 6, poles[i + 1][1]), pts = Array.from({ length: 15 }, (_, k) => a.clone().lerp(b, k / 14).setY(6 - Math.sin(k / 14 * Math.PI) * 1.5));
-    S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x4a2c1c }))); pts.forEach((p, k) => k % 2 && mesh(new THREE.SphereGeometry(.15, 10, 8), bulb, p.x, p.y - .16, p.z, S)); }
+  setArena(firstArena);
+  const wood = mat(0x5b3520);
 
   // meja + taplak tenun
   const cloth = canvasTex(1024, 1024, (x, w) => {
@@ -114,6 +81,16 @@ export async function createScene(canvas, { onTap, onReorder }) {
       R.setScissorTest(false); R.setViewport(0, 0, W, H); frame();
     }
     return list.map(a => shots.get(view + a));
+  }
+  // gambar kecil tiap arena untuk Pengaturan, dari sudut kamera menu
+  const views = new Map(), vcam = new THREE.PerspectiveCamera(50, 1.6, .1, 300); vcam.position.set(2.4, 3.6, 13.5); vcam.lookAt(-.4, 1.9, -3);
+  function arenaShot(id) {
+    if (!views.has(id)) {
+      const w = Math.min(320, W), h = w / 1.6, q = R.getPixelRatio(), was = arenaId, c = document.createElement('canvas'); c.width = 320; c.height = 200;
+      setArena(id); arena.update(1, vcam.position); R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); R.clear(); R.render(S, vcam);
+      c.getContext('2d').drawImage(canvas, 0, canvas.height - h * q, w * q, h * q, 0, 0, 320, 200); R.setScissorTest(false); R.setViewport(0, 0, W, H); setArena(was); frame(); views.set(id, c.toDataURL('image/jpeg', .88));
+    }
+    return views.get(id);
   }
   const glow = mesh(new THREE.RingGeometry(.95, 1.35, 40), new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: .8, depthWrite: false }), 0, .012, 0, S); glow.rotation.x = -Math.PI / 2; glow.visible = false;
 
@@ -261,7 +238,7 @@ export async function createScene(canvas, { onTap, onReorder }) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
     if (camK < 1) { camK = Math.min(1, camK + dt / 1.5); setCam(camK * camK * (3 - 2 * camK)); }
     else if (menu && !calm.matches) { cam.position.x = goal.p.x + Math.sin(t * .13) * 1.4; cam.lookAt(look); }
-    if (!calm.matches) { seaTex.offset.set(Math.sin(t * .1) * .04, t * .008); foam.position.z = -19 + Math.sin(t * .7) * .5; boat.rotation.z = Math.sin(t * .9) * .05; boat.position.x = -13 + Math.sin(t * .05) * 5;
+    if (!calm.matches) { arena.update(t, cam.position);
       for (let i = 1; i < 4; i++) { const h = people[i].userData.head, on = turnRel === i; h.rotation.y = Math.sin(t * (on ? 1.6 : .5) + i * 2) * (on ? .16 : .3); h.position.y = 2.4 + (on ? Math.abs(Math.sin(t * 3)) * .07 : 0); }
       glow.material.opacity = .55 + Math.sin(t * 4) * .3; }
     stepTweens(now);
@@ -271,6 +248,6 @@ export async function createScene(canvas, { onTap, onReorder }) {
   }
   addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas); resize();
   const loop = n => { frame(n); if (!api.paused) requestAnimationFrame(loop); };
-  const api = { setHand, setTrick, clearTable, setCounts, setTurn, setPeople, portraits, setMenu: m => go(m), onFrame: f => frameCb = f, start: () => { api.paused = false; requestAnimationFrame(loop); }, frame, paused: false, handHeight: () => handH };
+  const api = { setHand, setTrick, clearTable, setCounts, setTurn, setPeople, portraits, setArena, arenaShot, setMenu: m => go(m), onFrame: f => frameCb = f, start: () => { api.paused = false; requestAnimationFrame(loop); }, frame, paused: false, handHeight: () => handH };
   return api;
 }

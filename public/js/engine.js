@@ -13,7 +13,9 @@ export const rankLabel = r => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2', 16
 export const cardLabel = c => isJoker(c) ? (c === JOKER_RED ? 'Joker merah' : 'Joker hitam') : rankLabel(rank(c)) + SUITS[suit(c)];
 export const TYPE_NAMES = { single: 'Satuan', pair: 'Pair', trips: '3 of a kind', run: 'Seri', quad: '4 of a kind' };
 
+export const ARENAS = [['pantai', 'Pinggir pantai'], ['sekolah', 'Sekolah'], ['ronda', 'Pos ronda'], ['teras', 'Teras rumah']];
 export const DEFAULT_CFG = {
+  arena: 'pantai', // latar tempat main, tidak mengubah aturan
   law3: false,     // hukum 3: selama masih memegang kartu 3, kartu terakhir yang keluar harus memuat 3
   joker: false,    // pakai 2 joker (54 kartu, dua pemain acak mendapat 14)
   clean: false,    // bersih: pair harus sewarna
@@ -26,6 +28,7 @@ export const DEFAULT_CFG = {
   timer: 30        // detik per giliran, hanya saat main bersama
 };
 const CHOICES = {
+  arena: ARENAS.map(a => a[0]),
   law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], autoSkip: [true, false], points: ['win', 'rank'],
   end: ['rounds', 'points', 'endless'], timer: [0, 15, 30, 60]
 };

@@ -10,12 +10,14 @@ const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('pk.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('pk.' + k) : localStorage.setItem('pk.' + k, JSON.stringify(v)); } catch { /* tanpa simpanan */ } } };
 let cfg = E.cleanCfg(store.get('cfg', {})), sortBy = store.get('sort', 'rank'), sound = store.get('sound', true);
 let solo = null, link = null, v = null, sel = new Set(), focus = -1, playable = null, warnT = 0, deadline = 0, limit = 0, scene, lastSeq = -1;
+let scenery = 0; // pekerjaan menggambar pratinjau arena yang sedang jalan
 let myAv = cleanAvatar(store.get('avatar', null));
 let manual = null; // susunan kartu hasil geser sendiri; null = ikut urutan otomatis
 
 // ---------- pengaturan ----------
 // Pilihan `null` berarti mati/nyala, ditampilkan sebagai switch.
 const OPTS = [
+  ['arena', 'Arena', E.ARENAS, ''],
   ['law3', 'Hukum 3', null, 'Pemegang kartu 3 harus menutup dengan kartu 3, sendiri atau dalam kombinasi. Kalau punya beberapa, sebagian boleh turun lebih dulu.'],
   ['joker', 'Pakai 2 joker', null, 'Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠, hanya untuk satuan. 54 kartu dibagi habis: dua pemain acak mendapat 14.'],
   ['clean', 'Mode pair', [[false, 'Kotor'], [true, 'Bersih']], 'Bersih: pair harus sewarna. Kotor: pair boleh beda warna.'],
@@ -31,11 +33,11 @@ const OPTS = [
 const suitHtml = s => s.replace(/[♦♥]/g, '<b class="red">$&\uFE0E</b>').replace(/[♣♠]/g, '<b class="black">$&\uFE0E</b>');
 const customHtml = (k, val, on) => `<label><input type="radio" id="${k}-custom" name="${k}" ${on ? 'checked' : ''}><span>Custom</span></label><input type="number" class="num" id="${k}-num" aria-label="Isi sendiri, ${E.LIMITS[k].join(' sampai ')}" inputmode="numeric" min="${E.LIMITS[k][0]}" max="${E.LIMITS[k][1]}" step="1" value="${val}" ${on ? '' : 'hidden'}>`;
 const sendCfg = () => { if (v?.phase === 'lobby' && v.host === v.me) link?.send({ a: 'cfg', cfg }); };
-const setCfg = (k, val) => { cfg = E.cleanCfg({ ...cfg, [k]: val }); store.set('cfg', cfg); dep(cfg); };
+const setCfg = (k, val) => { cfg = E.cleanCfg({ ...cfg, [k]: val }); scene.setArena(cfg.arena); store.set('cfg', cfg); dep(cfg); };
 function openCfg(c, edit) {
   $('opts').replaceChildren(...OPTS.map(([k, title, ch, note]) => {
     const f = document.createElement('fieldset'); f.disabled = !edit; f.id = 'opt-' + k;
-    f.innerHTML = (ch ? `<legend>${title}</legend><div class="seg">${ch.map(([val, t], i) => `<label><input type="radio" id="${k}-${i}" name="${k}" ${c[k] === val ? 'checked' : ''}><span>${t}</span></label>`).join('')}${E.LIMITS[k] ? customHtml(k, c[k], ch.every(([val]) => val !== c[k])) : ''}</div>`
+    f.innerHTML = (ch ? `<legend>${title}</legend><div class="seg${k === 'arena' ? ' views' : ''}">${ch.map(([val, t], i) => `<label><input type="radio" id="${k}-${i}" name="${k}" ${c[k] === val ? 'checked' : ''}><span>${k === 'arena' ? '<img alt="">' : ''}${t}</span></label>`).join('')}${E.LIMITS[k] ? customHtml(k, c[k], ch.every(([val]) => val !== c[k])) : ''}</div>`
       : `<label class="switch"><span>${title}</span><input type="checkbox" role="switch" id="${k}" ${c[k] ? 'checked' : ''}></label>`) + (note ? `<p>${suitHtml(note)}</p>` : '');
     const num = f.querySelector('.num');
     f.addEventListener('change', e => {
@@ -47,10 +49,12 @@ function openCfg(c, edit) {
     num?.addEventListener('input', () => { const [lo, hi] = E.LIMITS[k], n = Math.min(hi, num.valueAsNumber); if (n >= lo) setCfg(k, Math.round(n)); });
     return f;
   }));
-  dep(c); $('cfg').showModal();
+  dep(c); $('cfg').showModal(); $('cfg').scrollTop = 0;
+  const job = ++scenery, imgs = [...$('opt-arena').querySelectorAll('img')], step = i => { if (job !== scenery || i >= imgs.length || !$('cfg').open) return; imgs[i].src = scene.arenaShot(E.ARENAS[i][0]); requestAnimationFrame(() => step(i + 1)); };
+  requestAnimationFrame(() => step(0));
 }
 const dep = c => { $('opt-rounds').hidden = c.end !== 'rounds'; $('opt-target').hidden = c.end !== 'points'; $('opt-points').hidden = c.end === 'endless'; };
-const cfgText = c => [c.law3 && 'Hukum 3', c.joker && 'Joker', c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
+const cfgText = c => [E.ARENAS.find(a => a[0] === c.arena)?.[1], c.law3 && 'Hukum 3', c.joker && 'Joker', c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
 $('rules').innerHTML = suitHtml(`<h3>Tujuan</h3><p>Empat pemain berlomba menghabiskan kartu untuk menjadi juara 1 sampai 4.</p>
 <h3>Jalannya permainan</h3><ul><li>Di ronde pertama semua kartu 3 dibuang, lalu pemegang 4♣ membuka. 4♣ boleh keluar sendiri atau dalam kombinasi, misalnya 44 atau 456.</li><li>Giliran berjalan searah jarum jam. Lawan kartu di meja dengan kartu yang lebih besar dan bergambar sama, atau skip.</li><li>Kalau tidak punya kartu yang bisa melawan, tekan Skip. Bisa dibuat otomatis lewat Auto skip di Pengaturan.</li><li>Pemain yang skip menunggu sampai meja bersih.</li><li>Kalau tidak ada yang melawan, pemilik kartu terakhir bebas membuka lagi. Kalau kartunya sudah habis, pemain di sebelahnya yang membuka.</li><li>Ronde selanjutnya dibuka juara 1 dengan kartu apa saja.</li></ul>
 <h3>Urutan kartu</h3><p>3 sampai K, lalu A, 2, dan Joker. Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠. Joker boleh membuka, kecuali di putaran pertama ronde.</p>
@@ -101,7 +105,7 @@ function screen(s) {
   if (s === 'home') { const n = store.get('net', null); $('resume').hidden = !n && !store.get('save', null); $('resume').textContent = n ? `Kembali ke ruang ${n.code}` : 'Lanjutkan permainan'; }
 }
 function goHome(msg = '', leave = true) {
-  clearTimeout(solo?.timer); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3));
+  clearTimeout(solo?.timer); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3)); scene.setArena(cfg.arena);
   $('result').open && $('result').close(); $('homemsg').textContent = msg; screen('home');
 }
 // Main lawan bot: ruang yang sama seperti di server, dijalankan di browser ini.
@@ -118,7 +122,7 @@ const names = i => i === v.me ? 'Kamu' : v.seats[i].name;
 const cardsText = c => c.map(E.cardLabel).join(' ');
 
 function onView(state) {
-  const old = v; v = state;
+  const old = v; v = state; scene.setArena(v.cfg.arena || 'pantai');
   if (v.phase === 'lobby') { renderLobby(); return; }
   if (document.body.dataset.screen !== 'game') { $('cfg').open && $('cfg').close(); screen('game'); }
   const fresh = v.seq !== lastSeq; lastSeq = v.seq;
@@ -246,10 +250,11 @@ addEventListener('keydown', e => {
 
 $('name').value = store.get('name', ''); const hash = normCode(location.hash.slice(1)); if (hash.length === 5) $('room').value = hash;
 try {
-  scene = await createScene($('stage'), { onTap: tap, onReorder: h => { manual = h; render(false); } });
+  scene = await createScene($('stage'), { onTap: tap, arena: cfg.arena, onReorder: h => { manual = h; render(false); } });
   scene.onFrame((pos, narrow, W) => {
     if (document.body.dataset.screen !== 'game') return;
-    for (let r = 1; r < 4; r++) { const t = $('tag' + r), [x, y] = pos(r), w = t.offsetWidth / 2 + 6; t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`; }
+    let top = null; // label pemain seberang; label kanan bergeser kalau menindihnya
+    for (const r of [2, 1, 3]) { const t = $('tag' + r), w = t.offsetWidth / 2 + 6; let [x, y] = pos(r); if (!top) top = [x, y, w]; else if (x > top[0] && Math.abs(y - top[1]) < 46) x = Math.max(x, top[0] + top[2] + w - 6); t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`; }
     $('clock').firstChild.style.transform = `scaleX(${deadline ? Math.max(0, (deadline - performance.now()) / limit) : 0})`;
   });
   drawAvatar(); scene.start(); $('loading').hidden = true; $('homeform').hidden = false; screen('home');
