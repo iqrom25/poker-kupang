@@ -18,7 +18,7 @@ export const DEFAULT_CFG = {
   joker: false,    // pakai 2 joker (54 kartu, dua pemain acak mendapat 14)
   clean: false,    // bersih: pair harus sewarna
   penalty: false,  // juara 4 memberi kartu terbesar ke juara 1
-  autoSkip: true,  // pemain yang tidak punya kartu untuk melawan langsung skip sendiri
+  autoSkip: false, // pemain yang tidak punya kartu untuk melawan langsung skip sendiri
   points: 'rank',  // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
   end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless' (tanpa hitung poin)
   rounds: 5,

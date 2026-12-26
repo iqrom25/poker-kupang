@@ -55,6 +55,7 @@ await call({ a: 'leave', code, token: P[0].token }); assert.equal((await poll(P[
   assert.deepEqual([room.S.hands[1].length, room.S.passed[1], room.S.turn], [2, true, 2]);
   go({ turn: 1, pile: null, hands: [[9, 20], [40, 17, 12], [21], [22]] }); assert.deepEqual([room.S.hands[1], room.S.turn], [[40, 17], 2]);
 }
+assert.equal(E.DEFAULT_CFG.autoSkip, false);
 { // tidak ada kartu yang bisa melawan: skip sendiri, juga tanpa batas waktu; kalau ada, tetap menunggu pemain
   const R = await import('../public/js/room.js');
   for (const [hand, stuck, autoSkip] of [[[14, 40], true, true], [[13, 40], false, true], [[14, 40], false, false]]) { // 6♥ atau 6♣, melawan 5♣
