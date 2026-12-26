@@ -111,14 +111,25 @@ const voice = createVoice({ send: m => link ? link.send(m) : false, servers: () 
 const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21"/></svg>';
 const micMark = i => { const m = document.createElement('i'); m.className = 'mic'; m.dataset.seat = i; m.title = 'Mic menyala'; m.innerHTML = MIC; return m; };
 function drawVoice() {
-  for (const [k, on, a, b] of [['audio', voice.on, 'Matikan audio', 'Nyalakan audio, dengar teman'], ['mic', voice.mic, 'Matikan mic', 'Nyalakan mic']]) { $(k).setAttribute('aria-pressed', on); $(k).setAttribute('aria-label', on ? a : b); $(k).title = on ? a : b; }
+  for (const [k, on, a, b] of [['audio', voice.on, 'Matikan audio', 'Nyalakan audio, dengar teman'], ['mic', voice.mic, 'Matikan mic', 'Nyalakan mic. Tahan untuk bicara sebentar']]) { $(k).setAttribute('aria-pressed', on); $(k).setAttribute('aria-label', on ? a : b); $(k).title = on ? a : b; }
   $('audio').classList.toggle('busy', voice.linking);
 }
 $('audio').onclick = () => { const x = !voice.on; voice.setAudio(x); toast(x ? 'Audio menyala. Tekan mic untuk ikut bicara.' : 'Audio dan mic mati.', 2200); };
-$('mic').onclick = async () => {
-  if (voice.mic) { voice.setMic(false); return toast('Mic mati.', 1500); }
-  try { await voice.setMic(true); if (voice.mic) toast('Mic menyala. Teman yang menyalakan audio bisa mendengarmu.', 2600); } catch (e) { toast(e.name === 'NotAllowedError' ? 'Izin mic ditolak. Buka izin mikrofon untuk situs ini di browser.' : 'Mic tidak ditemukan atau sedang dipakai aplikasi lain.', 4500); }
+// Ketuk mic: tetap menyala. Tahan mic (atau tombol V): menyala selama ditahan.
+let holding = false, holdT, held = false;
+async function micOn(tip) {
+  try { await voice.setMic(true); if (voice.mic) toast(tip, 2600); } catch (e) { toast(e.name === 'NotAllowedError' ? 'Izin mic ditolak. Buka izin mikrofon untuk situs ini di browser.' : 'Mic tidak ditemukan atau sedang dipakai aplikasi lain.', 4500); }
+}
+async function holdStart() { if (voice.mic || holding) return; holding = held = true; await micOn('Bicaralah, lepas kalau sudah.'); if (!holding && voice.mic) { voice.setMic(false, true); toast('Mic siap. Tahan lagi untuk bicara.', 2200); } }
+function holdEnd() { clearTimeout(holdT); if (!holding) return; holding = false; if (voice.mic) { voice.setMic(false, true); toast('Mic mati.', 1000); } }
+$('mic').onpointerdown = e => { if (e.button) return; held = false; if (!voice.mic) { $('mic').setPointerCapture(e.pointerId); holdT = setTimeout(holdStart, 280); } };
+$('mic').onpointerup = $('mic').onpointercancel = holdEnd; $('mic').oncontextmenu = e => e.preventDefault();
+$('mic').onclick = () => {
+  if (held) { held = false; return; }
+  if (voice.mic) { voice.setMic(false); toast('Mic mati.', 1500); } else micOn('Mic menyala. Kalau ruanganmu ramai, tahan tombol mic saat bicara saja.');
 };
+const holdKey = e => e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT' && !$('mic').hidden && !$('social').hidden;
+addEventListener('keydown', e => holdKey(e) && !e.repeat && holdStart()); addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v') { holdEnd(); held = false; } }); addEventListener('blur', holdEnd);
 setInterval(() => voice.on && document.querySelectorAll('.mic').forEach(m => m.classList.toggle('loud', !!voice.info(+m.dataset.seat).loud)), 150);
 function goHome(msg = '', leave = true) {
   clearTimeout(solo?.timer); voice.close(); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3)); scene.setArena(cfg.arena);

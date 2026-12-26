@@ -2,7 +2,7 @@
 // Server lokal untuk mencoba game di komputer sendiri: npm start, lalu buka http://localhost:3000
 import http from 'node:http'; import { readFile } from 'node:fs/promises'; import { extname, join, normalize } from 'node:path';
 import { POST } from '../api/room.js';
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' }, port = process.env.PORT || 3000;
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm' }, port = process.env.PORT || 3000;
 http.createServer(async (q, s) => {
   const path = new URL(q.url, 'http://x').pathname;
   if (path === '/api/room') {

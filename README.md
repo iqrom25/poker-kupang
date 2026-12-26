@@ -36,6 +36,7 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 | `public/js/arena.js` | Empat arena: pantai, sekolah, pos ronda, teras rumah |
 | `public/js/chat.js` | Chat dan emot saat main bersama |
 | `public/js/voice.js` | Obrolan suara: mic, audio, dan sambungan antar pemain |
+| `public/js/miccore.js`, `micworklet.js` | Penyaring mic: RNNoise membuang bising, gerbang menahan gema speaker, penguat menyamakan kerasnya suara |
 | `public/js/avatar.js`, `person.js` | Pilihan avatar dan pembuat tokoh 3D |
 | `public/js/main.js`, `net.js` | Tampilan dan sambungan ke server |
 | `api/room.js` | Fungsi Vercel: menyimpan ruang di Redis dan memeriksa setiap langkah |

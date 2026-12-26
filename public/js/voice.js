@@ -1,20 +1,46 @@
 // Obrolan suara: tiap pasang pemain tersambung langsung lewat WebRTC, server hanya mengantar pesan perkenalannya.
 // Audio menyala = ikut mendengar. Mic menyala = ikut bicara; mic benar-benar dilepas saat dimatikan.
-const RETRY_MS = 10000, TRIES = 2, GATHER_MS = 2500, LOUD = .02;
+const RETRY_MS = 10000, TRIES = 2, GATHER_MS = 2500, LOUD = .02, SPARE_MS = 20000;
 const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// Mic yang sudah disaring: { track, hear(stream), close() }. hear memberi acuan suara teman supaya gemanya dikenali.
+const CAPTURE = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 } }; // penguat otomatis browser ikut mengeraskan gema, jadi diganti penguat di miccore.js
+async function openMic(onTalk) {
+  let ctx = null; try { ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' }); ctx.resume().catch(() => {}); } catch { /* tanpa penyaring */ } // dibuat selagi ada ketukan
+  let raw; try { raw = await navigator.mediaDevices.getUserMedia(CAPTURE); } catch (e) { ctx?.close(); throw e; }
+  const plain = { track: raw.getAudioTracks()[0], raw, hear: () => () => {}, close() { raw.getTracks().forEach(t => t.stop()); ctx?.close().catch(() => {}); } };
+  const unfiltered = async () => { await plain.track.applyConstraints({ ...CAPTURE.audio, autoGainControl: true }).catch(() => {}); return plain; };
+  if (!ctx?.audioWorklet) return unfiltered();
+  try {
+    const [wasm] = await Promise.all([fetch(new URL('../vendor/rnnoise.wasm', import.meta.url)).then(r => { if (!r.ok) throw Error('rnnoise ' + r.status); return r.arrayBuffer(); }), ctx.audioWorklet.addModule(new URL('./micworklet.js', import.meta.url))]);
+    const node = new AudioWorkletNode(ctx, 'mic', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit', processorOptions: { wasm } });
+    await new Promise((ok, no) => { node.port.onmessage = ok; node.onprocessorerror = no; setTimeout(no, 4000, Error('penyaring mic tidak siap')); });
+    node.port.onmessage = e => onTalk(e.data);
+    const low = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 90 }), dest = new MediaStreamAudioDestinationNode(ctx, { channelCount: 1 });
+    ctx.createMediaStreamSource(raw).connect(low).connect(node, 0, 0); node.connect(dest);
+    const wake = () => ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume().catch(() => {}); ctx.onstatechange = wake; addEventListener('pointerdown', wake); // misalnya sesudah ada telepon masuk
+    return { track: dest.stream.getAudioTracks()[0], raw, filtered: true,
+      hear(stream) { const s = ctx.createMediaStreamSource(stream); s.connect(node, 0, 1); return () => s.disconnect(); },
+      close() { removeEventListener('pointerdown', wake); ctx.onstatechange = null; node.port.postMessage('tutup'); plain.close(); } };
+  } catch (e) { console.warn('suara: tanpa penyaring', e); return unfiltered(); }
+}
 
 // send(m) mengirim langkah ke server; servers() mengambil daftar STUN/TURN; onChange dipanggil saat tampilan perlu diperbarui.
 export function createVoice({ send, servers, onChange, onNote }) {
   let on = false, mic = null, id = null, ice = null, me = -1, heard = 0, busy = false, seats = [null, null, null, null], job = 0;
   const peers = new Map(); // kursi -> sambungan
   const els = [0, 1, 2].map(() => { const a = new Audio(); a.autoplay = true; a.playsInline = true; return a; });
-  const track = () => mic?.getAudioTracks()[0] || null;
+  const track = () => mic?.track || null;
+  let spare = null, spareT; // mic hasil tahan-untuk-bicara disimpan sebentar supaya tahanan berikutnya langsung terdengar
+  const hear = p => { p.unhear?.(); p.unhear = mic && p.stream ? mic.hear(p.stream) : null; };
+  const duck = talk => { for (const p of peers.values()) p.el.volume = talk && mic ? .35 : 1; }; // suara teman dikecilkan selagi kita bicara
+  const free = () => { clearTimeout(spareT); spare?.close(); spare = null; };
   const play = a => a.play()?.catch(e => { if (e.name === 'NotAllowedError') addEventListener('pointerdown', () => on && els.forEach(x => x.srcObject && x.play().catch(() => {})), { once: true }); });
 
-  function drop(s) { const p = peers.get(s); if (!p) return; peers.delete(s); clearTimeout(p.timer); p.pc.onconnectionstatechange = p.pc.ontrack = null; p.pc.close(); p.el.srcObject = null; }
+  function drop(s) { const p = peers.get(s); if (!p) return; peers.delete(s); clearTimeout(p.timer); p.pc.onconnectionstatechange = p.pc.ontrack = null; p.pc.close(); p.unhear?.(); p.el.srcObject = null; }
   function connect(s, pid, tries = 0) {
     drop(s); const pc = new RTCPeerConnection({ iceServers: ice }), el = els.find(e => ![...peers.values()].some(p => p.el === e)), p = { pc, pid, el, tries, n: Math.floor(Math.random() * 1e9), state: 'wait' }; peers.set(s, p);
-    pc.ontrack = e => { el.srcObject = new MediaStream([e.track]); play(el); };
+    pc.ontrack = e => { p.stream = el.srcObject = new MediaStream([e.track]); el.volume = 1; play(el); hear(p); };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected') { p.state = 'ok'; p.tries = 0; clearTimeout(p.timer); }
       else if (pc.connectionState === 'failed') again(s, p, 500); else if (pc.connectionState === 'disconnected') again(s, p, 5000);
@@ -53,7 +79,10 @@ export function createVoice({ send, servers, onChange, onNote }) {
     if (busy) return; busy = true; const want = () => `${on && id}/${!!mic}`; let sent;
     try { while (sent !== want()) { sent = want(); if (!await send({ a: 'voice', id: on ? id : null, mic: !!mic })) break; } } finally { busy = false; }
   }
-  function stopMic() { mic?.getTracks().forEach(t => t.stop()); mic = null; for (const p of peers.values()) p.out?.replaceTrack(null); }
+  function stopMic(keep) {
+    const old = mic; mic = null; duck(false); for (const p of peers.values()) { p.out?.replaceTrack(null); hear(p); }
+    if (old && keep) { free(); spare = old; spareT = setTimeout(free, SPARE_MS); } else old?.close();
+  }
   async function start() {
     if (on) return; on = true; id = crypto.randomUUID().slice(0, 8); const j = ++job;
     for (const a of els) { a.srcObject = new MediaStream(); a.play()?.catch(() => {}); } // dibuka selagi ada ketukan, syarat di iPhone
@@ -63,12 +92,13 @@ export function createVoice({ send, servers, onChange, onNote }) {
   const api = {
     supported: !!(window.RTCPeerConnection && navigator.mediaDevices?.getUserMedia),
     get on() { return on; }, get mic() { return !!mic; },
-    async setAudio(x) { if (x) return start(); stopMic(); on = false; job++; for (const s of [...peers.keys()]) drop(s); els.forEach(a => a.srcObject = null); onChange(); await tell(); },
-    async setMic(x) {
-      if (!x) { stopMic(); onChange(); return tell(); }
-      const up = start(), got = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      if (!on) { got.getTracks().forEach(t => t.stop()); return; }
-      mic = got; track().onended = () => { if (mic === got) api.setMic(false); }; for (const p of peers.values()) p.out?.replaceTrack(track()); onChange(); await up; await tell();
+    async setAudio(x) { if (x) return start(); stopMic(); free(); on = false; job++; for (const s of [...peers.keys()]) drop(s); els.forEach(a => a.srcObject = null); onChange(); await tell(); },
+    get filtered() { return !!mic?.filtered; },
+    async setMic(x, keep = false) { // keep: mic disiapkan sebentar untuk tahanan berikutnya
+      if (!x) { stopMic(keep); onChange(); return tell(); }
+      const up = start(), got = spare || await openMic(duck); if (got === spare) { spare = null; clearTimeout(spareT); }
+      if (!on) { got.close(); return; }
+      mic = got; got.raw.getAudioTracks()[0].onended = () => { if (mic === got) api.setMic(false); else if (spare === got) free(); }; for (const p of peers.values()) { p.out?.replaceTrack(track()); hear(p); } onChange(); await up; await tell();
     },
     take(state) { // keadaan terbaru dari server
       me = state.me; seats = state.voice || seats; const sigs = (state.sig || []).filter(g => g.i > heard); if (sigs.length) heard = sigs.at(-1).i;
@@ -80,7 +110,7 @@ export function createVoice({ send, servers, onChange, onNote }) {
     },
     info(s) { const x = seats[s]; return s === me ? { on, mic: !!mic } : { on: !!x, mic: !!x?.mic, loud: !!x?.mic && loud(peers.get(s)) }; },
     get linking() { return on && (!ice || [...peers.values()].some(p => p.state === 'wait')); },
-    close() { stopMic(); on = false; job++; id = null; heard = 0; seats = [null, null, null, null]; for (const s of [...peers.keys()]) drop(s); els.forEach(a => a.srcObject = null); }
+    close() { stopMic(); free(); on = false; job++; id = null; heard = 0; seats = [null, null, null, null]; for (const s of [...peers.keys()]) drop(s); els.forEach(a => a.srcObject = null); }
   };
   function loud(p) { // tingkat suara terakhir tetap terbaca beberapa detik sesudah suaranya berhenti, jadi waktunya ikut diperiksa
     const x = p?.state === 'ok' && p.pc.getReceivers()[0]?.getSynchronizationSources?.()[0]; if (!x) return false;
