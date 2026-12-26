@@ -60,16 +60,24 @@ $('rules').innerHTML = suitHtml(`<h3>Tujuan</h3><p>Empat pemain berlomba menghab
 const photo = av => scene.portraits([cleanAvatar(av)])[0];
 const img = av => { const i = new Image(); i.alt = ''; i.src = photo(av); return i; };
 $('presets').innerHTML = PRESETS.map(([title, list], g) => `<h3>${title}</h3><div class="grid">${list.map(([name], i) => `<button class="face" id="pre-${g}-${i}"><img alt=""><span>${name}</span></button>`).join('')}</div>`).join('');
-$('parts').innerHTML = PARTS.map(([title, opts], p) => { const color = Array.isArray(opts[0]); return `<fieldset><legend>${title}</legend><div class="seg${color ? ' colors' : ''}">${opts.map((o, i) => `<label><input type="radio" name="part${p}" id="part-${p}-${i}"${color ? ` aria-label="${o[0]}"` : ''}>${color ? `<span title="${o[0]}" style="background:#${o[1].toString(16).padStart(6, '0')}"></span>` : `<span>${o}</span>`}</label>`).join('')}</div></fieldset>`; }).join('');
+$('parts').innerHTML = PARTS.map(([title, opts], p) => { const color = Array.isArray(opts[0]); return `<fieldset><legend>${title}</legend><div class="seg ${color ? 'colors' : 'looks'}">${opts.map((o, i) => `<label><input type="radio" name="part${p}" id="part-${p}-${i}" aria-label="${color ? o[0] : o}">${color ? `<span title="${o[0]}" style="background:#${o[1].toString(16).padStart(6, '0')}"></span>` : `<span title="${o}"><img alt=""></span>`}</label>`).join('')}</div></fieldset>`; }).join('');
 function drawAvatar() {
   $('face').firstElementChild.src = $('avnow').src = photo(myAv); $('avname').textContent = avatarName(myAv);
   PRESETS.forEach(([, list], g) => list.forEach(([, a], i) => $(`pre-${g}-${i}`).setAttribute('aria-pressed', String(a) === String(myAv))));
   myAv.forEach((n, p) => $(`part-${p}-${n}`).checked = true);
+  if ($('avatar').open) drawLooks();
+}
+// Pratinjau tiap pilihan kepala, wajah, dan pakaian, dipasang di avatar sekarang. Dicicil per frame supaya tidak tersendat.
+let looksJob = 0;
+function drawLooks() {
+  const job = ++looksJob, todo = [[3, 'head'], [4, 'face'], [5, 'body']].flatMap(([p, view]) => PARTS[p][1].map((_, i) => ({ p, i, view, av: myAv.map((n, k) => k === p ? i : n) })));
+  const step = () => { if (job !== looksJob || !$('avatar').open) return; for (const t of todo.splice(0, 3)) $(`part-${t.p}-${t.i}`).nextElementSibling.firstChild.src = scene.portraits([t.av], t.view)[0]; if (todo.length) requestAnimationFrame(step); };
+  step();
 }
 function setAvatar(a) { myAv = cleanAvatar(a); store.set('avatar', myAv); drawAvatar(); }
 function openAvatar() {
   const all = PRESETS.flatMap((g, k) => g[1].map((p, i) => [`pre-${k}-${i}`, p[1]])), urls = scene.portraits(all.map(a => a[1])); all.forEach(([id], i) => $(id).firstElementChild.src = urls[i]);
-  drawAvatar(); $('avatar').showModal(); $('avatar').scrollTop = 0;
+  $('avatar').showModal(); drawAvatar(); $('avatar').scrollTop = 0;
 }
 PRESETS.forEach(([, list], g) => list.forEach(([, a], i) => $(`pre-${g}-${i}`).onclick = () => setAvatar(a)));
 $('parts').addEventListener('change', e => { const [, p, i] = e.target.id.split('-').map(Number), a = [...myAv]; a[p] = i; setAvatar(a); });

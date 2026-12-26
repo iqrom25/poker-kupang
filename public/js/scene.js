@@ -101,17 +101,19 @@ export async function createScene(canvas, { onTap, onReorder }) {
   }
 
   // foto avatar untuk menu: dirender di kanvas utama lalu langsung disalin
-  const studio = new THREE.Scene(), pcam = new THREE.PerspectiveCamera(29, 1, .1, 50), shots = new Map(); pcam.position.set(0, 2.75, 9.2); pcam.lookAt(0, 2.3, 0);
+  const studio = new THREE.Scene(), pcam = new THREE.PerspectiveCamera(29, 1, .1, 50), shots = new Map(); pcam.position.set(0, 2.75, 9.2);
+  const FRAMING = { full: [29, 2.3], head: [19.5, 2.98], face: [12.5, 2.4], body: [18.5, 1.25] }; // [bukaan lensa, tinggi titik tengah]
   studio.background = new THREE.Color(0xffcf8c); studio.add(new THREE.HemisphereLight(0xfff0dc, 0x9a6a58, 2.4)); const key = new THREE.DirectionalLight(0xffe6c0, 2.2); key.position.set(-4, 6, 7); studio.add(key);
-  function portraits(list) { // -> [dataURL]
-    const need = [...new Map(list.map(a => [String(a), a]))].filter(([k]) => !shots.has(k)), size = Math.min(160, W, H), px = size * R.getPixelRatio();
+  function portraits(list, view = 'full') { // -> [dataURL]
+    const need = [...new Map(list.map(a => [view + a, a]))].filter(([k]) => !shots.has(k)), size = Math.min(160, W, H), px = size * R.getPixelRatio();
     if (need.length) {
       const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d');
+      pcam.fov = FRAMING[view][0]; pcam.updateProjectionMatrix(); pcam.lookAt(0, FRAMING[view][1], 0);
       R.setViewport(0, 0, size, size); R.setScissor(0, 0, size, size); R.setScissorTest(true);
-      for (const [k, a] of need) { const g = buildPerson(a); g.rotation.y = -.28; studio.add(g); R.clear(); R.render(studio, pcam); x.drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, 200, 200); studio.remove(g); disposePerson(g); if (shots.size > 80) shots.clear(); shots.set(k, c.toDataURL('image/jpeg', .9)); }
+      for (const [k, a] of need) { const g = buildPerson(a); g.rotation.y = -.28; studio.add(g); R.clear(); R.render(studio, pcam); x.drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, 200, 200); studio.remove(g); disposePerson(g); if (shots.size > 400) shots.clear(); shots.set(k, c.toDataURL('image/jpeg', .9)); }
       R.setScissorTest(false); R.setViewport(0, 0, W, H); frame();
     }
-    return list.map(a => shots.get(String(a)));
+    return list.map(a => shots.get(view + a));
   }
   const glow = mesh(new THREE.RingGeometry(.95, 1.35, 40), new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: .8, depthWrite: false }), 0, .012, 0, S); glow.rotation.x = -Math.PI / 2; glow.visible = false;
 
