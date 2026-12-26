@@ -12,7 +12,6 @@ const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('pk.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('pk.' + k) : localStorage.setItem('pk.' + k, JSON.stringify(v)); } catch { /* tanpa simpanan */ } } };
 let cfg = E.cleanCfg(store.get('cfg', {})), sortBy = store.get('sort', 'rank'), sound = store.get('sound', true);
 let solo = null, link = null, v = null, sel = new Set(), focus = -1, playable = null, warnT = 0, deadline = 0, limit = 0, scene, lastSeq = -1;
-let scenery = 0; // pekerjaan menggambar pratinjau arena yang sedang jalan
 let myAv = cleanAvatar(store.get('avatar', null));
 let manual = null; // susunan kartu hasil geser sendiri; null = ikut urutan otomatis
 
@@ -36,11 +35,12 @@ const OPTS = [
 const suitHtml = s => s.replace(/[♦♥]/g, '<b class="red">$&\uFE0E</b>').replace(/[♣♠]/g, '<b class="black">$&\uFE0E</b>');
 const customHtml = (k, val, on) => `<label><input type="radio" id="${k}-custom" name="${k}" ${on ? 'checked' : ''}><span>Custom</span></label><input type="number" class="num" id="${k}-num" aria-label="Isi sendiri, ${E.LIMITS[k].join(' sampai ')}" inputmode="numeric" min="${E.LIMITS[k][0]}" max="${E.LIMITS[k][1]}" step="1" value="${val}" ${on ? '' : 'hidden'}>`;
 const sendCfg = () => { if (v?.phase === 'lobby' && v.host === v.me) link?.send({ a: 'cfg', cfg }); };
-const setCfg = (k, val) => { cfg = E.cleanCfg({ ...cfg, [k]: val }); scene.setArena(cfg.arena); store.set('cfg', cfg); dep(cfg); };
+let arenaT = 0; // arena baru dipasang setelah pilihannya diam sebentar, supaya tombolnya langsung menanggapi
+const setCfg = (k, val) => { cfg = E.cleanCfg({ ...cfg, [k]: val }); clearTimeout(arenaT); if (k === 'arena') arenaT = setTimeout(() => scene.setArena(cfg.arena), 160); store.set('cfg', cfg); dep(cfg); };
 function openCfg(c, edit) {
   $('opts').replaceChildren(...OPTS.map(([k, title, ch, note]) => {
     const f = document.createElement('fieldset'); f.disabled = !edit; f.id = 'opt-' + k;
-    f.innerHTML = (ch ? `<legend>${title}</legend><div class="seg${k === 'arena' ? ' views' : ''}">${ch.map(([val, t], i) => `<label><input type="radio" id="${k}-${i}" name="${k}" ${c[k] === val ? 'checked' : ''}><span>${k === 'arena' ? '<img alt="">' : ''}${t}</span></label>`).join('')}${E.LIMITS[k] ? customHtml(k, c[k], ch.every(([val]) => val !== c[k])) : ''}</div>`
+    f.innerHTML = (ch ? `<legend>${title}</legend><div class="seg${k === 'arena' ? ' views' : ''}">${ch.map(([val, t], i) => `<label><input type="radio" id="${k}-${i}" name="${k}" ${c[k] === val ? 'checked' : ''}><span>${k === 'arena' ? `<img alt="" src="img/arena-${val}.webp">` : ''}${t}</span></label>`).join('')}${E.LIMITS[k] ? customHtml(k, c[k], ch.every(([val]) => val !== c[k])) : ''}</div>`
       : `<label class="switch"><span>${title}</span><input type="checkbox" role="switch" id="${k}" ${c[k] ? 'checked' : ''}></label>`) + (note ? `<p>${suitHtml(note)}</p>` : '');
     const num = f.querySelector('.num');
     f.addEventListener('change', e => {
@@ -53,8 +53,6 @@ function openCfg(c, edit) {
     return f;
   }));
   dep(c); $('cfg').showModal(); $('cfg').scrollTop = 0;
-  const job = ++scenery, imgs = [...$('opt-arena').querySelectorAll('img')], step = i => { if (job !== scenery || i >= imgs.length || !$('cfg').open) return; imgs[i].src = scene.arenaShot(E.ARENAS[i][0]); requestAnimationFrame(() => step(i + 1)); };
-  requestAnimationFrame(() => step(0));
 }
 const dep = c => { $('opt-rounds').hidden = c.end !== 'rounds'; $('opt-target').hidden = c.end !== 'points'; $('opt-points').hidden = c.end === 'endless'; };
 const cfgText = c => [E.ARENAS.find(a => a[0] === c.arena)?.[1], c.law3 && 'Hukum 3', c.joker && 'Joker', c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');

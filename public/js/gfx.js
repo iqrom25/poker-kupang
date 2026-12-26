@@ -21,25 +21,25 @@ export function noiseTexture() {
 
 // Nilai bersama untuk semua bahan.
 export const shared = { gfxNoise: { get value() { return noiseTexture(); } }, gfxTime: { value: 0 }, gfxMirror: { value: null }, gfxMirrorMat: { value: new THREE.Matrix4() }, gfxMirrorOn: { value: 0 } };
-const f = n => Number(n).toFixed(4);
 
 // Menambah noise dan pantulan ke bahan yang sudah ada tanpa mengganti gayanya.
 // scale = kerapatan tiap sumbu, bump = kuat tonjolan, tint = variasi warna, own = pola ikut benda (untuk tokoh), mirror = kuat pantulan, clouds = [warna, kuat].
 export function surface(m, { scale = [.35, .35, .35], bump = .2, tint = .08, own = false, mirror = 0, blur = 2, clouds = null } = {}) {
-  const key = 'gfx' + JSON.stringify([scale, bump, tint, own, mirror, blur, clouds]);
+  // Angkanya dikirim sebagai uniform, jadi semua bahan memakai program GPU yang sama. Merakit program baru itu lambat sekali di HP.
+  const key = ['gfx', own, !!mirror, !!clouds].join(), mine = { gfxScale: { value: new THREE.Vector3(...scale) }, gfxFx: { value: new THREE.Vector4(bump * 2, tint * 2, mirror, blur) }, gfxCloud: { value: new THREE.Vector4(...(clouds ? new THREE.Color(clouds[0]).toArray() : [0, 0, 0]), clouds?.[1] ?? 0) } };
   m.customProgramCacheKey = () => key;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, shared);
+    Object.assign(s.uniforms, shared, mine);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGfxP; varying vec3 vGfxN; varying vec4 vGfxM; uniform mat4 gfxMirrorMat;')
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 gfxW = modelMatrix * vec4(transformed, 1.0); vGfxM = gfxMirrorMat * gfxW;
         ${own ? 'vGfxP = position; vGfxN = normal;' : 'vGfxP = gfxW.xyz; vGfxN = mat3(modelMatrix) * normal;'}`);
     let fs = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vGfxP; varying vec3 vGfxN; varying vec4 vGfxM; uniform sampler2D gfxNoise; uniform sampler2D gfxMirror; uniform float gfxTime; uniform float gfxMirrorOn;
+      varying vec3 vGfxP; varying vec3 vGfxN; varying vec4 vGfxM; uniform sampler2D gfxNoise; uniform sampler2D gfxMirror; uniform float gfxTime; uniform float gfxMirrorOn; uniform vec3 gfxScale; uniform vec4 gfxFx, gfxCloud; // gfxFx = tonjolan, variasi warna, pantulan, kabur
       ${own ? 'uniform mat3 normalMatrix;' : ''}
       vec3 gfxSlope; float gfxH;
       void gfxSample() {
-        vec3 p = vGfxP * vec3(${scale.map(f)}), a = abs(vGfxN);
+        vec3 p = vGfxP * gfxScale, a = abs(vGfxN);
         ${own ? `a = a * a; a /= a.x + a.y + a.z; vec4 X = texture2D(gfxNoise, p.zy), Y = texture2D(gfxNoise, p.xz), Z = texture2D(gfxNoise, p.xy);
           gfxH = X.b * a.x + Y.b * a.y + Z.b * a.z; gfxSlope = vec3(0.0, X.g - .5, X.r - .5) * a.x + vec3(Y.r - .5, 0.0, Y.g - .5) * a.y + vec3(Z.r - .5, Z.g - .5, 0.0) * a.z;`
     : `int k = a.y > a.x && a.y > a.z ? 1 : a.x > a.z ? 0 : 2; vec2 q = k == 1 ? p.xz : k == 0 ? p.zy : p.xy;
@@ -48,12 +48,12 @@ export function surface(m, { scale = [.35, .35, .35], bump = .2, tint = .08, own
       }`);
     if (clouds) fs = fs.replace('#include <color_fragment>', `#include <color_fragment>
       vec3 dir = normalize(vGfxP); vec2 cu = dir.xz / (max(dir.y, 0.0) + .22) * .11; float ch = texture2D(gfxNoise, cu + gfxTime * .0012).b * .62 + texture2D(gfxNoise, cu * 2.9 - gfxTime * .002).b * .38;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new THREE.Color(clouds[0]).toArray().map(f)}), smoothstep(.5, .74, ch) * smoothstep(.01, .16, dir.y) * ${f(clouds[1])});`);
-    else fs = fs.replace('#include <color_fragment>', `#include <color_fragment>\ngfxSample(); diffuseColor.rgb *= 1.0 + (gfxH - .5) * ${f(tint * 2)};`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize(normal - ${own ? 'normalMatrix' : 'mat3(viewMatrix)'} * gfxSlope * ${f(bump * 2)}${own ? ' * faceDirection' : ''});`);
+      diffuseColor.rgb = mix(diffuseColor.rgb, gfxCloud.rgb, smoothstep(.5, .74, ch) * smoothstep(.01, .16, dir.y) * gfxCloud.a);`);
+    else fs = fs.replace('#include <color_fragment>', `#include <color_fragment>\ngfxSample(); diffuseColor.rgb *= 1.0 + (gfxH - .5) * gfxFx.y;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize(normal - ${own ? 'normalMatrix' : 'mat3(viewMatrix)'} * gfxSlope * gfxFx.x${own ? ' * faceDirection' : ''});`);
     if (mirror) fs = fs.replace('#include <opaque_fragment>', `if (gfxMirrorOn > .5) {
         vec2 mu = vGfxM.xy / vGfxM.w + gfxSlope.xz * .009; float fr = 1.0 - clamp(dot(normalize(vViewPosition), nonPerturbedNormal), 0.0, 1.0);
-        outgoingLight = mix(outgoingLight, texture2D(gfxMirror, mu, ${f(blur)}).rgb, ${f(mirror)} * (.3 + .7 * fr * fr) * (.85 + .3 * gfxH));
+        outgoingLight = mix(outgoingLight, texture2D(gfxMirror, mu, gfxFx.w).rgb, gfxFx.z * (.3 + .7 * fr * fr) * (.85 + .3 * gfxH));
       }\n#include <opaque_fragment>`);
     s.fragmentShader = fs;
   };

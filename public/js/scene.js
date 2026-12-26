@@ -18,8 +18,8 @@ function canvasTex(w, h, draw) {
 }
 // Posisi relatif dari sudut pandangku: 0 aku (bawah), 1 kiri, 2 atas, 3 kanan = searah jarum jam.
 // Di layar tegak meja lebih kecil dan pemain kiri-kanan duduk agak ke belakang, supaya ketiganya masuk layar.
-const WIDE = { dir: [[0, 1], [-1, 0], [0, -1], [1, 0]], table: 1, seat: 6.7, fan: 4.35, fanSize: 1, glow: 3.75, glowSize: 1 };
-const TALL = { dir: [[0, 1], [-.83, -.56], [0, -1], [.83, -.56]], table: .8, seat: 5.55, fan: 3.55, fanSize: .86, glow: 2.95, glowSize: .82 };
+const WIDE = { pile: { z: 1.8, gap: .34 }, dir: [[0, 1], [-1, 0], [0, -1], [1, 0]], table: 1, seat: 6.7, fan: 4.35, fanSize: 1, glow: 3.75, glowSize: 1 };
+const TALL = { pile: { z: 2.45, gap: .26 }, dir: [[0, 1], [-.83, -.56], [0, -1], [.83, -.56]], table: .8, seat: 5.55, fan: 3.55, fanSize: .86, glow: 2.95, glowSize: .82 };
 
 export async function createScene(canvas, { onTap, onReorder, arena: firstArena = 'pantai', quality }) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -92,7 +92,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     }
     return list.map(a => shots.get(view + a));
   }
-  // gambar kecil tiap arena untuk Pengaturan, dari sudut kamera menu
+  // Gambar kecil arena untuk Pengaturan. Hanya dipakai saat membuat ulang file img/arena-*.webp, karena terlalu berat untuk HP.
   const views = new Map(), vcam = new THREE.PerspectiveCamera(50, 1.6, .1, 300); vcam.layers.enable(1); vcam.position.set(2.4, 3.6, 13.5); vcam.lookAt(-.4, 1.9, -3);
   function arenaShot(id) {
     if (!views.has(id)) {
@@ -182,7 +182,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
   // ---- kartu di meja ----
   const onTable = new Map(), lastPos = new Map(); let trickKey = '';
   const flat = (a, lean = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + lean, 0, a));
-  const cs = () => narrow ? 2.1 : 1.9;
+  const cs = () => 1.9;
   function fromHand(c) { // titik 3D yang tampak persis di posisi kartu tangan
     const s = lastPos.get(c); if (!s) return null;
     const dist = 6, pxPerUnit = H / (2 * Math.tan(cam.fov * Math.PI / 360) * dist);
@@ -193,7 +193,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     const want = new Set(trick.flatMap(t => t.cards));
     let k = 0;
     for (const [c, o] of onTable) if (!want.has(c)) { onTable.delete(c); const a = k++ * .35; tween(o, { p: V(-2.5 + a * .1, .05, -9 - a), q: flat(1.2 + a), s: .5 }, 520, { arc: .6, done: () => S.remove(o) }); }
-    const s = cs(), step = n => Math.min(.64, (narrow ? 6.4 : 7) / s / n) * s, rels = trick.map(t => (t.by - me + 4) % 4), spots = pileSpots(trick.map((t, i) => ({ rel: rels[i], n: t.cards.length })), CARD_H / 2 * s, step);
+    const s = cs(), step = n => Math.min(.64, (narrow ? 6.4 : 7) / s / n) * s, rels = trick.map(t => (t.by - me + 4) % 4), spots = pileSpots(trick.map((t, i) => ({ rel: rels[i], n: t.cards.length })), CARD_H / 2 * s, step, L.pile);
     trick.forEach((t, i) => {
       const rel = rels[i], [dx, dz] = L.dir[rel];
       t.cards.forEach((c, j) => {
