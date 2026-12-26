@@ -78,6 +78,9 @@ legend{font-weight:700;padding:0;float:left}fieldset p{font-size:14.5px;line-hei
 .round[aria-pressed=true]{background:var(--teal);color:#fff}.round[aria-pressed=true] .no,.round[aria-pressed=false] .yes{display:none}.round.busy{animation:busy 1s infinite alternate}@keyframes busy{to{opacity:.55}}
 .mic{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-left:5px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 2px #fff;transition:box-shadow .1s}.mic.loud{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--gold)}.tag.on .mic.loud{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--maroon)}
 .mic svg{display:block;width:12px;height:12px;margin:2px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+#mic.loud{box-shadow:0 0 0 5px var(--gold)}#micbox{position:absolute;right:0;bottom:calc(100% + 8px);width:min(300px,calc(100vw - 24px));background:var(--paper);border-radius:16px;padding:14px;box-shadow:0 4px 18px #3a0c1266;display:grid;gap:9px;font-size:15px;line-height:1.4}
+#micpick{display:grid;gap:9px}
+#micbox select{font:600 15px Outfit,system-ui,sans-serif;min-height:44px;width:100%;padding:6px 10px;border:2px solid #7d142040;border-radius:12px;background:#fff;color:var(--ink)}#miclevel{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}#miclevel i{display:block;height:100%;background:var(--teal);transform-origin:left;transform:scaleX(0)}
 #mic{touch-action:none;-webkit-touch-callout:none}
 #unread{position:absolute;right:-4px;top:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#a3121f;color:#fff;font:700 13px/22px Outfit,system-ui,sans-serif}
 #emotes{position:absolute;right:0;bottom:calc(100% + 8px);width:min(292px,calc(100vw - 24px));background:var(--paper);border-radius:16px;padding:10px;box-shadow:0 4px 18px #3a0c1266;display:grid;gap:8px}
@@ -94,12 +97,12 @@ legend{font-weight:700;padding:0;float:left}fieldset p{font-size:14.5px;line-hei
 #chatlog li{align-self:flex-start;max-width:86%;background:var(--soft);border-radius:4px 13px 13px 13px;padding:5px 12px 7px;line-height:1.35;overflow-wrap:anywhere}#chatlog li:first-child{margin-top:auto}
 #chatlog li.me{align-self:flex-end;background:var(--teal);color:#fff;border-radius:13px 4px 13px 13px}#chatlog b{display:block;font-size:13px}#chatlog .emo{font-size:32px;line-height:1.15}
 #chatform{grid-row:4}#chatform button{flex:0 0 auto}
-body[data-screen=lobby] #social{bottom:auto;top:calc(12px + var(--sat))}body[data-screen=lobby] #emotes,.done #emotes{bottom:auto;top:calc(100% + 8px)}body[data-screen=lobby] #chat{bottom:12px}
+body[data-screen=lobby] #social{bottom:auto;top:calc(12px + var(--sat))}body[data-screen=lobby] #emotes,.done #emotes,body[data-screen=lobby] #micbox,.done #micbox{bottom:auto;top:calc(100% + 8px)}body[data-screen=lobby] #chat{bottom:12px}
 .done #social{bottom:auto;top:calc(62px + var(--sat))}
 #result.side{position:fixed;inset:0;margin:auto;height:fit-content;z-index:2;box-shadow:0 0 0 200vmax #3a0c1288}
 @media(max-width:760px){#chat{left:8px;right:8px;width:auto;top:calc(58px + var(--sat));bottom:auto;height:min(46vh,380px)}body[data-screen=lobby] #chat{top:8px;bottom:auto}}
 @media(max-width:560px){#say0{left:12px;translate:none;max-width:calc(100vw - 236px)}#say0.emo{left:50%;translate:-50% 0}}
-@media(max-height:520px){#emotes{position:fixed;top:calc(58px + var(--sat))!important;right:120px;bottom:auto}#emotes .quick{grid-template-columns:repeat(4,1fr)}#emotes .quick button{font-size:14px}#emotes{width:min(400px,calc(100vw - 140px))}#social{bottom:calc(var(--hand,140px) + 62px + var(--sab))}#say0{bottom:calc(var(--hand,140px) + 62px + var(--sab))}#chat{bottom:8px;height:auto}}
+@media(max-height:520px){#emotes,#micbox{position:fixed;top:calc(58px + var(--sat))!important;right:120px;bottom:auto}#emotes .quick{grid-template-columns:repeat(4,1fr)}#emotes .quick button{font-size:14px}#emotes{width:min(400px,calc(100vw - 140px))}#social{bottom:calc(var(--hand,140px) + 62px + var(--sab))}#say0{bottom:calc(var(--hand,140px) + 62px + var(--sab))}#chat{bottom:8px;height:auto}}
 @media(max-width:560px){#flags{visibility:hidden}.tag{font-size:14px;padding:2px 8px 3px}.mini{padding:4px 9px}}
 @media(max-height:520px){#home,#lobby{align-content:start}h1{font-size:38px}#bar{grid-template-columns:auto 1fr;width:min(760px,calc(100vw - 20px));align-items:center}#status{font-size:14px;padding:4px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -18,6 +18,8 @@ Suara tersambung langsung antar pemain lewat WebRTC, jadi tidak lewat Vercel. Di
 2. Di Vercel, buka **Settings > Environment Variables**, isi `TURN_KEY_ID` dan `TURN_KEY_API_TOKEN`.
 3. **Deploy ulang**.
 
+Brave bisa memblokir sambungan langsung. Tanpa TURN, ubah **WebRTC IP handling policy** ke **Default** di `brave://settings/privacy`, atau pakai browser lain.
+
 ## Menjalankan di komputer sendiri
 
 Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.

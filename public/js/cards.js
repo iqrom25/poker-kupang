@@ -4,6 +4,8 @@ import { rank, suit, isRed, rankLabel, SUITS, isJoker } from './engine.js';
 
 const W = 256, H = 358, COLS = 8, ROWS = 7, BACK = 54;
 const RED = '#b3202c', INK = '#1d2740', GOLD = '#e2a72e', TEAL = '#0f7c86', IVORY = '#fffaf0';
+// Kanvas gambar disimpan di memori biasa, bukan di GPU. Kalau di GPU, isinya bisa dibuang HP dan kartu berubah hitam.
+export const pen = canvas => canvas.getContext('2d', { willReadFrequently: true });
 export const CARD_W = 1, CARD_H = H / W;
 
 // Pita belah ketupat bertingkat khas ikat Timor.
@@ -111,7 +113,7 @@ function back(x) {
 export async function makeCards(maxAniso) {
   try { await Promise.race([document.fonts.load('900 68px "Lilita One"'), new Promise(r => setTimeout(r, 2500))]); } catch { /* pakai huruf cadangan */ }
   const cv = document.createElement('canvas'); cv.width = W * COLS; cv.height = H * ROWS;
-  const x = cv.getContext('2d');
+  const x = pen(cv);
   for (let i = 0; i <= BACK; i++) { x.save(); x.translate(i % COLS * W, Math.floor(i / COLS) * H); x.beginPath(); x.rect(0, 0, W, H); x.clip(); i === BACK ? back(x) : face(x, i); x.restore(); }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
   const shape = new THREE.Shape(), w = .5, h = CARD_H / 2, r = .075;

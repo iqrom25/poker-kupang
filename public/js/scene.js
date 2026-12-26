@@ -1,6 +1,6 @@
 // Panggung 3D: teras tepi pantai Kupang saat sore, meja bertaplak tenun, tiga lawan, dan kartu.
 import * as THREE from 'three';
-import { makeCards, ikatBand, CARD_H } from './cards.js';
+import { makeCards, ikatBand, pen, CARD_H } from './cards.js';
 import { buildPerson, disposePerson } from './person.js';
 import { LOCAL } from './avatar.js';
 import { buildArena } from './arena.js';
@@ -11,7 +11,7 @@ const mat = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o });
 const mesh = (g, m, x = 0, y = 0, z = 0, p) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p?.add(o); return o; };
 const ease = t => 1 - (1 - t) ** 3;
 function canvasTex(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // Posisi relatif dari sudut pandangku: 0 aku (bawah), 1 kiri, 2 atas, 3 kanan = searah jarum jam.
@@ -74,7 +74,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
   function portraits(list, view = 'full') { // -> [dataURL]
     const need = [...new Map(list.map(a => [view + a, a]))].filter(([k]) => !shots.has(k)), size = Math.min(160, W, H), px = size * R.getPixelRatio();
     if (need.length) {
-      const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d');
+      const c = document.createElement('canvas'); c.width = c.height = 200; const x = pen(c);
       pcam.fov = FRAMING[view][0]; pcam.updateProjectionMatrix(); pcam.lookAt(0, FRAMING[view][1], 0);
       R.setViewport(0, 0, size, size); R.setScissor(0, 0, size, size); R.setScissorTest(true);
       for (const [k, a] of need) { const g = buildPerson(a); g.rotation.y = -.28; studio.add(g); R.clear(); R.render(studio, pcam); x.drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, 200, 200); studio.remove(g); disposePerson(g); if (shots.size > 400) shots.clear(); shots.set(k, c.toDataURL('image/jpeg', .9)); }
@@ -88,7 +88,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     if (!views.has(id)) {
       const w = Math.min(320, W), h = w / 1.6, q = R.getPixelRatio(), was = arenaId, c = document.createElement('canvas'); c.width = 320; c.height = 200;
       setArena(id); arena.update(1, vcam.position); R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); R.clear(); R.render(S, vcam);
-      c.getContext('2d').drawImage(canvas, 0, canvas.height - h * q, w * q, h * q, 0, 0, 320, 200); R.setScissorTest(false); R.setViewport(0, 0, W, H); setArena(was); frame(); views.set(id, c.toDataURL('image/jpeg', .88));
+      pen(c).drawImage(canvas, 0, canvas.height - h * q, w * q, h * q, 0, 0, 320, 200); R.setScissorTest(false); R.setViewport(0, 0, W, H); setArena(was); frame(); views.set(id, c.toDataURL('image/jpeg', .88));
     }
     return views.get(id);
   }

@@ -1,7 +1,7 @@
 // Membangun tokoh 3D setengah badan dari data avatar. Tokoh menghadap +z, kepala berjari-jari sekitar 0,62.
 import * as THREE from 'three';
 import { COLORS, SKINS, cleanAvatar } from './avatar.js';
-import { ikatBand } from './cards.js';
+import { ikatBand, pen } from './cards.js';
 
 const mats = new Map(), sashes = new Map(), hex = c => '#' + c.toString(16).padStart(6, '0');
 const mat = (color, o = {}) => { const k = color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color, ...o })); return mats.get(k); };
@@ -9,7 +9,7 @@ const flatMat = (color, o = {}) => { const k = 'b' + color + JSON.stringify(o); 
 function sashMat(a, b) {
   const k = a + ',' + b;
   if (!sashes.has(k)) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 64; ikatBand(c.getContext('2d'), 0, 0, 512, 64, [hex(a), a === 0xe2a72e ? '#fffaf0' : '#e2a72e', hex(b === a ? 0x1d2740 : b)], 64);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64; ikatBand(pen(c), 0, 0, 512, 64, [hex(a), a === 0xe2a72e ? '#fffaf0' : '#e2a72e', hex(b === a ? 0x1d2740 : b)], 64);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; sashes.set(k, new THREE.MeshLambertMaterial({ map: t, side: 2 }));
   }
   return sashes.get(k);

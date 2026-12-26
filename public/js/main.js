@@ -107,30 +107,34 @@ function screen(s) {
   if (s === 'home') { const n = store.get('net', null); $('resume').hidden = !n && !store.get('save', null); $('resume').textContent = n ? `Kembali ke ruang ${n.code}` : 'Lanjutkan permainan'; }
 }
 const chat = createChat({ send: m => link.send(m), onNew: () => sfx('chat') }); // hanya dipakai saat main bersama
-const voice = createVoice({ send: m => link ? link.send(m) : false, servers: () => link.ice(), onChange: () => drawVoice(), onNote: s => v?.seats[s] && toast(`Suara dengan ${v.seats[s].name} tidak bisa tersambung. Coba salah satu ganti jaringan.`, 5000) });
+const voice = createVoice({ send: m => link ? link.send(m) : false, servers: () => link.ice(), onChange: () => drawVoice(), onNote: s => v?.seats[s] && toast(`Suara dengan ${v.seats[s].name} tidak bisa tersambung. Coba salah satu ganti jaringan.`, 5000), onQuiet: () => showMics(), onBlocked: () => showBlocked() });
+function micbox(text, pick) { $('micnote').textContent = text; $('micpick').hidden = !pick; $('micbox').hidden = false; }
+const showBlocked = () => micbox(navigator.brave ? 'Brave memblokir sambungan suara. Buka brave://settings/privacy, ubah "WebRTC IP handling policy" ke "Default", lalu muat ulang halaman ini. Atau buka game ini di Edge atau Chrome.' : 'Browser ini memblokir sambungan suara, jadi kamu dan temanmu tidak saling terdengar. Matikan VPN atau pemblokir WebRTC, atau buka game ini di browser lain.', false);
+async function showMics() { if (voice.blocked) return; const list = await voice.devices().catch(() => []); $('micdev').replaceChildren(...list.map(d => new Option(d.name, d.id, d.now, d.now))); micbox('Suaramu belum tertangkap. Kalau kamu sudah bicara tapi garis ini diam, pilih mic lain.', true); }
+$('micdev').onchange = async e => { try { await voice.setDevice(e.target.value); } catch { toast('Mic itu tidak bisa dipakai. Pilih yang lain.', 3000); } }; $('micok').onclick = () => $('micbox').hidden = true;
 const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21"/></svg>';
 const micMark = i => { const m = document.createElement('i'); m.className = 'mic'; m.dataset.seat = i; m.title = 'Mic menyala'; m.innerHTML = MIC; return m; };
 function drawVoice() {
   for (const [k, on, a, b] of [['audio', voice.on, 'Matikan audio', 'Nyalakan audio, dengar teman'], ['mic', voice.mic, 'Matikan mic', 'Nyalakan mic. Tahan untuk bicara sebentar']]) { $(k).setAttribute('aria-pressed', on); $(k).setAttribute('aria-label', on ? a : b); $(k).title = on ? a : b; }
-  $('audio').classList.toggle('busy', voice.linking);
+  $('audio').classList.toggle('busy', voice.linking); if (!voice.on || !voice.mic && !voice.blocked) $('micbox').hidden = true; if (!voice.mic) { $('mic').classList.remove('loud'); }
 }
 $('audio').onclick = () => { const x = !voice.on; voice.setAudio(x); toast(x ? 'Audio menyala. Tekan mic untuk ikut bicara.' : 'Audio dan mic mati.', 2200); };
 // Ketuk mic: tetap menyala. Tahan mic (atau tombol V): menyala selama ditahan.
 let holding = false, holdT, held = false;
-async function micOn(tip) {
-  try { await voice.setMic(true); if (voice.mic) toast(tip, 2600); } catch (e) { toast(e.name === 'NotAllowedError' ? 'Izin mic ditolak. Buka izin mikrofon untuk situs ini di browser.' : 'Mic tidak ditemukan atau sedang dipakai aplikasi lain.', 4500); }
+async function micOn(tip, force) {
+  try { await voice.setMic(true, false, force); if (voice.mic) toast(tip, 2600); } catch (e) { toast(e.name === 'NotAllowedError' ? 'Izin mic ditolak. Buka izin mikrofon untuk situs ini di browser.' : 'Mic tidak ditemukan atau sedang dipakai aplikasi lain.', 4500); }
 }
-async function holdStart() { if (voice.mic || holding) return; holding = held = true; await micOn('Bicaralah, lepas kalau sudah.'); if (!holding && voice.mic) { voice.setMic(false, true); toast('Mic siap. Tahan lagi untuk bicara.', 2200); } }
+async function holdStart() { if (voice.mic || holding) return; holding = held = true; await micOn('Bicaralah, lepas kalau sudah.', true); if (!holding && voice.mic) { voice.setMic(false, true); toast('Mic siap. Tahan lagi untuk bicara.', 2200); } }
 function holdEnd() { clearTimeout(holdT); if (!holding) return; holding = false; if (voice.mic) { voice.setMic(false, true); toast('Mic mati.', 1000); } }
 $('mic').onpointerdown = e => { if (e.button) return; held = false; if (!voice.mic) { $('mic').setPointerCapture(e.pointerId); holdT = setTimeout(holdStart, 280); } };
 $('mic').onpointerup = $('mic').onpointercancel = holdEnd; $('mic').oncontextmenu = e => e.preventDefault();
 $('mic').onclick = () => {
   if (held) { held = false; return; }
-  if (voice.mic) { voice.setMic(false); toast('Mic mati.', 1500); } else micOn('Mic menyala. Kalau ruanganmu ramai, tahan tombol mic saat bicara saja.');
+  if (voice.mic) { voice.setMic(false); toast('Mic mati.', 1500); } else micOn('Mic menyala. Tombolnya berpendar kuning saat suaramu terkirim.');
 };
 const holdKey = e => e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT' && !$('mic').hidden && !$('social').hidden;
 addEventListener('keydown', e => holdKey(e) && !e.repeat && holdStart()); addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v') { holdEnd(); held = false; } }); addEventListener('blur', holdEnd);
-setInterval(() => voice.on && document.querySelectorAll('.mic').forEach(m => m.classList.toggle('loud', !!voice.info(+m.dataset.seat).loud)), 150);
+setInterval(() => { if (!voice.on) return; $('mic').classList.toggle('loud', voice.talking && !voice.blocked); if (!$('micbox').hidden) { $('miclevel').firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0, 1 + Math.log10(voice.level + 1e-6) / 3))})`; if (voice.talking && !voice.blocked) $('micok').click(); } document.querySelectorAll('.mic').forEach(m => m.classList.toggle('loud', !!voice.info(+m.dataset.seat).loud)); }, 100);
 function goHome(msg = '', leave = true) {
   clearTimeout(solo?.timer); voice.close(); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3)); scene.setArena(cfg.arena);
   $('result').open && $('result').close(); $('homemsg').textContent = msg; screen('home');

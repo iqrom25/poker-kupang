@@ -1,7 +1,7 @@
 // Arena: semua yang ada di sekeliling meja. Tiap arena mengisi satu Group dan mengembalikan cahaya serta animasinya.
 // Lantai tempat duduk ada di y = -1,7. Kamera melihat ke arah -z; satu satuan kira-kira 33 cm.
 import * as THREE from 'three';
-import { ikatBand } from './cards.js';
+import { ikatBand, pen } from './cards.js';
 
 const FLOOR = -1.7, PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FONT = '"Lilita One",Impact,sans-serif';
@@ -10,7 +10,7 @@ function kit() { // alat bantu; semua bentuk dan bahan masuk ke satu Group supay
   const G = new THREE.Group(), mats = new Map();
   const mat = (color, o = {}) => { const k = color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color, ...o })); return mats.get(k); };
   const glow = (color, o = {}) => { const k = 'g' + color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshBasicMaterial({ color, ...o })); return mats.get(k); };
-  const tex = (w, h, draw, repeat) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t; };
+  const tex = (w, h, draw, repeat) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(pen(c), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t; };
   const add = (geo, m, x = 0, y = 0, z = 0, p = G) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = !m.isMeshBasicMaterial; p.add(o); return o; };
   const box = (w, h, d, c, x, y, z, p) => add(new THREE.BoxGeometry(w, h, d), c.isMaterial ? c : mat(c), x, y, z, p);
   const pole = (r, h, c, x, y, z, p) => add(new THREE.CylinderGeometry(r, r, h, 10), c.isMaterial ? c : mat(c), x, y, z, p);
