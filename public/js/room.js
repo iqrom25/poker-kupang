@@ -6,6 +6,7 @@ import { cleanAvatar, LOCAL } from './avatar.js';
 
 const BOTS = ['Om Nus', 'Mama Lin', 'Kaka Ento', 'Usi Deli', 'Bung Rio', 'Tante Meri'];
 export const AWAY_MS = 30000;
+export const STUCK_MS = 1800; // jeda sebelum auto skip, supaya pemain sempat membaca alasannya
 export const cleanName = n => String(n ?? '').replace(/\p{C}/gu, '').trim().slice(0, 14) || 'Tamu';
 
 export function createRoom({ cfg, name, av, token = null, code = null, now }) {
@@ -27,6 +28,7 @@ function schedule(room, now) {
   if (S.phase === 'discard') ms = 3200;
   else if (S.phase === 'gift' && (auto || E.giftOptions(S.hands[S.turn]).length === 1)) ms = 2600;
   else if (S.phase === 'play' && auto) ms = 950 + Math.random() * 700 + (S.pile ? 0 : 500);
+  else if (S.phase === 'play' && S.pile && !E.legalPlays(turnInfo(S), S.hands[S.turn]).length) ms = STUCK_MS; // tidak ada kartu yang bisa melawan: skip sendiri
   else if ((S.phase === 'play' || S.phase === 'gift') && limit) { ms = limit; room.limit = true; }
   room.due = ms && now + Math.round(ms);
   room.v++;
