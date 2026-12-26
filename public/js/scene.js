@@ -66,9 +66,9 @@ export async function createScene(canvas, { onTap, onReorder }) {
   S.add(leaf);
 
   // lampu gantung
-  const wood = mat(0x5b3520), bulb = new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), poles = [[-9.5, -6.5], [0, -10.8], [9.5, -6.5]];
+  const wood = mat(0x5b3520), bulb = new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), poles = [[-9.5, -6.5], [-3.8, -10.6], [3.8, -10.6], [9.5, -6.5]];
   poles.forEach(([x, z]) => mesh(new THREE.CylinderGeometry(.1, .14, 8, 8), wood, x, 2.1, z, S));
-  for (let i = 0; i < 2; i++) { const a = V(poles[i][0], 6, poles[i][1]), b = V(poles[i + 1][0], 6, poles[i + 1][1]), pts = Array.from({ length: 15 }, (_, k) => a.clone().lerp(b, k / 14).setY(6 - Math.sin(k / 14 * Math.PI) * 1.5));
+  for (let i = 0; i < 3; i++) { const a = V(poles[i][0], 6, poles[i][1]), b = V(poles[i + 1][0], 6, poles[i + 1][1]), pts = Array.from({ length: 15 }, (_, k) => a.clone().lerp(b, k / 14).setY(6 - Math.sin(k / 14 * Math.PI) * 1.5));
     S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x4a2c1c }))); pts.forEach((p, k) => k % 2 && mesh(new THREE.SphereGeometry(.15, 10, 8), bulb, p.x, p.y - .16, p.z, S)); }
 
   // meja + taplak tenun
@@ -130,17 +130,20 @@ export async function createScene(canvas, { onTap, onReorder }) {
   }
 
   // ---- ukuran layar & kamera ----
-  let W = 1, H = 1, handH = 0, menu = true, camK = 1, narrow = false; const look = V(0, 0, 0), from = {}, goal = {};
+  let W = 1, H = 1, handH = 0, menu = true, camK = 1, narrow = false, offY = 0; const look = V(0, 0, 0), from = {}, goal = {};
+  const PITCH = { wide: .42, tall: .58 }, LEAN = .42; // LEAN: kartu di meja sedikit ditegakkan ke arah pemain supaya terbaca
   function pose(m) {
     const a = W / H;
-    if (m) return { p: V(a < 1 ? 1.5 : 3.6, 2.9, a < 1 ? 17 : 13), l: V(a < 1 ? 0 : -1.6, a < 1 ? -3 : 1.5, -3), f: a < 1 ? 58 : 44 };
-    const half = narrow ? 5.5 : 7.9, f = 44, top = narrow ? 120 : 96, usable = Math.max(.3, (H - handH - 70 - top) / H);
-    const d = Math.max(half / (Math.tan(f * Math.PI / 360) * a), 5.6 / (Math.tan(f * Math.PI / 360) * usable) * .93), pitch = narrow ? 1.02 : .88;
-    const shift = Math.tan(f * Math.PI / 360) * d * (handH + 70 - top) / H / Math.sin(pitch);
-    return { p: V(0, Math.sin(pitch) * d, Math.cos(pitch) * d + shift), l: V(0, 0, shift), f };
+    if (m) return { p: V(a < 1 ? 1.5 : 3.6, 2.9, a < 1 ? 17 : 13), l: V(a < 1 ? 0 : -1.6, a < 1 ? -3 : 1.5, -3), f: a < 1 ? 58 : 44, o: 0 };
+    // Sudut pandang duduk di meja: rendah, tapi kepala lawan sampai tepi meja harus muat di antara header dan tombol.
+    const f = narrow ? 50 : 46, pitch = narrow ? PITCH.tall : PITCH.wide, short = H < 520, top = narrow ? 118 : short ? 66 : 100, bottom = H - handH - (short ? 44 : 96), k = H / 2 / Math.tan(f * Math.PI / 360), sn = Math.sin(pitch), cs = Math.cos(pitch);
+    const at = (d, y, z) => { const depth = d - y * sn - z * cs; return { y: H / 2 - (y * cs - z * sn) / depth * k, depth }; }; // titik (y, z) di layar
+    let d = 8, hi, lo;
+    for (; d < 60; d += .2) { hi = at(d, 2.5, -6.7).y; lo = at(d, 0, 5.3).y; if (lo - hi <= bottom - top && (narrow ? 5.3 : 7.8) / at(d, 1, 0).depth * k <= W / 2) break; }
+    return { p: V(0, sn * d, cs * d), l: V(0, 0, 0), f, o: (hi + lo) / 2 - (top + bottom) / 2 };
   }
-  function go(m, snap) { menu = m; Object.assign(from, { p: cam.position.clone(), l: look.clone(), f: cam.fov }); Object.assign(goal, pose(m)); camK = snap || calm.matches ? 1 : 0; if (camK) setCam(1); }
-  function setCam(e) { cam.position.lerpVectors(from.p, goal.p, e); look.lerpVectors(from.l, goal.l, e); cam.fov = from.f + (goal.f - from.f) * e; cam.updateProjectionMatrix(); cam.lookAt(look); }
+  function go(m, snap) { menu = m; Object.assign(from, { p: cam.position.clone(), l: look.clone(), f: cam.fov, o: offY }); Object.assign(goal, pose(m)); camK = snap || calm.matches ? 1 : 0; if (camK) setCam(1); }
+  function setCam(e) { cam.position.lerpVectors(from.p, goal.p, e); look.lerpVectors(from.l, goal.l, e); cam.fov = from.f + (goal.f - from.f) * e; offY = from.o + (goal.o - from.o) * e; cam.setViewOffset(W, H, 0, offY, W, H); cam.lookAt(look); }
   function resize() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; narrow = W / H < .95;
     R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(W, H, false);
@@ -183,7 +186,7 @@ export async function createScene(canvas, { onTap, onReorder }) {
 
   // ---- kartu di meja ----
   const onTable = new Map(), lastPos = new Map(); let trickKey = '';
-  const flat = a => new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, a));
+  const flat = (a, lean = 0) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + lean, 0, a));
   const cs = () => narrow ? 2.1 : 1.9;
   function fromHand(c) { // titik 3D yang tampak persis di posisi kartu tangan
     const s = lastPos.get(c); if (!s) return null;
@@ -198,7 +201,7 @@ export async function createScene(canvas, { onTap, onReorder }) {
     trick.forEach((t, i) => {
       const rel = (t.by - me + 4) % 4, [dx, dz] = DIR[rel], n = t.cards.length, age = trick.length - 1 - i, s = cs(), sp = Math.min(.64, (narrow ? 6.4 : 7) / s / n), tilt = [0, .1, -.05, -.1][rel];
       t.cards.forEach((c, j) => {
-        const u = (j - (n - 1) / 2) * sp * s, to = { p: V(dx * .55 + Math.cos(tilt) * u, .03 + i * .05 + j * .013, dz * .5 + (narrow ? 0 : .15) - Math.sin(tilt) * u - age * .5), q: flat(tilt), s };
+        const u = (j - (n - 1) / 2) * sp * s, to = { p: V(dx * .55 + Math.cos(tilt) * u, .03 + CARD_H / 2 * s * Math.sin(LEAN) + i * .05 + j * .013, dz * .5 + (narrow ? 0 : .15) - Math.sin(tilt) * u - age * .5), q: flat(tilt, LEAN), s };
         let o = onTable.get(c);
         if (!o) { o = cards.table(c); const a = rel === 0 && fromHand(c); if (a) { o.position.copy(a.p); o.quaternion.copy(a.q); o.scale.setScalar(a.s); } else { o.position.set(dx * 4.2, .9, dz * 4.2); o.quaternion.setFromEuler(new THREE.Euler(0, Math.atan2(dx, dz), 0)); o.scale.setScalar(.7); }
           S.add(o); onTable.set(c, o); tween(o, to, 430, { delay: j * 45, arc: rel ? .8 : .3 }); }
@@ -245,7 +248,8 @@ export async function createScene(canvas, { onTap, onReorder }) {
 
   const tmp = V(0, 0, 0);
   function labelPos(rel) { // tempat papan nama di layar
-    const [dx, dz] = DIR[rel]; tmp.set(rel === 2 ? 1.15 : dx * 6.6, rel === 2 ? 1.5 : rel === 1 ? 3.1 : 2.75, dz * 6.7).project(cam); return [(tmp.x + 1) / 2 * W + (rel === 2 ? 58 : 0), (1 - tmp.y) / 2 * H - (rel === 2 ? 22 : 48)];
+    const [dx, dz] = DIR[rel]; if (rel === 2 && narrow) { tmp.set(0, 3.05, -6.7).project(cam); return [W / 2, (1 - tmp.y) / 2 * H - 46]; } // layar sempit: di atas kepala
+    tmp.set(rel === 2 ? 1.15 : dx * 6.6, rel === 2 ? 1.5 : rel === 1 ? 3.1 : 2.75, dz * 6.7).project(cam); return [(tmp.x + 1) / 2 * W + (rel === 2 ? 58 : 0), (1 - tmp.y) / 2 * H - (rel === 2 ? 22 : 48)];
   }
   let last = 0, frameCb = null;
   function frame(now = performance.now()) {
