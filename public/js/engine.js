@@ -11,14 +11,14 @@ export const suit = c => isJoker(c) ? -1 : c & 3;
 export const isRed = c => c === 53 || (c < 52 && (c & 1) === 0);
 export const rankLabel = r => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2', 16: 'Joker' })[r] || String(r);
 export const cardLabel = c => isJoker(c) ? (c === JOKER_RED ? 'Joker merah' : 'Joker hitam') : rankLabel(rank(c)) + SUITS[suit(c)];
-export const TYPE_NAMES = { single: 'Satuan', pair: 'Pair', trips: '3 of a kind', run: 'Seri', quad: '4 of a kind' };
+export const TYPE_NAMES = { single: 'Satuan', pair: '2 daun', trips: '3 daun', run: 'Seri', quad: '4 daun' };
 
 export const ARENAS = [['pantai', 'Pinggir pantai'], ['sekolah', 'Sekolah'], ['ronda', 'Pos ronda'], ['teras', 'Teras rumah']];
 export const DEFAULT_CFG = {
   arena: 'pantai', // latar tempat main, tidak mengubah aturan
   law3: false,     // hukum 3: selama masih memegang kartu 3, kartu terakhir yang keluar harus memuat 3
   joker: false,    // pakai 2 joker (54 kartu, dua pemain acak mendapat 14)
-  clean: false,    // bersih: pair harus sewarna
+  clean: false,    // bersih: 2 daun harus sewarna
   penalty: false,  // juara 4 memberi kartu terbesar ke juara 1
   autoSkip: false, // pemain yang tidak punya kartu untuk melawan langsung skip sendiri
   points: 'rank',  // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
@@ -55,6 +55,7 @@ export function classify(cards, cfg) {
 
 const suitRed = m => m === 1 || m === 4;
 export function beats(p, pile) {
+  if (pile.rank === 16) return p.type === 'quad'; // joker hanya kalah oleh 4 daun; sesudahnya meja menjadi 4 daun biasa
   if (p.type !== pile.type || p.len !== pile.len || p.rank <= pile.rank) return false;
   return p.rank === 16 ? p.red === suitRed(pile.suits) : p.suits === pile.suits;
 }
@@ -94,7 +95,7 @@ export function check(t, hand, cards) {
   if (!p) {
     const rs = cards.map(rank);
     if (cards.some(isJoker)) return { err: 'Joker hanya bisa keluar sendirian.' };
-    if (cards.length === 2 && rs[0] === rs[1]) return { err: 'Mode bersih: pair harus sewarna.' };
+    if (cards.length === 2 && rs[0] === rs[1]) return { err: 'Mode bersih: 2 daun harus sewarna.' };
     if (cards.length > 2 && new Set(rs).size === cards.length && Math.max(...rs) - Math.min(...rs) === cards.length - 1) return { err: Math.max(...rs) > 13 ? 'A dan 2 tidak bisa masuk seri.' : 'Seri harus satu gambar.' };
     return { err: 'Kartu ini belum membentuk kombinasi.' };
   }
@@ -104,16 +105,16 @@ export function check(t, hand, cards) {
     if (t.opening && p.rank === 16) return { err: 'Joker tidak boleh membuka putaran pertama.' };
     return { play: p };
   }
+  if (t.pile.rank === 16) return beats(p, t.pile) ? { play: p } : { err: 'Joker hanya bisa dilawan dengan 4 daun.' };
   if (p.type !== t.pile.type || p.len !== t.pile.len) return { err: `Harus dilawan dengan ${describe(t.pile)}.` };
   if (!beats(p, t.pile)) {
-    if (t.pile.rank === 16) return { err: 'Joker tidak bisa dilawan.' };
     if (p.rank === 16) return { err: `Joker ${p.red ? 'merah hanya melawan ♦ dan ♥' : 'hitam hanya melawan ♣ dan ♠'}.` };
     if (p.suits !== t.pile.suits) return { err: `Gambarnya harus ${suitsText(t.pile.suits)}.` };
     return { err: 'Kartunya kurang besar.' };
   }
   return { play: p };
 }
-export const describe = p => p.type === 'run' ? `seri ${p.len} kartu` : p.type === 'pair' ? 'pair' : p.type === 'single' ? 'kartu satuan' : TYPE_NAMES[p.type];
+export const describe = p => p.type === 'run' ? `seri ${p.len} kartu` : p.type === 'single' ? 'kartu satuan' : TYPE_NAMES[p.type];
 export const legalPlays = (t, hand) => allCombos(hand, t.cfg).filter(c => check(t, hand, c).play);
 
 export function newMatch(cfg, seats) {

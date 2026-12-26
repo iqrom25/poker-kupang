@@ -48,7 +48,7 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 ## Aturan yang dipakai
 
 - Ronde 1: semua kartu 3 dibuang, pemegang 4♣ membuka (4♣, 44, atau 456). Ronde berikutnya dibuka juara 1.
-- Urutan: 3 sampai K, A, 2, Joker. Satuan, pair, three, dan seri hanya dilawan bentuk yang sama, lebih besar, dan bergambar sama.
+- Urutan: 3 sampai K, A, 2, Joker. Satuan, 2 daun, 3 daun, dan seri hanya dilawan bentuk yang sama, lebih besar, dan bergambar sama. Pengecualian: joker dikalahkan 4 daun apa pun. Kalau Hukum 3 nyala, 4 daun 3 hanya bisa melawan joker sebagai empat kartu terakhir.
 - Seri minimal 3 kartu, satu gambar, tanpa A dan 2, dilawan seri yang sama panjang.
 - Yang skip menunggu sampai meja bersih. Kalau pemilik kartu terakhir sudah habis, pemain di sebelahnya yang membuka.
 - Joker merah melawan ♦♥, joker hitam melawan ♣♠. Boleh membuka, kecuali di putaran pertama tiap ronde. 54 kartu dibagi habis, dua pemain acak mendapat 14.

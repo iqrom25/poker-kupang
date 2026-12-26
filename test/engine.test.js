@@ -16,11 +16,23 @@ assert(ok(T('Ac'), '2c', '2c')); assert(!ok(T('2c'), 'Ac', 'Ac'));
 assert(ok(T('2c'), 'JB 4c', 'JB')); assert(ok(T('2s'), 'JB 4c', 'JB')); assert(!ok(T('2h'), 'JB 4c', 'JB')); assert(ok(T('2h'), 'JR 4c', 'JR')); assert(!ok(T('2s'), 'JR 4c', 'JR'));
 assert(!ok(T('JB'), 'JR 4c', 'JR')); assert(!ok(T('5c 5d'), 'JB JR', 'JB JR')); assert(!ok(T('5c 5d'), 'JB JR', 'JB'));
 assert(ok(T(null), 'JB 4c', 'JB')); assert(!ok(T(null, {}, { opening: true, round: 2 }), 'JB 4c', 'JB'));
-// pair & three: angka lebih besar dan gambar sama
+// 2 daun & 3 daun: angka lebih besar dan gambar sama
 assert(ok(T('5c 5d'), '6c 6d', '6c 6d')); assert(!ok(T('5c 5d'), '6h 6d', '6h 6d')); assert(!ok(T('6c 6d'), '5c 5d', '5c 5d'));
 assert(ok(T('5c 5d 5h'), '6c 6d 6h', '6c 6d 6h')); assert(!ok(T('5c 5d 5h'), '6c 6d 6s', '6c 6d 6s')); assert(ok(T('5c 5d 5h 5s'), '6c 6d 6h 6s', '6c 6d 6h 6s'));
 assert(!ok(T('5c 5d'), '6c 6d 6h', '6c 6d 6h')); assert(!ok(T('2c'), '6c 6d 6h 6s', '6c 6d 6h 6s'));
 assert(!ok(T(null, { clean: true }), '6c 6d', '6c 6d')); assert(ok(T(null, { clean: true }), '6c 6s', '6c 6s')); assert(ok(T(null), '6c 6d', '6c 6d'));
+// 4 daun mengalahkan joker (merah atau hitam); hanya 4 daun, dan sesudahnya hanya kalah oleh 4 daun yang lebih besar
+for (const j of ['JB', 'JR']) for (const law3 of [false, true]) {
+  const t = T(j, { joker: true, law3 }), four = '6c 6d 6h 6s', threes = '3c 3d 3h 3s';
+  assert(ok(t, four + ' 9c', four)); assert(!ok(t, '6c 6d 6h', '6c 6d 6h')); assert(!ok(t, '6c 6d', '6c 6d')); assert(!ok(t, '4c 5c 6c 7c', '4c 5c 6c 7c')); assert(!ok(t, '2c', '2c'));
+  assert(ok(t, threes, threes)); assert.equal(ok(t, threes + ' 9c', threes), !law3); assert.equal(E.legalPlays(t, H(threes + ' 9c')).length, law3 ? 0 : 1);
+}
+assert(ok(T('6c 6d 6h 6s'), '7c 7d 7h 7s', '7c 7d 7h 7s')); assert(!ok(T('6c 6d 6h 6s'), '5c 5d 5h 5s', '5c 5d 5h 5s')); assert(!ok(T('6c 6d 6h 6s'), 'JB JR', 'JB'));
+{
+  const S = E.newMatch(cfg({ joker: true }), [{}, {}, {}, {}]);
+  Object.assign(S, { phase: 'play', round: 2, turn: 0, hands: [H('JR 5c'), H('8c 9c'), H('6c 6d 6h 6s 4c'), H('7c 8d')] });
+  E.play(S, 0, H('JR')); E.pass(S, 1); assert(E.play(S, 2, H('6c 6d 6h 6s')).ok); assert.equal(S.pile.type, 'quad'); E.pass(S, 3); E.pass(S, 0); assert.equal(S.turn, 2); assert.equal(S.pile, null);
+}
 // seri: satu gambar, lawan sama panjang dan sama gambar, tanpa A dan 2
 assert(ok(T('4c 5c 6c'), '7c 8c 9c', '7c 8c 9c')); assert(!ok(T('4c 5c 6c'), '5d 6d 7d', '5d 6d 7d')); assert(!ok(T('4c 5c 6c'), '7c 8c 9c 10c', '7c 8c 9c 10c'));
 assert(!ok(T(null), '5d 6c 7d', '5d 6c 7d')); assert(ok(T(null), 'Jd Qd Kd', 'Jd Qd Kd')); assert(!ok(T(null), 'Qd Kd Ad', 'Qd Kd Ad')); assert(!ok(T(null), 'Kd Ad 2d', 'Kd Ad 2d')); assert(!ok(T(null), 'Ad 2d 3d', 'Ad 2d 3d'));

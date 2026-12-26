@@ -21,8 +21,8 @@ let manual = null; // susunan kartu hasil geser sendiri; null = ikut urutan otom
 const OPTS = [
   ['arena', 'Arena', E.ARENAS, ''],
   ['law3', 'Hukum 3', null, 'Pemegang kartu 3 harus menutup dengan kartu 3, sendiri atau dalam kombinasi. Kalau punya beberapa, sebagian boleh turun lebih dulu.'],
-  ['joker', 'Pakai 2 joker', null, 'Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠, hanya untuk satuan. 54 kartu dibagi habis: dua pemain acak mendapat 14.'],
-  ['clean', 'Mode pair', [[false, 'Kotor'], [true, 'Bersih']], 'Bersih: pair harus sewarna. Kotor: pair boleh beda warna.'],
+  ['joker', 'Pakai 2 joker', null, 'Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠, hanya untuk satuan. Joker hanya kalah oleh 4 daun. 54 kartu dibagi habis: dua pemain acak mendapat 14.'],
+  ['clean', 'Mode 2 daun', [[false, 'Kotor'], [true, 'Bersih']], 'Bersih: 2 daun harus sewarna. Kotor: 2 daun boleh beda warna.'],
   ['penalty', 'Hukuman juara 4', null, 'Juara 4 memberi kartu terbesarnya ke juara 1 di awal ronde berikutnya. Jumlah kartu tetap seimbang.'],
   ['autoSkip', 'Auto skip', null, 'Langsung skip kalau tidak ada kartu yang bisa melawan. Lawan jadi lebih mudah menebak bahwa kamu tidak punya kartunya.'],
   ['end', 'Permainan berakhir', [['rounds', 'Jumlah ronde'], ['points', 'Target poin'], ['endless', 'Endless']], ''],
@@ -59,8 +59,8 @@ const dep = c => { $('opt-rounds').hidden = c.end !== 'rounds'; $('opt-target').
 const cfgText = c => [E.ARENAS.find(a => a[0] === c.arena)?.[1], c.law3 && 'Hukum 3', c.joker && 'Joker', c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
 $('rules').innerHTML = suitHtml(`<h3>Tujuan</h3><p>Empat pemain berlomba menghabiskan kartu untuk menjadi juara 1 sampai 4.</p>
 <h3>Jalannya permainan</h3><ul><li>Di ronde pertama semua kartu 3 dibuang, lalu pemegang 4♣ membuka. 4♣ boleh keluar sendiri atau dalam kombinasi, misalnya 44 atau 456.</li><li>Giliran berjalan searah jarum jam. Lawan kartu di meja dengan kartu yang lebih besar dan bergambar sama, atau skip.</li><li>Kalau tidak punya kartu yang bisa melawan, tekan Skip. Bisa dibuat otomatis lewat Auto skip di Pengaturan.</li><li>Pemain yang skip menunggu sampai meja bersih.</li><li>Kalau tidak ada yang melawan, pemilik kartu terakhir bebas membuka lagi. Kalau kartunya sudah habis, pemain di sebelahnya yang membuka.</li><li>Ronde selanjutnya dibuka juara 1 dengan kartu apa saja.</li></ul>
-<h3>Urutan kartu</h3><p>3 sampai K, lalu A, 2, dan Joker. Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠. Joker boleh membuka, kecuali di putaran pertama ronde.</p>
-<h3>Kombinasi</h3><ul><li>Pair: dua kartu senilai</li><li>3 of a kind: tiga kartu senilai</li><li>Seri: minimal tiga kartu berurutan segambar, paling tinggi K</li><li>4 of a kind: empat kartu senilai</li></ul><p>Kombinasi dilawan kombinasi sejenis yang lebih besar dan bergambar sama. Contoh: 5♣5♦ dilawan 8♣8♦. Seri dilawan seri dengan jumlah kartu yang sama.</p>
+<h3>Urutan kartu</h3><p>3 sampai K, lalu A, 2, dan Joker. Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠. Joker boleh membuka, kecuali di putaran pertama ronde. Joker hanya bisa dilawan dengan 4 daun, dan 4 daun itu hanya bisa dilawan 4 daun yang lebih besar. Kalau Hukum 3 nyala, 4 daun 3 hanya bisa melawan joker saat kartumu tersisa empat kartu 3 itu.</p>
+<h3>Kombinasi</h3><ul><li>2 daun: dua kartu senilai</li><li>3 daun: tiga kartu senilai</li><li>Seri: minimal tiga kartu berurutan segambar, paling tinggi K</li><li>4 daun: empat kartu senilai</li></ul><p>Kombinasi dilawan kombinasi sejenis yang lebih besar dan bergambar sama. Contoh: 5♣5♦ dilawan 8♣8♦. Seri dilawan seri dengan jumlah kartu yang sama.</p>
 <h3>Kendali</h3><p>Ketuk kartu untuk memilih. Geser kartu untuk menyusunnya sesukamu, lalu tekan tombol Urut kalau ingin rapi otomatis lagi. Di keyboard: panah untuk pindah, Shift + panah untuk menggeser kartu, spasi untuk memilih, Enter untuk main, S untuk skip.</p>`);
 
 // ---------- avatar ----------
@@ -206,7 +206,7 @@ function render(fresh) {
   $('sort').textContent = manual ? 'Urut: bebas' : sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
   const c = [...sel], chk = mine && c.length ? E.check(ctx(), v.hand, c) : null, p = chk?.play || (c.length ? E.classify(c, v.cfg) : null);
   $('play').disabled = !(mine || gift) || !c.length; $('skip').disabled = !mine || !v.pile; $('hint').disabled = !mine && !gift;
-  $('play').textContent = gift ? 'Berikan' : p && p.type !== 'single' ? `Mainkan ${E.TYPE_NAMES[p.type].replace(' of a kind', ' sama')}` : 'Mainkan';
+  $('play').textContent = gift ? 'Berikan' : p && p.type !== 'single' ? `Mainkan ${E.TYPE_NAMES[p.type]}` : 'Mainkan';
   status();
 }
 let sending = false;
