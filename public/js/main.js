@@ -205,7 +205,7 @@ function render(fresh) {
   scene.setPeople([1, 2, 3].map(r => cleanAvatar(v.seats[(v.me + r) % 4].av)));
   const h = sorted(); if (fresh) scene.setTrick(v.trick, v.seq, v.me);
   scene.setHand(h, playable, sel, focus); scene.setCounts(v.counts, v.me); scene.setTurn(['play', 'gift'].includes(v.phase) ? (v.turn - v.me + 4) % 4 : -1);
-  $('roundno').textContent = `Ronde ${v.round}${v.cfg.end === 'rounds' ? '/' + v.cfg.rounds : ''}`; $('flags').textContent = (scored() ? `Poinmu ${v.scores[v.me]} · ` : '') + cfgText(v.cfg);
+  $('roundno').textContent = `Ronde ${v.round}${v.cfg.end === 'rounds' ? '/' + v.cfg.rounds : ''}`; $('mypts').hidden = !scored(); $('mypts').textContent = `Poinmu ${v.scores[v.me]}`; $('flags').textContent = cfgText(v.cfg);
   for (let r = 1; r < 4; r++) {
     const i = (v.me + r) % 4, t = $('tag' + r), pos = v.order.indexOf(i), sm = document.createElement('small');
     sm.textContent = `${pos >= 0 ? 'Juara ' + (pos + 1) : v.counts[i] + ' kartu'}${scored() ? ` · ${v.scores[i]} poin` : ''}`; t.replaceChildren(v.seats[i].name + (v.seats[i].away ? ' (pergi)' : v.seats[i].bot && v.code ? ' (bot)' : ''), ...(v.voice?.[i]?.mic ? [micMark(i)] : []), sm);
