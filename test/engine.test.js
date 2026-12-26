@@ -65,6 +65,13 @@ assert.deepEqual(E.giftOptions(H('JB JR 2c')), [52, 53]); assert.deepEqual(E.gif
     S.scores = [4, 0, 0, 0]; fin(); assert.equal(S.phase, end === 'points' && target === 5 ? 'over' : 'end'); assert.deepEqual(S.scores, end === 'endless' ? [4, 0, 0, 0] : [5, 5, 3, 0]);
   }
 }
+{ // joker mati tangan: hanya juara 4, per joker, dan tidak di endless
+  assert.equal(E.cleanCfg({}).dead, 5); assert.equal(E.cleanCfg({ dead: 0 }).dead, 0); assert.equal(E.cleanCfg({ dead: 17 }).dead, 17); for (const x of [-5, 101, 2.5, '5']) assert.equal(E.cleanCfg({ dead: x }).dead, 5);
+  for (const [o, left, want] of [[{}, 'JB 4d', -5], [{}, 'JB JR', -10], [{ dead: 17 }, 'JR', -17], [{ dead: 0 }, 'JR', 0], [{}, '4d 2c', 0], [{ points: 'win' }, 'JR', -5], [{ joker: false }, 'JR', 0], [{ end: 'endless' }, 'JR', 0]]) {
+    const S = E.newMatch(cfg({ joker: true, ...o }), [{}, {}, {}, {}]);
+    Object.assign(S, { phase: 'play', round: 1, turn: 0, order: [1, 2], hands: [H('9c'), [], [], H(left)] }); E.play(S, 0, H('9c')); assert.equal(S.order[3], 3); assert.equal(S.scores[3], want); assert.equal(S.scores[1], o.end ? 0 : o.points ? 1 : 5);
+  }
+}
 // simulasi penuh di semua gabungan pengaturan
 let asked = 0, rounds = 0, moves = 0, slow = 0; const bools = [false, true], win = [0, 0];
 for (let rep = 0; rep < 4; rep++) for (const law3 of bools) for (const joker of bools) for (const clean of bools) for (const penalty of bools) {

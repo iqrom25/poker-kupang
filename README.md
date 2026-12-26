@@ -52,6 +52,7 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 - Seri minimal 3 kartu, satu gambar, tanpa A dan 2, dilawan seri yang sama panjang.
 - Yang skip menunggu sampai meja bersih. Kalau pemilik kartu terakhir sudah habis, pemain di sebelahnya yang membuka.
 - Joker merah melawan ♦♥, joker hitam melawan ♣♠. Boleh membuka, kecuali di putaran pertama tiap ronde. 54 kartu dibagi habis, dua pemain acak mendapat 14.
+- Joker mati tangan: juara 4 yang masih memegang joker dikurangi 5 poin per joker (bisa diatur 0 sampai 100). Tidak berlaku di endless. Poin bisa menjadi minus.
 - Hukum 3: kartu terakhir pemegang 3 harus memuat 3. Kalau punya beberapa, sebagian boleh turun lebih dulu.
 - Tidak punya kartu yang bisa melawan: tekan Skip, atau nyalakan Auto skip di pengaturan.
 - Batas waktu: lewat waktu otomatis skip. Pembuka tidak bisa skip, jadi kartu satuan terkecilnya yang turun.

@@ -18,6 +18,7 @@ export const DEFAULT_CFG = {
   arena: 'pantai', // latar tempat main, tidak mengubah aturan
   law3: false,     // hukum 3: selama masih memegang kartu 3, kartu terakhir yang keluar harus memuat 3
   joker: false,    // pakai 2 joker (54 kartu, dua pemain acak mendapat 14)
+  dead: 5,         // joker mati tangan: juara 4 yang masih memegang joker dikurangi sekian poin per joker, 0 = tanpa hukuman
   clean: false,    // bersih: 2 daun harus sewarna
   penalty: false,  // juara 4 memberi kartu terbesar ke juara 1
   redeal: true,    // pemain tanpa J, Q, K, dan joker boleh minta kocok ulang sesudah kartu dibagi
@@ -34,7 +35,7 @@ const CHOICES = {
   law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], redeal: [true, false], autoSkip: [true, false], hint: [true, false], points: ['win', 'rank'],
   end: ['rounds', 'points', 'endless'], timer: [0, 15, 30, 60]
 };
-export const LIMITS = { rounds: [1, 100], target: [1, 500] }; // angka bebas dalam rentang ini
+export const LIMITS = { rounds: [1, 100], target: [1, 500], dead: [0, 100] }; // angka bebas dalam rentang ini
 export function cleanCfg(c) {
   const o = { ...DEFAULT_CFG };
   for (const k in CHOICES) if (c && CHOICES[k].includes(c[k])) o[k] = c[k];
@@ -219,10 +220,12 @@ export function pass(S, seat) {
   advance(S, seat);
   return { ok: true };
 }
+export const deadFine = (cfg, hand) => cfg.joker && cfg.end !== 'endless' ? hand.filter(isJoker).length * cfg.dead : 0;
 function endRound(S) {
   S.order.push([0, 1, 2, 3].find(s => !S.order.includes(s)));
   const pts = S.cfg.points === 'win' ? [1, 0, 0, 0] : [5, 3, 1, 0];
   if (S.cfg.end !== 'endless') S.order.forEach((s, i) => S.scores[s] += pts[i]);
+  S.scores[S.order[3]] -= deadFine(S.cfg, S.hands[S.order[3]]);
   S.wins[S.order[0]]++;
   S.prev = [...S.order];
   const c = S.cfg;

@@ -1,5 +1,5 @@
 // Bot: memecah tangan menjadi langkah sesedikit mungkin, dan menahan kartu besar untuk merebut meja.
-import { allCombos, legalPlays, rank, isJoker, giftOptions } from './engine.js';
+import { allCombos, legalPlays, rank, isJoker, giftOptions, deadFine } from './engine.js';
 
 // Perkiraan jumlah giliran untuk menghabiskan kartu.
 function turnsLeft(hand, cfg) {
@@ -19,6 +19,7 @@ function turnsLeft(hand, cfg) {
   };
   return f((1 << h.length) - 1);
 }
+const HURRY = 14;
 const power = c => isJoker(c) ? 9 : rank(c) === 15 ? 6 : rank(c) === 14 ? 4 : rank(c) === 13 ? 2 : 0;
 
 // t = { cfg, pile, round, opening, counts, me }. Mengembalikan daftar kartu, atau null untuk skip.
@@ -33,6 +34,7 @@ export function chooseMove(t, hand) {
     if (!rest.length) return p;
     let s = turnsLeft(rest, t.cfg) * 10 + Math.max(...p.map(rank)) * .5 - p.length * .5;
     s += p.reduce((a, c) => a + power(c), 0) * (danger ? .4 : 1) * (has3 ? 1.3 : 1) * (rest.length < 5 ? .5 : 1);
+    if (p.some(isJoker) && deadFine(t.cfg, p)) s -= danger ? HURRY : 4; // jangan sampai joker mati di tangan
     if (s < score) { score = s; best = p; }
   }
   return best;
