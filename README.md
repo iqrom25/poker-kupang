@@ -4,7 +4,7 @@ Game kartu 3D untuk 4 pemain dengan Three.js. Bisa melawan bot, atau bersama tem
 
 ## Hosting di Vercel
 
-1. Di Vercel, pilih **Add New > Project**, lalu import repo ini. Framework Preset: **Other**. Tidak perlu build command.
+1. Di Vercel, pilih **Add New > Project**, lalu import repo ini. Pengaturan build sudah ada di `vercel.json`, tidak perlu diubah.
 2. Buka **Storage** di proyek itu, tambahkan **Upstash for Redis** dari Marketplace, dan hubungkan ke proyek. Variabel `KV_REST_API_URL` dan `KV_REST_API_TOKEN` terisi otomatis.
 3. **Deploy ulang** supaya variabelnya terbaca.
 
