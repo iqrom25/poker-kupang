@@ -56,3 +56,7 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 - Tidak punya kartu yang bisa melawan: tekan Skip, atau nyalakan Auto skip di pengaturan.
 - Batas waktu: lewat waktu otomatis skip. Pembuka tidak bisa skip, jadi kartu satuan terkecilnya yang turun.
 - Hukuman: juara 1 dibagi 1 kartu lebih sedikit dan juara 4 lebih banyak 1, lalu juara 4 memberi kartu terbesarnya.
+
+## Gambar kartu
+
+`public/img/cards.webp` berisi 52 kartu, 2 joker, dan punggungnya dalam satu gambar. Untuk menggantinya, siapkan gambar tiap kelompok lalu jalankan `tools/cards.py` (petunjuk ada di dalamnya).

@@ -1,4 +1,4 @@
-// Semua muka kartu digambar ke satu atlas kanvas, bermotif tenun ikat.
+// Muka kartu diambil dari img/cards.webp (disusun oleh tools/cards.py). Kalau gambar itu gagal dimuat, kartu digambar sendiri di kanvas.
 import * as THREE from 'three';
 import { rank, suit, isRed, rankLabel, SUITS, isJoker } from './engine.js';
 
@@ -110,12 +110,22 @@ function back(x) {
   x.restore();
 }
 
-export async function makeCards(maxAniso) {
-  try { await Promise.race([document.fonts.load('900 68px "Lilita One"'), new Promise(r => setTimeout(r, 2500))]); } catch { /* pakai huruf cadangan */ }
+async function picture() {
+  const i = new Image(); i.src = new URL('../img/cards.webp', import.meta.url).href;
+  await Promise.race([i.decode(), new Promise((_, no) => setTimeout(no, 15000))]); if (i.width !== W * COLS || i.height !== H * ROWS) throw Error('ukuran atlas');
+  return new THREE.Texture(i);
+}
+function drawn() {
   const cv = document.createElement('canvas'); cv.width = W * COLS; cv.height = H * ROWS;
   const x = pen(cv);
   for (let i = 0; i <= BACK; i++) { x.save(); x.translate(i % COLS * W, Math.floor(i / COLS) * H); x.beginPath(); x.rect(0, 0, W, H); x.clip(); i === BACK ? back(x) : face(x, i); x.restore(); }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+  return new THREE.CanvasTexture(cv);
+}
+
+export async function makeCards(maxAniso) {
+  const art = picture().catch(() => null);
+  try { await Promise.race([document.fonts.load('900 68px "Lilita One"'), new Promise(r => setTimeout(r, 2500))]); } catch { /* pakai huruf cadangan */ } // dipakai juga oleh papan tulis dan papan nama di arena
+  const tex = await art || drawn(); tex.needsUpdate = true; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
   const shape = new THREE.Shape(), w = .5, h = CARD_H / 2, r = .075;
   shape.moveTo(-w + r, -h); shape.lineTo(w - r, -h); shape.quadraticCurveTo(w, -h, w, -h + r); shape.lineTo(w, h - r); shape.quadraticCurveTo(w, h, w - r, h); shape.lineTo(-w + r, h); shape.quadraticCurveTo(-w, h, -w, h - r); shape.lineTo(-w, -h + r); shape.quadraticCurveTo(-w, -h, -w + r, -h);
   const base = new THREE.ShapeGeometry(shape, 5);
