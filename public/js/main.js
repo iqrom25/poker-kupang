@@ -190,7 +190,7 @@ function sorted() {
 function status() {
   if (Date.now() < warnT || !v) return; const s = $('status'); s.className = '';
   const p = v.pile, need = p && (p.rank === 16 ? 'Joker' : p.type === 'single' ? E.rankLabel(p.rank) + E.suitsText(p.suits) : p.type === 'run' ? `seri ${p.len} kartu ${E.suitsText(p.suits)} sampai ${E.rankLabel(p.rank)}` : `${E.describe(p)} ${E.rankLabel(p.rank)} ${E.suitsText(p.suits)}`);
-  if (v.phase === 'ask') { s.textContent = v.ask ? 'Kamu tidak punya J, Q, K, atau joker. Kocok ulang?' : 'Ada pemain yang boleh minta kocok ulang'; if (v.ask) s.className = 'mine'; }
+  if (v.phase === 'ask') { s.textContent = v.ask ? 'Tanpa J, Q, K, joker. Kocok ulang?' : 'Ada pemain yang boleh minta kocok ulang'; if (v.ask) s.className = 'mine'; }
   else if (v.phase === 'shown') s.textContent = 'Kartu akan dikocok ulang';
   else if (v.phase === 'discard') s.textContent = `${names(v.turn)} memegang 4♣ dan membuka permainan`;
   else if (v.phase === 'gift') { s.textContent = myGift() ? 'Pilih kartu yang kamu berikan' : 'Menunggu pemberian kartu'; if (myGift()) s.className = 'mine'; }
@@ -212,6 +212,8 @@ function render(fresh) {
     if (v.passed[i] && pos < 0 && v.phase === 'play') { const e = document.createElement('em'); e.textContent = 'Skip'; t.append(e); }
     t.className = 'tag' + (pos >= 0 ? ' out' : v.turn === i && ['play', 'gift'].includes(v.phase) ? ' on' : '');
   }
+  { const pos = v.order.indexOf(v.me), sm = document.createElement('small'); // papan nama sendiri, hanya di layar HP tegak
+    sm.textContent = `${pos >= 0 ? 'Juara ' + (pos + 1) : v.hand.length + ' kartu'}${scored() ? ` · ${v.scores[v.me]} poin` : ''}`; $('tag0').replaceChildren('Kamu', sm); $('tag0').className = 'tag' + (pos >= 0 ? ' out' : mine || gift ? ' on' : ''); }
   $('sort').textContent = manual ? 'Urut: bebas' : sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
   const c = [...sel], chk = mine && c.length ? E.check(ctx(), v.hand, c) : null, p = chk?.play || (c.length ? E.classify(c, v.cfg) : null);
   $('play').disabled = !(mine || gift) || !c.length; $('skip').disabled = !mine || !v.pile; $('hint').hidden = !v.cfg.hint || v.ask; $('sort').hidden = $('skip').hidden = $('play').hidden = !!v.ask; $('askyes').hidden = $('askno').hidden = !v.ask; $('hint').disabled = !mine && !gift;
