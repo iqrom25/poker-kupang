@@ -16,7 +16,9 @@ function canvasTex(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // Posisi relatif dari sudut pandangku: 0 aku (bawah), 1 kiri, 2 atas, 3 kanan = searah jarum jam.
-const DIR = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+// Di layar tegak meja lebih kecil dan pemain kiri-kanan duduk agak ke belakang, supaya ketiganya masuk layar.
+const WIDE = { dir: [[0, 1], [-1, 0], [0, -1], [1, 0]], table: 1, seat: 6.7, fan: 4.35, fanSize: 1, glow: 3.75, glowSize: 1 };
+const TALL = { dir: [[0, 1], [-.83, -.56], [0, -1], [.83, -.56]], table: .8, seat: 5.55, fan: 3.55, fanSize: .86, glow: 2.95, glowSize: .82 };
 
 export async function createScene(canvas, { onTap, onReorder, arena: firstArena = 'pantai' }) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -49,9 +51,10 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     ring(441, 74, 36, ['#1d2740', '#fffaf0', '#b3202c']); ring(371, 42, 60, ['#e2a72e', '#7d1420', '#fffaf0']);
     x.globalAlpha = .07; x.fillStyle = '#ffd9a0'; for (let i = 0; i < w; i += 4) { x.fillRect(0, i, w, 1); x.fillRect(i, 0, 1, w); } });
   cloth.anisotropy = 8; cloth.center.set(.5, .5);
-  const table = mesh(new THREE.CylinderGeometry(5.1, 5.1, .1, 72), [mat(0x5e0f19), mat(0xffffff, { map: cloth }), wood], 0, -.05, 0, S); table.receiveShadow = true;
-  const rim = mesh(new THREE.TorusGeometry(5.16, .17, 10, 72), mat(0x8c5230), 0, -.1, 0, S); rim.rotation.x = Math.PI / 2; rim.castShadow = true;
-  mesh(new THREE.CylinderGeometry(.6, 1.2, 1.7, 16), wood, 0, -.95, 0, S);
+  const T = new THREE.Group(); S.add(T); let L = WIDE;
+  const table = mesh(new THREE.CylinderGeometry(5.1, 5.1, .1, 72), [mat(0x5e0f19), mat(0xffffff, { map: cloth }), wood], 0, -.05, 0, T); table.receiveShadow = table.castShadow = true;
+  const rim = mesh(new THREE.TorusGeometry(5.16, .17, 10, 72), mat(0x8c5230), 0, -.1, 0, T); rim.rotation.x = Math.PI / 2; rim.castShadow = true;
+  mesh(new THREE.CylinderGeometry(.6, 1.2, 1.7, 16), wood, 0, -.95, 0, T);
 
   // para lawan
   const people = [null, null, null, null], fans = [null], keys = [];
@@ -59,12 +62,13 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     list.forEach((av, k) => {
       const i = k + 1, key = String(av); if (keys[i] === key) return; keys[i] = key;
       if (people[i]) { S.remove(people[i]); disposePerson(people[i]); }
-      const g = buildPerson(av), [dx, dz] = DIR[i]; g.position.set(dx * 6.7, -.9, dz * 6.7); g.rotation.y = Math.atan2(-dx, -dz); g.scale.setScalar(1.12); S.add(g); people[i] = g;
+      const g = buildPerson(av); g.scale.setScalar(1.12); S.add(g); people[i] = g; sit(i);
     });
   }
+  const sit = i => { const [dx, dz] = L.dir[i], g = people[i], f = fans[i], y = Math.atan2(-dx, -dz); g.position.set(dx * L.seat, -.9, dz * L.seat); g.rotation.y = y; if (f) { f.position.set(dx * L.fan, .72, dz * L.fan); f.rotation.y = y; f.scale.setScalar(L.fanSize); } };
   setPeople(LOCAL.slice(0, 3));
   for (let i = 1; i < 4; i++) {
-    const [dx, dz] = DIR[i], f = new THREE.Group(); f.position.set(dx * 4.35, .72, dz * 4.35); f.rotation.y = Math.atan2(-dx, -dz); S.add(f); fans.push(f);
+    const f = new THREE.Group(); S.add(f); fans.push(f); sit(i);
     for (let k = 0; k < 16; k++) { const c = cards.table(-1); c.visible = false; f.add(c); }
   }
 
@@ -114,21 +118,24 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
 
   // ---- ukuran layar & kamera ----
   let W = 1, H = 1, handH = 0, menu = true, camK = 1, narrow = false, offY = 0; const look = V(0, 0, 0), from = {}, goal = {};
-  const PITCH = { wide: .42, tall: .58 };
+  const PITCH = { wide: .42, tall: .37 };
   function pose(m) {
     const a = W / H;
     if (m) return { p: V(a < 1 ? 1.5 : 3.6, 2.9, a < 1 ? 17 : 13), l: V(a < 1 ? 0 : -1.6, a < 1 ? -3 : 1.5, -3), f: a < 1 ? 58 : 44, o: 0 };
     // Sudut pandang duduk di meja: rendah, tapi kepala lawan sampai tepi meja harus muat di antara header dan tombol.
-    const f = narrow ? 50 : 46, pitch = narrow ? PITCH.tall : PITCH.wide, short = H < 520, top = narrow ? 118 : short ? 66 : 100, bottom = H - handH - (short ? 44 : 96), k = H / 2 / Math.tan(f * Math.PI / 360), sn = Math.sin(pitch), cs = Math.cos(pitch);
+    // Di layar tegak ruang sisanya diberikan ke arena di atas kepala lawan, jadi meja merapat ke bawah.
+    const f = narrow ? 50 : 46, pitch = narrow ? PITCH.tall : PITCH.wide, short = H < 520, top = narrow ? 150 : short ? 66 : 100, bottom = H - handH - (narrow ? 158 : short ? 44 : 96), k = H / 2 / Math.tan(f * Math.PI / 360), sn = Math.sin(pitch), cs = Math.cos(pitch);
     const at = (d, y, z) => { const depth = d - y * sn - z * cs; return { y: H / 2 - (y * cs - z * sn) / depth * k, depth }; }; // titik (y, z) di layar
+    const fits = d => narrow ? 5.9 / at(d, 1, L.dir[1][1] * L.seat).depth * k <= W / 2 && 4.3 / at(d, 0, 0).depth * k <= W / 2 : 7.8 / at(d, 1, 0).depth * k <= W / 2;
     let d = 8, hi, lo;
-    for (; d < 60; d += .2) { hi = at(d, 2.5, -6.7).y; lo = at(d, 0, 5.3).y; if (lo - hi <= bottom - top && (narrow ? 5.3 : 7.8) / at(d, 1, 0).depth * k <= W / 2) break; }
-    return { p: V(0, sn * d, cs * d), l: V(0, 0, 0), f, o: (hi + lo) / 2 - (top + bottom) / 2 };
+    for (; d < 60; d += .2) { hi = at(d, 2.5, -L.seat).y; lo = at(d, 0, 5.3 * L.table).y; if (lo - hi <= bottom - top && fits(d)) break; }
+    return { p: V(0, sn * d, cs * d), l: V(0, 0, 0), f, o: narrow ? lo - bottom : (hi + lo) / 2 - (top + bottom) / 2 };
   }
   function go(m, snap) { menu = m; Object.assign(from, { p: cam.position.clone(), l: look.clone(), f: cam.fov, o: offY }); Object.assign(goal, pose(m)); camK = snap || calm.matches ? 1 : 0; if (camK) setCam(1); }
   function setCam(e) { cam.position.lerpVectors(from.p, goal.p, e); look.lerpVectors(from.l, goal.l, e); cam.fov = from.f + (goal.f - from.f) * e; offY = from.o + (goal.o - from.o) * e; cam.setViewOffset(W, H, 0, offY, W, H); cam.lookAt(look); }
   function resize() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; narrow = W / H < .95;
+    const was = L; L = narrow ? TALL : WIDE; if (L !== was) { T.scale.set(L.table, 1, L.table); for (let i = 1; i < 4; i++) sit(i); glow.scale.setScalar(L.glowSize); setTurn(turnRel); }
     R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(W, H, false);
     cam.aspect = W / H; Object.assign(hcam, { right: W, top: H }); hcam.updateProjectionMatrix();
     metrics(); go(menu, true); layoutHand(true);
@@ -183,11 +190,11 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     for (const [c, o] of onTable) if (!want.has(c)) { onTable.delete(c); const a = k++ * .35; tween(o, { p: V(-2.5 + a * .1, .05, -9 - a), q: flat(1.2 + a), s: .5 }, 520, { arc: .6, done: () => S.remove(o) }); }
     const s = cs(), step = n => Math.min(.64, (narrow ? 6.4 : 7) / s / n) * s, rels = trick.map(t => (t.by - me + 4) % 4), spots = pileSpots(trick.map((t, i) => ({ rel: rels[i], n: t.cards.length })), CARD_H / 2 * s, step);
     trick.forEach((t, i) => {
-      const rel = rels[i], [dx, dz] = DIR[rel];
+      const rel = rels[i], [dx, dz] = L.dir[rel];
       t.cards.forEach((c, j) => {
         const a = spots[i][j], to = { p: V(a.x, a.y, a.z), q: flat(a.tilt, LEAN), s };
         let o = onTable.get(c);
-        if (!o) { o = cards.table(c); const a = rel === 0 && fromHand(c); if (a) { o.position.copy(a.p); o.quaternion.copy(a.q); o.scale.setScalar(a.s); } else { o.position.set(dx * 4.2, .9, dz * 4.2); o.quaternion.setFromEuler(new THREE.Euler(0, Math.atan2(dx, dz), 0)); o.scale.setScalar(.7); }
+        if (!o) { o = cards.table(c); const a = rel === 0 && fromHand(c); if (a) { o.position.copy(a.p); o.quaternion.copy(a.q); o.scale.setScalar(a.s); } else { o.position.set(dx * L.fan, .9, dz * L.fan); o.quaternion.setFromEuler(new THREE.Euler(0, Math.atan2(dx, dz), 0)); o.scale.setScalar(.7); }
           S.add(o); onTable.set(c, o); tween(o, to, 430, { delay: j * 45, arc: rel ? .8 : .3 }); }
         else tween(o, to, 260);
       });
@@ -199,7 +206,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     for (let r = 1; r < 4; r++) { const n = counts[(me + r) % 4]; fans[r].children.forEach((c, k) => { c.visible = k < n; const a = (k - (n - 1) / 2); c.position.set(a * .15, -(Math.abs(a) ** 1.7) * .012, k * .012); c.rotation.set(-.25, 0, -a * .055); c.scale.setScalar(.92); }); }
   }
   let turnRel = -1;
-  function setTurn(rel) { turnRel = rel; glow.visible = rel >= 0; if (rel >= 0) glow.position.set(DIR[rel][0] * 3.75, .012, DIR[rel][1] * 3.75); }
+  function setTurn(rel) { turnRel = rel; glow.visible = rel >= 0; if (rel >= 0) glow.position.set(L.dir[rel][0] * L.glow, .012, L.dir[rel][1] * L.glow); }
 
   // ---- sentuhan ----
   function hit(e) {
@@ -232,7 +239,8 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
 
   const tmp = V(0, 0, 0);
   function labelPos(rel) { // tempat papan nama di layar
-    const [dx, dz] = DIR[rel]; if (rel === 2 && narrow) { tmp.set(0, 3.05, -6.7).project(cam); return [W / 2, (1 - tmp.y) / 2 * H - 46]; } // layar sempit: di atas kepala
+    const [dx, dz] = L.dir[rel];
+    if (narrow) { tmp.set(dx * L.seat, 3.05, dz * L.seat).project(cam); return [(tmp.x + 1) / 2 * W, (1 - tmp.y) / 2 * H - 46]; } // layar sempit: di atas kepala
     tmp.set(rel === 2 ? 1.15 : dx * 6.6, rel === 2 ? 1.5 : rel === 1 ? 3.1 : 2.75, dz * 6.7).project(cam); return [(tmp.x + 1) / 2 * W + (rel === 2 ? 58 : 0), (1 - tmp.y) / 2 * H - (rel === 2 ? 22 : 48)];
   }
   let last = 0, frameCb = null;

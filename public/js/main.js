@@ -285,9 +285,9 @@ try {
   scene = await createScene($('stage'), { onTap: tap, arena: cfg.arena, onReorder: h => { manual = h; render(false); } });
   scene.onFrame((pos, narrow, W) => {
     if (document.body.dataset.screen !== 'game') return;
-    let top = null; // label pemain seberang; label kanan bergeser kalau menindihnya
+    let top = null; // label pemain seberang; label kanan bergeser kalau menindihnya. Di layar tegak gelembung chat naik ke atas label supaya wajah tetap terlihat
     for (const r of [2, 1, 3]) { const t = $('tag' + r), w = t.offsetWidth / 2 + 6; let [x, y] = pos(r); if (!top) top = [x, y, w]; else if (x > top[0] && Math.abs(y - top[1]) < 46) x = Math.max(x, top[0] + top[2] + w - 6); t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`;
-      const b = $('say' + r); if (!b.hidden) { const h = b.offsetWidth / 2 + 6; b.style.transform = `translate(${Math.round(Math.max(h, Math.min(W - h, x)))}px,${Math.round(Math.max(56, y)) + t.offsetHeight + 6}px) translate(-50%,0)`; } }
+      const b = $('say' + r); if (!b.hidden) { const h = b.offsetWidth / 2 + 6, up = Math.min(y, top[1]) - b.offsetHeight - 6, over = narrow && up >= 56; b.style.transform = `translate(${Math.round(Math.max(h, Math.min(W - h, x)))}px,${Math.round(over ? up : Math.max(56, y) + t.offsetHeight + 6)}px) translate(-50%,0)`; } }
     $('clock').firstChild.style.transform = `scaleX(${deadline ? Math.max(0, (deadline - performance.now()) / limit) : 0})`;
   });
   drawAvatar(); scene.start(); $('loading').hidden = true; $('homeform').hidden = false; screen('home');

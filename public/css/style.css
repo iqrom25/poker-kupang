@@ -101,7 +101,7 @@ body[data-screen=lobby] #social{bottom:auto;top:calc(12px + var(--sat))}body[dat
 .done #social{bottom:auto;top:calc(62px + var(--sat))}
 #result.side{position:fixed;inset:0;margin:auto;height:fit-content;z-index:2;box-shadow:0 0 0 200vmax #3a0c1288}
 @media(max-width:760px){#chat{left:8px;right:8px;width:auto;top:calc(58px + var(--sat));bottom:auto;height:min(46vh,380px)}body[data-screen=lobby] #chat{top:8px;bottom:auto}}
-@media(max-width:560px){#say0{left:12px;translate:none;max-width:calc(100vw - 236px)}#say0.emo{left:50%;translate:-50% 0}}
+@media(max-width:560px){#say0{left:12px;translate:none;max-width:calc(100vw - 236px)}}
 @media(max-height:520px){#emotes,#micbox{position:fixed;top:calc(58px + var(--sat))!important;right:120px;bottom:auto}#emotes .quick{grid-template-columns:repeat(4,1fr)}#emotes .quick button{font-size:14px}#emotes{width:min(400px,calc(100vw - 140px))}#social{bottom:calc(var(--hand,140px) + 62px + var(--sab))}#say0{bottom:calc(var(--hand,140px) + 62px + var(--sab))}#chat{bottom:8px;height:auto}}
 @media(max-width:560px){#flags{visibility:hidden}.tag{font-size:14px;padding:2px 8px 3px}.mini{padding:4px 9px}}
 @media(max-height:520px){#home,#lobby{align-content:start}h1{font-size:38px}#bar{grid-template-columns:auto 1fr;width:min(760px,calc(100vw - 20px));align-items:center}#status{font-size:14px;padding:4px 12px}}
