@@ -1,0 +1,80 @@
+// Satu ruang permainan: kursi, bot, batas waktu. Tanpa DOM dan tanpa timer sendiri: pemanggil memberi waktu `now`.
+// Dipakai di server (api/room.js) untuk main bersama, dan di browser untuk main lawan bot.
+import * as E from './engine.js';
+import { chooseMove, chooseGift } from './bot.js';
+
+const BOTS = ['Om Nus', 'Mama Lin', 'Kaka Ento', 'Usi Deli', 'Bung Rio', 'Tante Meri'];
+export const AWAY_MS = 30000;
+export const cleanName = n => String(n ?? '').replace(/\p{C}/gu, '').trim().slice(0, 14) || 'Tamu';
+
+export function createRoom({ cfg, name, token = null, code = null, now }) {
+  const bots = [...BOTS].sort(() => Math.random() - .5).slice(0, 3);
+  const S = E.newMatch(cfg, [{ name: cleanName(name), bot: false }, ...bots.map(n => ({ name: n, botName: n, bot: true }))]);
+  S.seats[0].botName = BOTS.find(n => !bots.includes(n));
+  return { S, code, tokens: [token, null, null, null], seen: [now, 0, 0, 0], due: null, limit: false, v: 1 };
+}
+const isAuto = s => s.bot || s.away;
+const humans = S => S.seats.filter(s => !isAuto(s)).length;
+export const hostSeat = S => Math.max(0, S.seats.findIndex(s => !isAuto(s)));
+
+// Kapan langkah otomatis berikutnya, dan apakah itu batas waktu pemain (limit) atau giliran bot.
+function schedule(room, now) {
+  const { S } = room, auto = isAuto(S.seats[S.turn]), limit = room.code && humans(S) > 1 && S.cfg.timer * 1000;
+  let ms = null; room.limit = false;
+  if (S.phase === 'discard') ms = 3200;
+  else if (S.phase === 'gift' && (auto || E.giftOptions(S.hands[S.turn]).length === 1)) ms = 2600;
+  else if (S.phase === 'play' && auto) ms = 950 + Math.random() * 700 + (S.pile ? 0 : 500);
+  else if ((S.phase === 'play' || S.phase === 'gift') && limit) { ms = limit; room.limit = true; }
+  room.due = ms && now + Math.round(ms);
+  room.v++;
+}
+export const turnInfo = S => ({ cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: S.turn });
+function autoStep({ S }) {
+  if (S.phase === 'discard') return E.finishDiscard(S);
+  if (S.phase === 'gift') return E.giveGift(S, S.turn, chooseGift(S.hands[S.turn], S.cfg));
+  const m = chooseMove(turnInfo(S), S.hands[S.turn]);
+  return m ? E.play(S, S.turn, m) : E.pass(S, S.turn);
+}
+
+// Menjalankan paling banyak satu langkah otomatis yang sudah jatuh tempo. true bila ada perubahan.
+export function tick(room, now) {
+  let changed = false;
+  if (room.code) room.S.seats.forEach((s, i) => { if (!s.bot && !s.away && now - room.seen[i] > AWAY_MS) { s.away = true; changed = true; } });
+  if (changed) schedule(room, now);
+  if (room.due && now >= room.due) { autoStep(room); schedule(room, now); changed = true; }
+  return changed;
+}
+export function touch(room, seat, now) { // pemain masih ada; true bila perlu disimpan
+  const s = room.S.seats[seat];
+  if (s.away) { s.away = false; room.seen[seat] = now; schedule(room, now); return true; }
+  if (now - room.seen[seat] > AWAY_MS / 3) { room.seen[seat] = now; return true; }
+  return false;
+}
+export function act(room, seat, m, now) {
+  const { S } = room, host = seat === hostSeat(S); let r = { ok: true };
+  if (m?.a === 'play') r = E.play(S, seat, m.c);
+  else if (m?.a === 'pass') r = E.pass(S, seat);
+  else if (m?.a === 'gift') r = E.giveGift(S, seat, m.c);
+  else if (m?.a === 'cfg' && host && S.phase === 'lobby') S.cfg = E.cleanCfg(m.cfg);
+  else if (m?.a === 'next' && host && (S.phase === 'lobby' || S.phase === 'end')) E.deal(S);
+  else if (m?.a === 'again' && host && S.phase === 'over') { room.S = E.newMatch(S.cfg, S.seats); E.deal(room.S); }
+  else r = { err: 'Tidak bisa sekarang.' };
+  if (r.ok) schedule(room, now);
+  return r;
+}
+export function join(room, name, token, now) { // menempati kursi bot, boleh juga di tengah permainan
+  const i = room.S.seats.findIndex(s => s.bot);
+  if (i < 0) return -1;
+  room.S.seats[i] = { name: cleanName(name), botName: room.S.seats[i].botName, bot: false }; room.tokens[i] = token; room.seen[i] = now;
+  schedule(room, now);
+  return i;
+}
+export function leave(room, seat, now) {
+  const s = room.S.seats[seat];
+  room.S.seats[seat] = { name: s.botName, botName: s.botName, bot: true }; room.tokens[seat] = null;
+  schedule(room, now);
+}
+export function view(room, seat, now) {
+  const { S } = room, wait = room.due && Math.max(0, room.due - now);
+  return { ...E.publicView(S), ...E.privateView(S, seat), v: room.v, code: room.code, host: hostSeat(S), wait, limit: room.limit };
+}

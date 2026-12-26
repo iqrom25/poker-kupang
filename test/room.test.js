@@ -1,0 +1,49 @@
+// Menguji API main bersama: penyimpanan bersamaan, kerahasiaan kartu, pemain pergi dan kembali.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import * as E from '../public/js/engine.js';
+import { chooseMove } from '../public/js/bot.js';
+// Redis REST tiruan (GET, SET NX EX, EVAL cas) dengan jeda, supaya jalur Redis yang asli ikut teruji
+const db = new Map(); let conflicts = 0;
+const srv = http.createServer(async (q, s) => {
+  let b = ''; for await (const c of q) b += c; const [c, ...a] = JSON.parse(b); let result = null;
+  assert.equal(q.headers.authorization, 'Bearer rahasia');
+  if (c === 'GET') result = db.get(a[0]) ?? null; else if (c === 'SET') { if (!db.has(a[0])) { db.set(a[0], a[1]); result = 'OK'; } }
+  else if (c === 'EVAL') { const [, , k, old, v] = a; result = db.get(k) === old ? (db.set(k, v), 1) : (conflicts++, 0); }
+  setTimeout(() => s.end(JSON.stringify({ result })), 1);
+}).listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r));
+process.env.KV_REST_API_URL = `http://127.0.0.1:${srv.address().port}`; process.env.KV_REST_API_TOKEN = 'rahasia';
+let now = 1e12; Date.now = () => now;
+const { POST } = await import('../api/room.js');
+const call = async b => { const r = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify(b) })); return { status: r.status, ...await r.json() }; };
+
+const a = await call({ a: 'create', name: 'Ana', cfg: { joker: true, law3: true, penalty: true, rounds: 3 } }), code = a.code;
+const [b, c] = await Promise.all([call({ a: 'join', code: code.toLowerCase(), name: 'Beni<b>' }), call({ a: 'join', code, name: 'Caca' })]); // bergabung bersamaan
+assert.notEqual(b.state.me, c.state.me); assert.equal((await call({ a: 'join', code: 'ZZZZZ' })).status, 404);
+const d = await call({ a: 'join', code, name: 'Dedi' }); assert.equal((await call({ a: 'join', code, name: 'Kelima' })).status, 409);
+const P = [a, b, c, d].map(p => ({ token: p.token, me: p.state.me }));
+assert((await call({ a: 'act', code, token: P[1].token, m: { a: 'next' } })).err); // hanya pembuat ruang yang memulai
+await call({ a: 'act', code, token: P[0].token, m: { a: 'next' } });
+let steps = 0;
+const poll = p => call({ a: 'poll', code, token: p.token });
+for (;;) {
+  now += 300; const st = (await Promise.all(P.map(poll))).map(r => r.state); assert(++steps < 3000);
+  for (const [i, s] of st.entries()) { // tidak ada kartu atau token orang lain yang bocor
+    assert.equal(s.me, P[i].me); assert(!('hands' in s)); const t = JSON.stringify(s); P.forEach(p => assert(!t.includes(p.token)));
+    if (s.gift?.done && ![s.gift.from, s.gift.to].includes(s.me)) assert.equal(s.giftCard, null);
+  }
+  const s = st[0]; if (s.phase === 'over') break;
+  if (s.phase === 'end') { await call({ a: 'act', code, token: P[0].token, m: { a: 'next' } }); continue; }
+  const p = P.find(p => p.me === s.turn), mine = st[P.indexOf(p)], other = P.find(p => p.me !== s.turn);
+  if (s.phase === 'gift') { await call({ a: 'act', code, token: p.token, m: { a: 'gift', c: E.giftOptions(mine.hand)[0] } }); continue; }
+  if (s.phase !== 'play') continue;
+  assert((await call({ a: 'act', code, token: other.token, m: { a: 'play', c: [mine.hand[0]] } })).err);
+  const m = chooseMove({ ...mine, me: mine.me }, mine.hand); const r = await call({ a: 'act', code, token: p.token, m: m ? { a: 'play', c: m } : { a: 'pass' } }); assert(!r.err, r.err);
+}
+// main lagi; Beni menghilang -> dimainkan bot; kembali -> kursi yang sama; keluar -> kursinya kosong
+await call({ a: 'act', code, token: P[0].token, m: { a: 'again' } });
+for (let i = 0; i < 40; i++) { now += 1000; await Promise.all([poll(P[0]), poll(P[2]), poll(P[3])]); }
+let s = (await poll(P[0])).state; assert.equal(s.seats[P[1].me].away, true); s = (await poll(P[1])).state; assert.equal(s.seats[s.me].away, false); assert.equal(s.me, P[1].me);
+await call({ a: 'leave', code, token: P[0].token }); assert.equal((await poll(P[0])).status, 404); s = (await poll(P[1])).state; assert.equal(s.seats[0].bot, true); assert.equal(s.host, 1);
+assert.equal((await POST(new Request('http://x', { method: 'POST', body: '[' }))).status, 400);
+console.log(`OK: main bersama 4 orang, ${steps} putaran, ${conflicts} tabrakan simpan teratasi.`); srv.close();

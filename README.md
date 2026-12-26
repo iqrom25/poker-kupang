@@ -1,0 +1,39 @@
+# Poker Kupang
+
+Game kartu 3D untuk 4 pemain dengan Three.js. Bisa melawan bot, atau bersama teman lewat kode undangan tanpa akun.
+
+## Hosting di Vercel
+
+1. Di Vercel, pilih **Add New > Project**, lalu import repo ini. Framework Preset: **Other**. Tidak perlu build command.
+2. Buka **Storage** di proyek itu, tambahkan **Upstash for Redis** dari Marketplace, dan hubungkan ke proyek. Variabel `KV_REST_API_URL` dan `KV_REST_API_TOKEN` terisi otomatis.
+3. **Deploy ulang** supaya variabelnya terbaca.
+
+Tanpa langkah 2, mode lawan bot tetap jalan, tapi main bersama belum aktif.
+
+## Menjalankan di komputer sendiri
+
+Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
+
+    npm start   # http://localhost:3000, ruang disimpan di memori
+    npm test    # aturan, simulasi bot, dan API main bersama
+
+## Susunan kode
+
+| File | Isi |
+| --- | --- |
+| `public/js/engine.js` | Semua aturan permainan dan pengaturan |
+| `public/js/bot.js` | Cara bot memilih kartu |
+| `public/js/room.js` | Kursi, giliran bot, batas waktu; dipakai browser dan server |
+| `public/js/scene.js`, `cards.js` | Panggung 3D dan gambar kartu |
+| `public/js/main.js`, `net.js` | Tampilan dan sambungan ke server |
+| `api/room.js` | Fungsi Vercel: menyimpan ruang di Redis dan memeriksa setiap langkah |
+
+## Aturan yang dipakai
+
+- Ronde 1: semua kartu 3 dibuang, pemegang 4♣ membuka (4♣, 44, atau 456). Ronde berikutnya dibuka juara 1.
+- Urutan: 3 sampai K, A, 2, Joker. Satuan, pair, three, dan seri hanya dilawan bentuk yang sama, lebih besar, dan bergambar sama.
+- Seri minimal 3 kartu, satu gambar, tanpa A dan 2, dilawan seri yang sama panjang.
+- Yang skip menunggu sampai meja bersih. Kalau pemilik kartu terakhir sudah habis, pemain di sebelahnya yang membuka.
+- Joker merah melawan ♦♥, joker hitam melawan ♣♠. Boleh membuka, kecuali di putaran pertama tiap ronde. 54 kartu dibagi habis, dua pemain acak mendapat 14.
+- Hukum 3: kartu terakhir pemegang 3 harus memuat 3. Kalau punya beberapa, sebagian boleh turun lebih dulu.
+- Hukuman: juara 1 dibagi 1 kartu lebih sedikit dan juara 4 lebih banyak 1, lalu juara 4 memberi kartu terbesarnya.

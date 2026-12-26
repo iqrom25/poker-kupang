@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import * as E from '../public/js/engine.js';
+import { chooseMove, chooseGift } from '../public/js/bot.js';
+const id = s => { if (s === 'JB') return 52; if (s === 'JR') return 53; const r = { J: 11, Q: 12, K: 13, A: 14, 2: 15 }[s.slice(0, -1)] || +s.slice(0, -1); return (r - 3) * 4 + 'dchs'.indexOf(s.at(-1)); };
+const H = s => s.split(' ').map(id), cfg = o => ({ ...E.DEFAULT_CFG, ...o });
+const T = (pile, o = {}, x = {}) => ({ cfg: cfg(o), pile: pile && { ...E.classify(H(pile), cfg(o)), by: 1 }, mustC4: false, ...x });
+const ok = (t, hand, cards) => !!E.check(t, H(hand), H(cards)).play;
+assert.equal(E.cardLabel(E.C4), '4♣');
+// satuan: segambar dan lebih besar; urutan ... K A 2 Joker
+assert(ok(T('7c'), '8c 8d', '8c')); assert(!ok(T('7c'), '8c 8d', '8d')); assert(!ok(T('7c'), '6c', '6c'));
+assert(ok(T('Ac'), '2c', '2c')); assert(!ok(T('2c'), 'Ac', 'Ac'));
+// joker: sesuai warna, sendirian, boleh membuka kecuali putaran pertama
+assert(ok(T('2c'), 'JB 4c', 'JB')); assert(ok(T('2s'), 'JB 4c', 'JB')); assert(!ok(T('2h'), 'JB 4c', 'JB')); assert(ok(T('2h'), 'JR 4c', 'JR')); assert(!ok(T('2s'), 'JR 4c', 'JR'));
+assert(!ok(T('JB'), 'JR 4c', 'JR')); assert(!ok(T('5c 5d'), 'JB JR', 'JB JR')); assert(!ok(T('5c 5d'), 'JB JR', 'JB'));
+assert(ok(T(null), 'JB 4c', 'JB')); assert(!ok(T(null, {}, { opening: true, round: 2 }), 'JB 4c', 'JB'));
+// pair & three: angka lebih besar dan gambar sama
+assert(ok(T('5c 5d'), '6c 6d', '6c 6d')); assert(!ok(T('5c 5d'), '6h 6d', '6h 6d')); assert(!ok(T('6c 6d'), '5c 5d', '5c 5d'));
+assert(ok(T('5c 5d 5h'), '6c 6d 6h', '6c 6d 6h')); assert(!ok(T('5c 5d 5h'), '6c 6d 6s', '6c 6d 6s')); assert(ok(T('5c 5d 5h 5s'), '6c 6d 6h 6s', '6c 6d 6h 6s'));
+assert(!ok(T('5c 5d'), '6c 6d 6h', '6c 6d 6h')); assert(!ok(T('2c'), '6c 6d 6h 6s', '6c 6d 6h 6s'));
+assert(!ok(T(null, { clean: true }), '6c 6d', '6c 6d')); assert(ok(T(null, { clean: true }), '6c 6s', '6c 6s')); assert(ok(T(null), '6c 6d', '6c 6d'));
+// seri: satu gambar, lawan sama panjang dan sama gambar, tanpa A dan 2
+assert(ok(T('4c 5c 6c'), '7c 8c 9c', '7c 8c 9c')); assert(!ok(T('4c 5c 6c'), '5d 6d 7d', '5d 6d 7d')); assert(!ok(T('4c 5c 6c'), '7c 8c 9c 10c', '7c 8c 9c 10c'));
+assert(!ok(T(null), '5d 6c 7d', '5d 6c 7d')); assert(ok(T(null), 'Jd Qd Kd', 'Jd Qd Kd')); assert(!ok(T(null), 'Qd Kd Ad', 'Qd Kd Ad')); assert(!ok(T(null), 'Kd Ad 2d', 'Kd Ad 2d')); assert(!ok(T(null), 'Ad 2d 3d', 'Ad 2d 3d'));
+// 4 keriting pembuka ronde 1: 4♣, 44, atau 456
+const first = T(null, {}, { opening: true, round: 1 });
+for (const c of ['4c', '4c 4d', '4c 5c 6c']) assert(ok(first, '4c 4d 5c 6c 9h', c)); assert(!ok(first, '4c 4d 9h', '9h')); assert(ok(T(null, {}, { opening: true, round: 2 }), '4c 9h', '9h'));
+// hukum 3: 3 terakhir harus jadi penutup, 3 lainnya boleh turun lebih dulu
+const l = T(null, { law3: true });
+assert(!ok(l, '3c 9h', '3c')); assert(ok(l, '3c', '3c')); assert(ok(l, '3c 4c 5c', '3c 4c 5c')); assert(!ok(l, '3c 4c 5c 9h', '3c 4c 5c')); assert(ok(l, '3c 3d', '3c 3d'));
+assert(ok(l, '3c 3d 9h', '3c')); assert(!ok(l, '3c 3d 9h', '3c 3d')); assert(ok(T(null), '3c 9h', '3c'));
+// pemain habis: yang bisa melawan jalan dulu; kalau tidak ada, sebelahnya membuka
+{
+  const S = E.newMatch(cfg({}), [{}, {}, {}, {}]);
+  Object.assign(S, { phase: 'play', round: 2, turn: 0, hands: [H('5c'), H('6d 7d'), H('6c 9c'), H('7c 8d')] });
+  assert(E.pass(S, 0).err); E.play(S, 0, H('5c')); assert.equal(S.turn, 1); E.pass(S, 1); E.pass(S, 2); E.pass(S, 3);
+  assert.equal(S.turn, 1); assert.equal(S.pile, null);
+}
+{ // skip terkunci sampai meja bersih
+  const S = E.newMatch(cfg({}), [{}, {}, {}, {}]);
+  Object.assign(S, { phase: 'play', turn: 0, hands: [H('5c 9c 4d'), H('6c 4h'), H('7c 5h'), H('8c 6h')] });
+  E.play(S, 0, H('5c')); E.pass(S, 1); E.play(S, 2, H('7c')); E.pass(S, 3); E.play(S, 0, H('9c')); assert.equal(S.turn, 2);
+  E.pass(S, 2); assert.equal(S.turn, 0); assert.equal(S.pile, null); E.play(S, 0, H('4d')); assert.equal(S.turn, 1);
+}
+// giliran jalan ke kursi berikutnya, joker terbesar seri -> pemberi memilih
+assert.deepEqual(E.giftOptions(H('JB JR 2c')), [52, 53]); assert.deepEqual(E.giftOptions(H('2c 2d Ac')).length, 2);
+{ // target poin dan endless
+  for (const [end, target] of [['points', 5], ['points', 10], ['endless', 5]]) {
+    const S = E.newMatch(cfg({ end, target }), [{}, {}, {}, {}]);
+    const fin = () => { S.round++; Object.assign(S, { phase: 'play', turn: 0, order: [1, 2], pile: null, passed: [false, false, false, false], hands: [H('9c'), [], [], H('4d')] }); E.play(S, 0, H('9c')); };
+    S.scores = [4, 0, 0, 0]; fin(); assert.equal(S.phase, end === 'points' && target === 5 ? 'over' : 'end'); assert.deepEqual(S.scores, [5, 5, 3, 0]);
+  }
+}
+// simulasi penuh di semua gabungan pengaturan
+let rounds = 0, moves = 0, slow = 0; const bools = [false, true], win = [0, 0];
+for (let rep = 0; rep < 4; rep++) for (const law3 of bools) for (const joker of bools) for (const clean of bools) for (const penalty of bools) {
+  const S = E.newMatch(cfg({ law3, joker, clean, penalty, rounds: 20, points: penalty ? 'win' : 'rank' }), [{}, {}, {}, {}]);
+  while (S.phase !== 'over') {
+    const prev = S.prev; E.deal(S); rounds++;
+    const total = S.hands.flat(); assert.equal(new Set(total).size, joker ? 54 : 52);
+    if (S.round === 1) { assert.equal(S.phase, 'discard'); assert(S.hands[S.turn].includes(E.C4)); E.finishDiscard(S); assert(!S.hands.flat().some(c => E.rank(c) === 3)); }
+    if (S.phase === 'gift') {
+      if (!joker) assert.deepEqual([S.hands[prev[0]].length, S.hands[prev[3]].length], [12, 14]);
+      const g = chooseGift(S.hands[S.turn], S.cfg); assert(E.giveGift(S, S.turn, g).ok);
+      if (!joker) assert(S.hands.every(h => h.length === 13));
+    }
+    if (S.round > 1) assert.equal(S.turn, prev[0]);
+    let guard = 0;
+    while (S.phase === 'play') {
+      assert(++guard < 600, 'macet'); moves++;
+      const s = S.turn, t = { cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: s };
+      let m; if (s % 2) { const L = E.legalPlays(t, S.hands[s]); m = L.length ? L[Math.floor(Math.random() * L.length)] : null; } // kursi ganjil: pemain acak
+      else { const a = performance.now(); m = chooseMove(t, S.hands[s]); slow = Math.max(slow, performance.now() - a); }
+      const had3 = law3 && S.hands[s].some(c => E.rank(c) === 3), r = m ? E.play(S, s, m) : E.pass(S, s); assert(r.ok, r.err); if (m && had3 && !S.hands[s].length) assert(m.some(c => E.rank(c) === 3));
+    }
+    win[S.order[0] % 2]++; assert.deepEqual([...S.order].sort(), [0, 1, 2, 3]);
+    assert(JSON.stringify(E.publicView(S)).length < 2500);
+  }
+}
+console.log(`OK: ${rounds} ronde, ${moves} langkah. Juara 1: bot ${win[0]}, pemain acak ${win[1]}. Langkah bot terlama ${slow.toFixed(0)} ms.`);

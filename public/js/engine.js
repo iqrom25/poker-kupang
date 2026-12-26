@@ -1,0 +1,217 @@
+// Mesin aturan Poker Kupang. Murni data (bisa di-JSON), tanpa DOM, dipakai host, klien, bot, dan tes.
+// Kartu = angka 0..53. 0..51: nilai 3..15 (J=11 Q=12 K=13 A=14 2=15) x 4 gambar. 52 = joker hitam, 53 = joker merah.
+export const SUITS = ['♦', '♣', '♥', '♠'];
+export const SUIT_NAMES = ['wajik', 'keriting', 'hati', 'sekop'];
+export const C4 = 5; // 4 keriting
+export const JOKER_BLACK = 52, JOKER_RED = 53;
+
+export const isJoker = c => c >= 52;
+export const rank = c => isJoker(c) ? 16 : 3 + (c >> 2);
+export const suit = c => isJoker(c) ? -1 : c & 3;
+export const isRed = c => c === 53 || (c < 52 && (c & 1) === 0);
+export const rankLabel = r => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2', 16: 'Joker' })[r] || String(r);
+export const cardLabel = c => isJoker(c) ? (c === JOKER_RED ? 'Joker merah' : 'Joker hitam') : rankLabel(rank(c)) + SUITS[suit(c)];
+export const TYPE_NAMES = { single: 'Satuan', pair: 'Pair', trips: '3 of a kind', run: 'Seri', quad: '4 of a kind' };
+
+export const DEFAULT_CFG = {
+  law3: false,     // hukum 3: selama masih memegang kartu 3, kartu terakhir yang keluar harus memuat 3
+  joker: false,    // pakai 2 joker (54 kartu, dua pemain acak mendapat 14)
+  clean: false,    // bersih: pair harus sewarna
+  penalty: false,  // juara 4 memberi kartu terbesar ke juara 1
+  points: 'rank',  // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
+  end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless'
+  rounds: 5,
+  target: 20,
+  timer: 30        // detik per giliran, hanya saat main bersama
+};
+const CHOICES = {
+  law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], points: ['win', 'rank'],
+  end: ['rounds', 'points', 'endless'], rounds: [3, 5, 10, 20], target: [5, 10, 20, 30, 50], timer: [0, 15, 30, 60]
+};
+export function cleanCfg(c) {
+  const o = { ...DEFAULT_CFG };
+  for (const k in CHOICES) if (c && CHOICES[k].includes(c[k])) o[k] = c[k];
+  return o;
+}
+
+// Mengenali bentuk sekumpulan kartu. null = bukan kombinasi sah. suits = himpunan gambar (bit), dipakai untuk aturan "gambar harus sama".
+export function classify(cards, cfg) {
+  const n = cards.length;
+  if (!n) return null;
+  if (n === 1 && isJoker(cards[0])) return { type: 'single', rank: 16, len: 1, suits: 0, red: isRed(cards[0]) };
+  if (cards.some(isJoker)) return null;
+  const rs = cards.map(rank).sort((a, b) => a - b), rank_ = rs[n - 1], suits = cards.reduce((m, c) => m | 1 << suit(c), 0);
+  const shape = type => ({ type, rank: rank_, len: n, suits });
+  if (rs[0] === rank_) return n === 2 && cfg.clean && isRed(cards[0]) !== isRed(cards[1]) ? null : shape(['', 'single', 'pair', 'trips', 'quad'][n]);
+  // seri: minimal 3 kartu, satu gambar, paling tinggi K
+  return n >= 3 && rank_ <= 13 && (suits & suits - 1) === 0 && rs.every((r, i) => !i || r === rs[i - 1] + 1) ? shape('run') : null;
+}
+
+const suitRed = m => m === 1 || m === 4;
+export function beats(p, pile) {
+  if (p.type !== pile.type || p.len !== pile.len || p.rank <= pile.rank) return false;
+  return p.rank === 16 ? p.red === suitRed(pile.suits) : p.suits === pile.suits;
+}
+export const suitsText = m => SUITS.filter((_, i) => m >> i & 1).join('');
+
+// Semua kombinasi yang bisa disusun dari tangan .
+export function allCombos(hand, cfg) {
+  const out = hand.map(c => [c]), by = {};
+  for (const c of hand) if (!isJoker(c)) (by[rank(c)] ??= []).push(c);
+  for (const r in by) {
+    const g = by[r], k = g.length;
+    for (let m = 1; m < 1 << k; m++) {
+      const s = g.filter((_, i) => m >> i & 1);
+      if (s.length > 1 && classify(s, cfg)) out.push(s);
+    }
+  }
+  for (let s = 0; s < 4; s++) for (let a = 3; a <= 11; a++) {
+    const run = [];
+    for (let r = a; r <= 13; r++) {
+      const c = by[r]?.find(c => suit(c) === s);
+      if (c === undefined) break;
+      run.push(c);
+      if (run.length >= 3) out.push([...run]);
+    }
+  }
+  return out;
+}
+
+// Kartu 3 boleh turun kalau menghabiskan tangan, atau masih ada kartu 3 lain untuk penutup.
+const law3ok = (hand, cards) => cards.length === hand.length || !cards.some(c => rank(c) === 3) || hand.some(c => rank(c) === 3 && !cards.includes(c));
+
+// t = { cfg, pile, round, opening }. opening = belum ada kartu turun di ronde ini. Mengembalikan { play } atau { err }.
+export function check(t, hand, cards) {
+  if (!Array.isArray(cards) || !cards.length) return { err: 'Pilih kartu dulu.' };
+  if (new Set(cards).size !== cards.length || cards.some(c => !hand.includes(c))) return { err: 'Kartu itu tidak ada di tanganmu.' };
+  const p = classify(cards, t.cfg);
+  if (!p) {
+    const rs = cards.map(rank);
+    if (cards.some(isJoker)) return { err: 'Joker hanya bisa keluar sendirian.' };
+    if (cards.length === 2 && rs[0] === rs[1]) return { err: 'Mode bersih: pair harus sewarna.' };
+    if (cards.length > 2 && new Set(rs).size === cards.length && Math.max(...rs) - Math.min(...rs) === cards.length - 1) return { err: Math.max(...rs) > 13 ? 'A dan 2 tidak bisa masuk seri.' : 'Seri harus satu gambar.' };
+    return { err: 'Kartu ini belum membentuk kombinasi.' };
+  }
+  if (t.cfg.law3 && !law3ok(hand, cards)) return { err: 'Hukum 3: kartu terakhirmu harus 3, jangan habiskan dulu.' };
+  if (!t.pile) {
+    if (t.opening && t.round === 1 && !cards.includes(C4)) return { err: 'Pembuka harus memakai 4♣.' };
+    if (t.opening && p.rank === 16) return { err: 'Joker tidak boleh membuka putaran pertama.' };
+    return { play: p };
+  }
+  if (p.type !== t.pile.type || p.len !== t.pile.len) return { err: `Harus dilawan dengan ${describe(t.pile)}.` };
+  if (!beats(p, t.pile)) {
+    if (t.pile.rank === 16) return { err: 'Joker tidak bisa dilawan.' };
+    if (p.rank === 16) return { err: `Joker ${p.red ? 'merah hanya melawan ♦ dan ♥' : 'hitam hanya melawan ♣ dan ♠'}.` };
+    if (p.suits !== t.pile.suits) return { err: `Gambarnya harus ${suitsText(t.pile.suits)}.` };
+    return { err: 'Kartunya kurang besar.' };
+  }
+  return { play: p };
+}
+export const describe = p => p.type === 'run' ? `seri ${p.len} kartu` : p.type === 'pair' ? 'pair' : p.type === 'single' ? 'kartu satuan' : TYPE_NAMES[p.type];
+export const legalPlays = (t, hand) => allCombos(hand, t.cfg).filter(c => check(t, hand, c).play);
+
+export function newMatch(cfg, seats) {
+  return { cfg: cleanCfg(cfg), seats, round: 0, scores: [0, 0, 0, 0], wins: [0, 0, 0, 0], prev: null, phase: 'lobby', seq: 0,
+    hands: [[], [], [], []], turn: 0, pile: null, trick: [], passed: [false, false, false, false], order: [], threes: null, gift: null, opening: false };
+}
+
+export function deal(S, rnd = Math.random) {
+  const { cfg } = S;
+  const deck = Array.from({ length: cfg.joker ? 54 : 52 }, (_, i) => i);
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  const n = [13, 13, 13, 13];
+  if (cfg.joker) { // sisa 2 kartu jatuh ke dua pemain acak; jumlah 14 tidak membocorkan siapa pemegang joker
+    const a = Math.floor(rnd() * 4); n[a]++; n[(a + 1 + Math.floor(rnd() * 3)) % 4]++;
+  }
+  const gift = cfg.penalty && S.prev;
+  if (gift) { n[S.prev[0]]--; n[S.prev[3]]++; }
+  S.hands = n.map(k => deck.splice(0, k));
+  S.round++;
+  S.pile = null; S.trick = []; S.order = []; S.threes = null; S.gift = null;
+  S.passed = [false, false, false, false];
+  S.opening = true;
+  if (S.round === 1) {
+    S.phase = 'discard';
+    S.threes = S.hands.map(h => h.filter(c => rank(c) === 3));
+    S.turn = S.hands.findIndex(h => h.includes(C4));
+  } else {
+    S.turn = S.prev[0];
+    S.phase = gift ? 'gift' : 'play';
+    if (gift) { S.gift = { from: S.prev[3], to: S.prev[0], card: null }; S.turn = S.prev[3]; }
+  }
+  S.seq++;
+}
+export function finishDiscard(S) {
+  if (S.phase !== 'discard') return;
+  S.hands = S.hands.map(h => h.filter(c => rank(c) !== 3));
+  S.phase = 'play'; S.seq++;
+}
+export function giftOptions(hand) {
+  const m = Math.max(...hand.map(rank));
+  return hand.filter(c => rank(c) === m);
+}
+export function giveGift(S, seat, card) {
+  if (S.phase !== 'gift' || seat !== S.gift.from || !giftOptions(S.hands[seat]).includes(card)) return { err: 'Pilih salah satu kartu terbesarmu.' };
+  S.hands[seat] = S.hands[seat].filter(c => c !== card);
+  S.hands[S.gift.to].push(card);
+  S.gift.card = card; S.turn = S.gift.to; S.phase = 'play'; S.seq++;
+  return { ok: true };
+}
+
+const active = (S, s) => S.hands[s].length > 0;
+function advance(S, from) {
+  for (let k = 1; k <= 4; k++) {
+    const s = (from + k) % 4;
+    if (active(S, s) && s !== S.pile.by && !S.passed[s]) { S.turn = s; return; }
+  }
+  // tidak ada lagi yang bisa melawan (yang skip menunggu meja bersih): meja bersih, pemilik kartu terakhir membuka lagi (atau pemain berikutnya bila dia sudah habis)
+  let lead = S.pile.by;
+  while (!active(S, lead)) lead = (lead + 1) % 4;
+  S.pile = null; S.trick = []; S.passed = [false, false, false, false]; S.turn = lead;
+}
+
+export function play(S, seat, cards) {
+  if (S.phase !== 'play' || S.turn !== seat) return { err: 'Belum giliranmu.' };
+  const r = check(S, S.hands[seat], cards);
+  if (r.err) return r;
+  const sorted = [...cards].sort((a, b) => a - b);
+  S.hands[seat] = S.hands[seat].filter(c => !cards.includes(c));
+  S.pile = { ...r.play, by: seat };
+  S.trick.push({ by: seat, cards: sorted });
+  S.opening = false;
+  S.seq++;
+  if (!active(S, seat)) {
+    S.order.push(seat);
+    if (S.order.length === 3) return endRound(S);
+  }
+  advance(S, seat);
+  return { ok: true };
+}
+export function pass(S, seat) {
+  if (S.phase !== 'play' || S.turn !== seat) return { err: 'Belum giliranmu.' };
+  if (!S.pile) return { err: 'Kamu pembuka, tidak bisa skip.' };
+  S.passed[seat] = true; S.seq++;
+  advance(S, seat);
+  return { ok: true };
+}
+function endRound(S) {
+  S.order.push([0, 1, 2, 3].find(s => !S.order.includes(s)));
+  const pts = S.cfg.points === 'win' ? [1, 0, 0, 0] : [5, 3, 1, 0];
+  S.order.forEach((s, i) => S.scores[s] += pts[i]);
+  S.wins[S.order[0]]++;
+  S.prev = [...S.order];
+  const c = S.cfg;
+  S.phase = c.end === 'rounds' && S.round >= c.rounds || c.end === 'points' && Math.max(...S.scores) >= c.target ? 'over' : 'end';
+  return { ok: true };
+}
+
+// Yang boleh dilihat semua orang, dan yang hanya boleh dilihat satu kursi.
+export function publicView(S) {
+  return { cfg: S.cfg, seats: S.seats.map(s => ({ name: s.name, bot: !!s.bot, away: !!s.away })), round: S.round, scores: S.scores, wins: S.wins, phase: S.phase, seq: S.seq,
+    turn: S.turn, pile: S.pile, trick: S.trick.slice(-4), passed: S.passed, order: S.order, opening: S.opening,
+    threes: S.phase === 'discard' ? S.threes : null, gift: S.gift && { from: S.gift.from, to: S.gift.to, done: S.gift.card !== null },
+    counts: S.hands.map(h => h.length), left: S.phase === 'end' || S.phase === 'over' ? S.hands[S.order[3]] : null };
+}
+export function privateView(S, seat) {
+  return { me: seat, hand: S.hands[seat], giftCard: S.gift && (S.gift.from === seat || S.gift.to === seat) ? S.gift.card : null };
+}
