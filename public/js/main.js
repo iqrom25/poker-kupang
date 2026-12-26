@@ -230,8 +230,9 @@ function tap(c) {
   if (myGift()) { if (!playable.has(c)) return warn('Itu bukan kartu terbesarmu.'); sel = new Set([c]); }
   else if (sel.has(c)) sel.delete(c);
   else {
-    if (v.pile?.type === 'single' && myTurn()) sel.clear();
-    sel.add(c);
+    const single = v.pile?.type === 'single' && myTurn(), four = single && v.pile.rank === 16 && playable.has(c); // joker hanya kalah oleh 4 daun: sekali ketuk, keempatnya terpilih
+    if (single) sel.clear();
+    for (const k of four ? v.hand.filter(k => E.rank(k) === E.rank(c)) : [c]) sel.add(k);
   }
   render(false);
 }
