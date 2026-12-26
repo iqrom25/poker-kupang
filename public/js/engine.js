@@ -24,6 +24,7 @@ export const DEFAULT_CFG = {
   redeal: true,    // pemain tanpa J, Q, K, dan joker boleh minta kocok ulang sesudah kartu dibagi
   autoSkip: false, // pemain yang tidak punya kartu untuk melawan langsung skip sendiri
   hint: false,     // tombol Saran yang memilihkan kartu
+  bot: 'medium',   // kepintaran bot: easy, medium, hard
   points: 'rank',  // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
   end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless' (tanpa hitung poin)
   rounds: 5,
@@ -32,7 +33,7 @@ export const DEFAULT_CFG = {
 };
 const CHOICES = {
   arena: ARENAS.map(a => a[0]),
-  law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], redeal: [true, false], autoSkip: [true, false], hint: [true, false], points: ['win', 'rank'],
+  law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], redeal: [true, false], autoSkip: [true, false], hint: [true, false], bot: ['easy', 'medium', 'hard'], points: ['win', 'rank'],
   end: ['rounds', 'points', 'endless'], timer: [0, 15, 30, 60]
 };
 export const LIMITS = { rounds: [1, 100], target: [1, 500], dead: [0, 100] }; // angka bebas dalam rentang ini
@@ -122,7 +123,7 @@ export const legalPlays = (t, hand) => allCombos(hand, t.cfg).filter(c => check(
 
 export function newMatch(cfg, seats) {
   return { cfg: cleanCfg(cfg), seats, round: 0, scores: [0, 0, 0, 0], wins: [0, 0, 0, 0], prev: null, phase: 'lobby', seq: 0,
-    hands: [[], [], [], []], turn: 0, pile: null, trick: [], passed: [false, false, false, false], order: [], threes: null, gift: null, opening: false, deals: 0, ask: [], shown: null, until: null };
+    hands: [[], [], [], []], turn: 0, pile: null, trick: [], passed: [false, false, false, false], order: [], threes: null, gift: null, opening: false, deals: 0, gone: [], ask: [], shown: null, until: null };
 }
 
 export const canRedeal = hand => !hand.some(c => rank(c) >= 11 && rank(c) <= 13 || isJoker(c));
@@ -140,7 +141,8 @@ function share(S, rnd) { // membagi kartu untuk ronde ini; dipanggil lagi kalau 
   const gift = cfg.penalty && S.prev;
   if (gift) { n[S.prev[0]]--; n[S.prev[3]]++; }
   S.hands = n.map(k => deck.splice(0, k));
-  S.deals = (S.deals || 0) + 1; S.pile = null; S.trick = []; S.order = []; S.threes = null; S.gift = null;
+  S.deals = (S.deals || 0) + 1; S.pile = null; S.trick = []; S.order = []; S.gone = []; // gone: kartu yang sudah keluar, diketahui semua pemain
+  S.threes = null; S.gift = null;
   S.passed = [false, false, false, false];
   S.opening = true; S.shown = null; S.until = null; S.turn = 0; // giliran belum ditentukan, supaya pemegang 4♣ tidak bocor
   S.ask = cfg.redeal ? [0, 1, 2, 3].filter(s => canRedeal(S.hands[s])) : [];
@@ -169,7 +171,7 @@ export function answerRedeal(S, seat, yes) {
 export function finishShown(S, rnd = Math.random) { if (S.phase === 'shown') share(S, rnd); }
 export function finishDiscard(S) {
   if (S.phase !== 'discard') return;
-  S.hands = S.hands.map(h => h.filter(c => rank(c) !== 3));
+  S.hands = S.hands.map(h => h.filter(c => rank(c) !== 3)); S.gone = [0, 1, 2, 3];
   S.phase = 'play'; S.seq++;
 }
 export function giftOptions(hand) {
@@ -203,7 +205,7 @@ export function play(S, seat, cards) {
   const sorted = [...cards].sort((a, b) => a - b);
   S.hands[seat] = S.hands[seat].filter(c => !cards.includes(c));
   S.pile = { ...r.play, by: seat };
-  S.trick.push({ by: seat, cards: sorted });
+  S.trick.push({ by: seat, cards: sorted }); S.gone?.push(...sorted);
   S.opening = false;
   S.seq++;
   if (!active(S, seat)) {

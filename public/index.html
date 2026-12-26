@@ -33,21 +33,20 @@
   <ol id="seats"></ol>
   <p id="cfgline"></p>
   <button id="start" class="big">Mulai</button>
-  <p id="waiting">Menunggu pembuat ruang memulai.</p>
+  <p id="waiting">Menunggu pemilik ruang memulai.</p>
   <div class="row"><button id="lobbycfg" class="quiet">Pengaturan</button><button id="lobbyface" class="quiet">Avatar</button><button id="leave" class="quiet">Keluar</button></div>
 </section>
 
 <div id="hud" hidden>
-  <header><div id="mine"><b id="roundno"></b><span id="mypts"></span></div><span id="flags"></span><button id="snd" class="mini"></button><button id="help2" class="mini">Aturan</button><button id="quit" class="mini">Keluar</button></header>
+  <header><div id="mine"><b id="roundno"></b><span id="mypts"></span></div><span id="flags"></span><button id="snd" class="mini"></button><button id="help2" class="mini">Aturan</button><button id="reset" class="mini" hidden>Reset</button><button id="quit" class="mini">Keluar</button></header>
   <div class="tag" id="tag1"></div><div class="tag" id="tag2"></div><div class="tag" id="tag3"></div>
   <div id="shown" role="status" hidden><h2></h2><ol></ol><p>Tidak ada J, Q, K, atau joker. Kartu dikocok ulang sebentar lagi.</p></div>
   <p id="toast" role="status"></p>
   <div id="bar">
     <div class="tag" id="tag0"></div>
-    <p id="status" aria-live="polite"></p>
+    <div id="say"><p id="status" aria-live="polite"></p><b id="clock" role="timer" hidden></b></div>
     <div class="row"><button id="sort" class="quiet"></button><button id="hint" class="quiet">Saran</button><button id="skip">Skip</button><button id="play" class="big">Mainkan</button><button id="askno" hidden>Lanjut main</button><button id="askyes" class="big" hidden>Kocok ulang</button></div>
   </div>
-  <div id="clock"><i></i></div>
 </div>
 
 <p class="say" id="say0" hidden></p><p class="say" id="say1" hidden></p><p class="say" id="say2" hidden></p><p class="say" id="say3" hidden></p>
@@ -66,7 +65,7 @@
   <form id="chatform" class="row"><input id="chattext" maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="Tulis pesan" placeholder="Tulis pesan"><button class="big">Kirim</button></form>
 </section>
 
-<dialog id="result"><h2></h2><ol></ol><p id="resnote"></p><div class="row"><button id="next" class="big"></button><button id="resquit" class="quiet">Ke menu</button></div></dialog>
+<dialog id="result"><h2></h2><ol></ol><p id="resnote"></p><div class="row"><button id="next" class="big"></button><button id="resreset" class="quiet" hidden>Ke lobby</button><button id="resquit" class="quiet">Ke menu</button></div></dialog>
 <dialog id="cfg"><h2>Pengaturan</h2><div id="opts"></div><div class="row"><button class="big" data-close>Selesai</button></div></dialog>
 <dialog id="avatar"><h2>Pilih avatar</h2>
   <div class="now"><img id="avnow" alt=""><div><strong id="avname"></strong><button id="avrand">Acak</button></div></div>

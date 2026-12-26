@@ -11,7 +11,7 @@ import { PARTS, PRESETS, LOCAL, cleanAvatar, randomAvatar, avatarName } from './
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('pk.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('pk.' + k) : localStorage.setItem('pk.' + k, JSON.stringify(v)); } catch { /* tanpa simpanan */ } } };
 let cfg = E.cleanCfg(store.get('cfg', {})), sortBy = store.get('sort', 'rank'), sound = store.get('sound', true);
-let solo = null, link = null, v = null, sel = new Set(), focus = -1, playable = null, warnT = 0, deadline = 0, limit = 0, scene, lastSeq = -1;
+let solo = null, link = null, v = null, sel = new Set(), focus = -1, playable = null, warnT = 0, deadline = 0, scene, lastSeq = -1;
 let myAv = cleanAvatar(store.get('avatar', null));
 let manual = null; // susunan kartu hasil geser sendiri; null = ikut urutan otomatis
 
@@ -27,6 +27,7 @@ const OPTS = [
   ['redeal', 'Kocok ulang', null, 'Pemain yang tidak mendapat J, Q, K, atau joker boleh minta kocok ulang sebelum ronde dimulai. Kartunya ditunjukkan ke semua pemain dulu.'],
   ['autoSkip', 'Auto skip', null, 'Langsung skip kalau tidak ada kartu yang bisa melawan. Lawan jadi lebih mudah menebak bahwa kamu tidak punya kartunya.'],
   ['hint', 'Tombol Saran', null, 'Tombol yang memilihkan kartu untukmu saat giliranmu. Berlaku untuk semua pemain di meja.'],
+  ['bot', 'Level bot', [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], 'Easy: pemula, sering salah langkah. Medium: bermain wajar. Hard: menghitung kartu yang sudah keluar, tanpa mengintip kartumu.'],
   ['end', 'Permainan berakhir', [['rounds', 'Jumlah ronde'], ['points', 'Target poin'], ['endless', 'Endless']], ''],
   ['rounds', 'Jumlah ronde', [[3, '3'], [5, '5'], [10, '10'], [20, '20']], ''],
   ['target', 'Target poin', [[5, '5'], [10, '10'], [20, '20'], [30, '30'], [50, '50']], ''],
@@ -57,7 +58,7 @@ function openCfg(c, edit) {
   dep(c); $('cfg').showModal(); $('cfg').scrollTop = 0;
 }
 const dep = c => { $('opt-rounds').hidden = c.end !== 'rounds'; $('opt-target').hidden = c.end !== 'points'; $('opt-points').hidden = c.end === 'endless'; $('opt-dead').hidden = !c.joker || c.end === 'endless'; };
-const cfgText = c => [E.ARENAS.find(a => a[0] === c.arena)?.[1], c.law3 && 'Hukum 3', c.joker && (c.dead && c.end !== 'endless' ? `Joker (mati −${c.dead})` : 'Joker'), c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.redeal && 'Kocok ulang', c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
+const cfgText = c => [E.ARENAS.find(a => a[0] === c.arena)?.[1], c.law3 && 'Hukum 3', c.joker && (c.dead && c.end !== 'endless' ? `Joker (mati −${c.dead})` : 'Joker'), c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.redeal && 'Kocok ulang', 'Bot ' + c.bot, c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
 $('rules').innerHTML = suitHtml(`<h3>Tujuan</h3><p>Empat pemain berlomba menghabiskan kartu untuk menjadi juara 1 sampai 4.</p>
 <h3>Jalannya permainan</h3><ul><li>Di ronde pertama semua kartu 3 dibuang, lalu pemegang 4♣ membuka. 4♣ boleh keluar sendiri atau dalam kombinasi, misalnya 44 atau 456.</li><li>Kalau setelah kartu dibagi kamu tidak punya J, Q, K, atau joker, kamu boleh minta kocok ulang dalam 10 detik. Kartumu ditunjukkan ke semua pemain, lalu semua kartu dikocok dan dibagi lagi. Bisa dimatikan di Pengaturan.</li><li>Giliran berjalan searah jarum jam. Lawan kartu di meja dengan kartu yang lebih besar dan bergambar sama, atau skip.</li><li>Kalau tidak punya kartu yang bisa melawan, tekan Skip. Bisa dibuat otomatis lewat Auto skip di Pengaturan.</li><li>Pemain yang skip menunggu sampai meja bersih.</li><li>Kalau tidak ada yang melawan, pemilik kartu terakhir bebas membuka lagi. Kalau kartunya sudah habis, pemain di sebelahnya yang membuka.</li><li>Ronde selanjutnya dibuka juara 1 dengan kartu apa saja.</li></ul>
 <h3>Urutan kartu</h3><p>3 sampai K, lalu A, 2, dan Joker. Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠. Joker boleh membuka, kecuali di putaran pertama ronde. Kalau main pakai poin, juara 4 yang masih memegang joker saat ronde selesai kena minus. Besarnya bisa diatur, awalnya 5 poin per joker. Joker hanya bisa dilawan dengan 4 daun, dan 4 daun itu hanya bisa dilawan 4 daun yang lebih besar. Kalau Hukum 3 nyala, 4 daun 3 hanya bisa melawan joker saat kartumu tersisa empat kartu 3 itu.</p>
@@ -98,7 +99,7 @@ function sfx(kind) {
   if (!sound) return; try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { return; }
   const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
   if (kind === 'card') { const b = ac.createBuffer(1, 2600, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; s.buffer = b; g.gain.value = .5; s.connect(f).connect(g); s.start(t); return; }
-  ({ turn: [587, 880], win: [523, 659, 784, 1047], skip: [240], chat: [988] })[kind].forEach((f, i) => { const o = ac.createOscillator(), h = ac.createGain(), a = t + i * .11; o.type = 'triangle'; o.frequency.value = f; h.gain.setValueAtTime(0, a); h.gain.linearRampToValueAtTime(.13, a + .01); h.gain.exponentialRampToValueAtTime(.001, a + .4); o.connect(h).connect(ac.destination); o.start(a); o.stop(a + .42); });
+  ({ turn: [587, 880], win: [523, 659, 784, 1047], skip: [240], chat: [988], tick: [1320] })[kind].forEach((f, i) => { const o = ac.createOscillator(), h = ac.createGain(), a = t + i * .11; o.type = 'triangle'; o.frequency.value = f; h.gain.setValueAtTime(0, a); h.gain.linearRampToValueAtTime(.13, a + .01); h.gain.exponentialRampToValueAtTime(.001, a + .4); o.connect(h).connect(ac.destination); o.start(a); o.stop(a + .42); });
 }
 
 // ---------- layar ----------
@@ -156,10 +157,14 @@ const cardsText = c => c.map(E.cardLabel).join(' ');
 
 function onView(state) {
   const old = v; v = state; scene.setArena(v.cfg.arena || 'pantai');
-  if (v.phase === 'lobby') { renderLobby(); talk(); return; }
+  if (old?.code && old.host !== v.host && v.phase !== 'lobby') toast(v.host === v.me ? 'Sekarang kamu pemilik ruang.' : `Sekarang ${v.seats[v.host].name} pemilik ruang.`, 3500);
+  if (v.phase === 'lobby') {
+    if (old && old.phase !== 'lobby') { manual = null; lastSeq = -1; deadline = 0; sel.clear(); $('shown').hidden = true; if ($('result').open) $('result').close(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); } // ruang direset
+    renderLobby(); talk(); return;
+  }
   if (document.body.dataset.screen !== 'game') { $('cfg').open && $('cfg').close(); screen('game'); }
   const fresh = v.seq !== lastSeq; lastSeq = v.seq;
-  limit = v.ask ? Room.ASK_MS : v.limit ? v.cfg.timer * 1000 : 0; deadline = limit ? performance.now() + v.wait : 0;
+  deadline = v.ask || v.limit ? performance.now() + v.wait : 0;
   if (fresh) {
     for (const c of [...sel]) if (!v.hand.includes(c)) sel.delete(c);
     if (old?.round !== v.round || old.deals !== v.deals || ['end', 'over'].includes(old.phase) && !['end', 'over'].includes(v.phase)) { sel.clear(); focus = -1; manual = null; scene.clearTable(); if ($('result').open) $('result').close(); }
@@ -216,6 +221,7 @@ function render(fresh) {
   }
   { const pos = v.order.indexOf(v.me), sm = document.createElement('small'); // papan nama sendiri, hanya di layar HP tegak
     sm.textContent = `${pos >= 0 ? 'Juara ' + (pos + 1) : v.hand.length + ' kartu'}${scored() ? ` · ${pt(v.scores[v.me])} poin` : ''}`; $('tag0').replaceChildren('Kamu', sm); $('tag0').className = 'tag' + (pos >= 0 ? ' out' : mine || gift ? ' on' : ''); }
+  $('reset').hidden = !v.code || v.host !== v.me;
   $('sort').textContent = manual ? 'Urut: bebas' : sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
   const c = [...sel], chk = mine && c.length ? E.check(ctx(), v.hand, c) : null, p = chk?.play || (c.length ? E.classify(c, v.cfg) : null);
   $('play').disabled = !(mine || gift) || !c.length; $('skip').disabled = !mine || !v.pile; $('hint').hidden = !v.cfg.hint || v.ask; $('sort').hidden = $('skip').hidden = $('play').hidden = !!v.ask; $('askyes').hidden = $('askno').hidden = !v.ask; $('hint').disabled = !mine && !gift;
@@ -223,6 +229,13 @@ function render(fresh) {
   status();
 }
 let sending = false;
+// Hitung mundur dalam detik. Merah dan berbunyi di 5 detik terakhir giliran sendiri.
+let shownSec = null;
+setInterval(() => {
+  const n = v && deadline ? Math.max(0, Math.ceil((deadline - performance.now()) / 1000)) : null; if (n === shownSec) return;
+  shownSec = n; const c = $('clock'); c.hidden = n === null; if (n === null) return; c.textContent = n; c.className = n <= 5 ? 'hurry' : '';
+  if (n > 0 && n <= 5 && (v.ask || myTurn() || myGift())) sfx('tick');
+}, 200);
 async function send(m) {
   if (solo) return solo.act(m);
   if (!link || sending) return; sending = true; try { await link.send(m); } finally { sending = false; }
@@ -256,12 +269,12 @@ function showResult() {
   d.querySelector('ol').replaceChildren(...list.map((s, i) => { const li = document.createElement('li'); const add = (t, x) => { const e = document.createElement(t); e.textContent = x; li.append(e); };
     const same = over ? 1 + list.findIndex(o => v.scores[o] === v.scores[s] && v.wins[o] === v.wins[s]) : i + 1; add('b', same); add('div', names(s)); li.lastChild.prepend(img(v.seats[s].av)); if (scored()) { add('span', over ? `${v.wins[s]}x juara 1` : pts[i] < 0 ? pt(pts[i]) : `+${pts[i]}`); add('strong', `${pt(v.scores[s])} poin`); } return li; }));
   $('resnote').textContent = (v.left?.length ? `Sisa kartu ${names(v.order[3])}: ${cardsText([...v.left].sort((a, b) => a - b))}. ` : '') + (fine ? `Joker mati tangan: −${fine} poin. ` : '') + (v.host === v.me ? '' : `Menunggu ${v.seats[v.host].name} melanjutkan.`);
-  $('next').hidden = v.host !== v.me; $('next').textContent = over ? 'Main lagi' : 'Ronde berikutnya'; d.className = v.code ? 'side' : ''; v.code ? d.show() : d.showModal(); document.body.classList.add('done'); if (list[0] === v.me) sfx('win');
+  $('resreset').hidden = !v.code || v.host !== v.me; $('next').hidden = v.host !== v.me; $('next').textContent = over ? 'Main lagi' : 'Ronde berikutnya'; d.className = v.code ? 'side' : ''; v.code ? d.show() : d.showModal(); document.body.classList.add('done'); if (list[0] === v.me) sfx('win');
 }
 function renderLobby() {
   if (document.body.dataset.screen !== 'lobby') screen('lobby');
   $('code').textContent = v.code || ''; $('cfgline').textContent = cfgText(v.cfg); const h = v.host === v.me; $('start').hidden = $('lobbycfg').hidden = !h; $('waiting').hidden = h;
-  $('seats').replaceChildren(...v.seats.map((s, i) => { const li = document.createElement('li'), sp = document.createElement('span'); li.className = s.bot ? '' : 'human'; sp.textContent = s.bot ? 'Bot, bisa diganti teman' : i === v.me ? 'Kamu' : s.away ? 'Terputus' : i === v.host ? 'Pembuat ruang' : 'Siap'; li.append(img(s.av), s.name, ...(v.voice?.[i]?.mic ? [micMark(i)] : []), sp); return li; }));
+  $('seats').replaceChildren(...v.seats.map((s, i) => { const li = document.createElement('li'), sp = document.createElement('span'); li.className = s.bot ? '' : 'human'; sp.textContent = s.bot ? 'Bot, bisa diganti teman' : i === v.me ? 'Kamu' : s.away ? 'Terputus' : i === v.host ? 'Pemilik ruang' : 'Siap'; li.append(img(s.av), s.name, ...(v.voice?.[i]?.mic ? [micMark(i)] : []), sp); return li; }));
 }
 
 // ---------- mulai ----------
@@ -280,11 +293,13 @@ $('copy').onclick = async () => { try { await navigator.clipboard.writeText(`Ayo
 $('start').onclick = () => send({ a: 'next' }); $('next').onclick = () => send({ a: v.phase === 'over' ? 'again' : 'next' });
 $('leave').onclick = $('resquit').onclick = () => goHome();
 let quitT = 0; $('quit').onclick = () => { if (solo) return goHome(); if (Date.now() - quitT < 3000) return goHome(); quitT = Date.now(); toast('Tekan Keluar sekali lagi. Tempatmu diganti bot.'); };
-$('opencfg').onclick = $('lobbycfg').onclick = () => openCfg(cfg, true); $('openhelp').onclick = $('help2').onclick = () => $('help').showModal();
+let resetT = 0; $('reset').onclick = () => { if (Date.now() - resetT < 3000) { resetT = 0; return send({ a: 'reset' }); } resetT = Date.now(); toast('Tekan Reset sekali lagi. Semua kembali ke lobby dan poin mulai dari nol.', 3000); };
+$('resreset').onclick = () => send({ a: 'reset' });
+$('opencfg').onclick = () => openCfg(cfg, true); $('lobbycfg').onclick = () => { cfg = E.cleanCfg(v.cfg); openCfg(cfg, true); }; // pemilik baru melanjutkan pengaturan ruang, bukan pengaturannya sendiri $('openhelp').onclick = $('help2').onclick = () => $('help').showModal();
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close()); $('result').addEventListener('cancel', e => e.preventDefault()); $('result').addEventListener('close', () => document.body.classList.remove('done'));
 $('askyes').onclick = () => send({ a: 'redeal', yes: true }); $('askno').onclick = () => send({ a: 'redeal', yes: false }); $('play').onclick = doPlay; $('skip').onclick = doSkip; $('hint').onclick = doHint;
 $('sort').onclick = () => { if (manual) manual = null; else sortBy = sortBy === 'rank' ? 'suit' : 'rank'; store.set('sort', sortBy); render(false); };
-const sndText = () => $('snd').textContent = sound ? 'Efek: nyala' : 'Efek: mati'; $('snd').onclick = () => { sound = !sound; store.set('sound', sound); sndText(); }; sndText();
+const sndText = () => { $('snd').innerHTML = `Efek<span>: ${sound ? 'nyala' : 'mati'}</span>`; $('snd').classList.toggle('off', !sound); }; $('snd').onclick = () => { sound = !sound; store.set('sound', sound); sndText(); }; sndText();
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || document.body.dataset.screen !== 'game' || document.querySelector('dialog[open]') || !v) return; const h = sorted(), n = h.length;
   if (e.shiftKey && focus >= 0 && focus < n && /^Arrow(Left|Right)$/.test(e.key)) { const to = focus + (e.key === 'ArrowRight' ? 1 : -1); if (to >= 0 && to < n) { h.splice(to, 0, h.splice(focus, 1)[0]); manual = h; focus = to; render(false); } return; }
@@ -302,7 +317,6 @@ try {
     let top = null; // label pemain seberang; label kanan bergeser kalau menindihnya. Di layar tegak gelembung chat naik ke atas label supaya wajah tetap terlihat
     for (const r of [2, 1, 3]) { const t = $('tag' + r), w = t.offsetWidth / 2 + 6; let [x, y] = pos(r); if (!top) top = [x, y, w]; else if (x > top[0] && Math.abs(y - top[1]) < 46) x = Math.max(x, top[0] + top[2] + w - 6); t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`;
       const b = $('say' + r); if (!b.hidden) { const h = b.offsetWidth / 2 + 6, up = Math.min(y, top[1]) - b.offsetHeight - 6, over = narrow && up >= 56; b.style.transform = `translate(${Math.round(Math.max(h, Math.min(W - h, x)))}px,${Math.round(over ? up : Math.max(56, y) + t.offsetHeight + 6)}px) translate(-50%,0)`; } }
-    $('clock').firstChild.style.transform = `scaleX(${deadline ? Math.max(0, (deadline - performance.now()) / limit) : 0})`;
   });
   drawAvatar(); scene.start(); $('loading').hidden = true; $('homeform').hidden = false; screen('home');
 } catch (e) { console.error(e); $('loading').textContent = 'Perangkat ini tidak bisa menampilkan grafis 3D (WebGL). Coba browser lain.'; document.body.dataset.screen = 'home'; }

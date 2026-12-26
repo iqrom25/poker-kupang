@@ -9,6 +9,7 @@ const srv = http.createServer(async (q, s) => {
   let b = ''; for await (const c of q) b += c; const [c, ...a] = JSON.parse(b); let result = null;
   assert.equal(q.headers.authorization, 'Bearer rahasia');
   if (c === 'GET') result = db.get(a[0]) ?? null; else if (c === 'SET') { if (!db.has(a[0])) { db.set(a[0], a[1]); result = 'OK'; } }
+  else if (c === 'EVAL' && a[0].includes('DEL')) result = db.get(a[2]) === a[3] ? (db.delete(a[2]), 1) : 0;
   else if (c === 'EVAL') { const [, , k, old, v] = a; result = db.get(k) === old ? (db.set(k, v), 1) : (conflicts++, 0); }
   setTimeout(() => s.end(JSON.stringify({ result })), 1);
 }).listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r));
@@ -67,6 +68,16 @@ await call({ a: 'act', code, token: P[0].token, m: { a: 'again' } });
 for (let i = 0; i < 40; i++) { now += 1000; await Promise.all([poll(P[0]), poll(P[2]), poll(P[3])]); }
 let s = (await poll(P[0])).state; assert.equal(s.seats[P[1].me].away, true); s = (await poll(P[1])).state; assert.equal(s.seats[s.me].away, false); assert.equal(s.me, P[1].me);
 await call({ a: 'leave', code, token: P[0].token }); assert.equal((await poll(P[0])).status, 404); s = (await poll(P[1])).state; assert.equal(s.seats[0].bot, true); assert.equal(s.host, 1);
+{ // reset ke lobby, pemilik berganti saat keluar, dan ruang tanpa manusia dihapus
+  const act = (p, m) => call({ a: 'act', code, token: p.token, m }), state = async p => (await poll(p)).state, [, x, y, z] = P;
+  assert.equal((await state(x)).host, x.me); assert((await act(y, { a: 'reset' })).err); s = (await act(x, { a: 'reset' })).state;
+  assert.equal(s.phase, 'lobby'); assert.deepEqual(s.scores, [0, 0, 0, 0]); assert.equal(s.round, 0); assert.equal(s.seats[y.me].bot, false); assert((await act(x, { a: 'reset' })).err);
+  assert.equal((await act(x, { a: 'cfg', cfg: { bot: 'hard', timer: 15 } })).state.cfg.bot, 'hard'); await act(x, { a: 'next' }); assert.equal((await state(y)).round, 1);
+  const n = await call({ a: 'join', code, name: 'Baru' }); assert.equal(n.state.me, 0); assert.equal(n.state.host, x.me); await call({ a: 'leave', code, token: n.token }); // yang baru duduk di kursi 0 tidak merebut kepemilikan
+  for (let i = 0; i < 40; i++) { now += 1000; await Promise.all([poll(y), poll(z)]); } assert.equal((await state(y)).host, y.me); await poll(x); assert.equal((await state(y)).host, x.me); // terputus sementara
+  await call({ a: 'leave', code, token: x.token }); assert.equal((await state(y)).host, y.me); await call({ a: 'leave', code, token: y.token }); assert.equal((await state(z)).host, z.me);
+  assert(db.has('pk:' + code)); await call({ a: 'leave', code, token: z.token }); assert(!db.has('pk:' + code)); assert.equal((await poll(z)).status, 404); assert.equal((await call({ a: 'join', code, name: 'Telat' })).status, 404);
+}
 { // lewat waktu: skip; kalau sedang membuka, kartu satuan terkecil yang turun
   const R = await import('../public/js/room.js'); let t = 1000; const room = R.createRoom({ name: 'A', token: 'a', code: 'AAAAA', now: t }); R.join(room, 'B', 'b', t);
   const go = (x) => { Object.assign(room.S, { phase: 'play', round: 2, opening: false, trick: [], passed: [false, false, false, false], ...x }); room.due = t + 30000; room.limit = true; room.seen = [t + 30000, t + 30000, 0, 0]; assert(!R.tick(room, t + 29999)); assert(R.tick(room, t + 30000)); };

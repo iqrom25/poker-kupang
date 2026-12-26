@@ -57,6 +57,8 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 - Tidak punya kartu yang bisa melawan: tekan Skip, atau nyalakan Auto skip di pengaturan.
 - Batas waktu: lewat waktu otomatis skip. Pembuka tidak bisa skip, jadi kartu satuan terkecilnya yang turun.
 - Kocok ulang: sesudah kartu dibagi, pemain tanpa J, Q, K, dan joker punya 10 detik untuk meminta kocok ulang. Kartunya ditunjukkan ke semua pemain 5 detik, lalu dibagi lagi untuk ronde yang sama, tanpa batas berapa kali. Dicek sebelum kartu 3 dibuang dan sebelum hukuman. Bisa dimatikan.
+- Level bot: easy, medium, atau hard. Hard menebak kartu lawan dari kartu yang belum keluar lalu mensimulasikan sisa ronde, tanpa mengintip. Pemain yang terputus dimainkan bot medium.
+- Pemilik ruang bisa mereset ruang ke lobby. Kalau ia keluar, kepemilikan pindah ke pemain berikutnya. Kalau tidak ada manusia lagi, ruang langsung dihapus.
 - Hukuman: juara 1 dibagi 1 kartu lebih sedikit dan juara 4 lebih banyak 1, lalu juara 4 memberi kartu terbesarnya.
 
 ## Gambar kartu

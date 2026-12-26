@@ -13,15 +13,18 @@ async function redis(...cmd) {
   return j.result;
 }
 const CAS = "if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1 end return 0";
+const CAD = "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0";
 const mem = new Map(); // hanya untuk `npm start` di komputer sendiri
 const store = url ? {
   get: k => redis('GET', k),
   add: async (k, v) => await redis('SET', k, v, 'NX', 'EX', TTL) === 'OK',
-  cas: async (k, old, v) => await redis('EVAL', CAS, 1, k, old, v, TTL) === 1
+  cas: async (k, old, v) => await redis('EVAL', CAS, 1, k, old, v, TTL) === 1,
+  del: async (k, old) => await redis('EVAL', CAD, 1, k, old) === 1
 } : {
   get: async k => mem.get(k) ?? null,
   add: async (k, v) => !mem.has(k) && !!mem.set(k, v),
-  cas: async (k, old, v) => mem.get(k) === old && !!mem.set(k, v)
+  cas: async (k, old, v) => mem.get(k) === old && !!mem.set(k, v),
+  del: async (k, old) => mem.get(k) === old && mem.delete(k)
 };
 
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -80,7 +83,7 @@ async function handle(q) {
         else if (q.a !== 'poll') return fail('Perintah tidak dikenal.');
       }
     }
-    if (dirty && !await store.cas('pk:' + code, raw, JSON.stringify(room))) { await new Promise(r => setTimeout(r, 20 + Math.random() * 60)); continue; }
+    if (dirty && !await (R.empty(room) ? store.del('pk:' + code, raw) : store.cas('pk:' + code, raw, JSON.stringify(room)))) { await new Promise(r => setTimeout(r, 20 + Math.random() * 60)); continue; }
     if (q.a === 'leave') return reply({ ok: true });
     const out = { err, code, token };
     if (q.v !== room.v) out.state = R.view(room, seat, now, +q.heard || 0, +q.sig || 0); else out.wait = room.due && Math.max(0, room.due - now);

@@ -72,6 +72,14 @@ assert.deepEqual(E.giftOptions(H('JB JR 2c')), [52, 53]); assert.deepEqual(E.gif
     Object.assign(S, { phase: 'play', round: 1, turn: 0, order: [1, 2], hands: [H('9c'), [], [], H(left)] }); E.play(S, 0, H('9c')); assert.equal(S.order[3], 3); assert.equal(S.scores[3], want); assert.equal(S.scores[1], o.end ? 0 : o.points ? 1 : 5);
   }
 }
+{ // level bot: semua langkah sah, dan tiap tingkat lebih kuat dari tingkat di bawahnya
+  assert.equal(E.cleanCfg({}).bot, 'medium'); assert.equal(E.cleanCfg({ bot: 'dewa' }).bot, 'medium');
+  for (const [low, high, n] of [['easy', 'medium', 400], ['medium', 'hard', 70]]) { let w = 0;
+    for (let i = 0; i < n; i++) { const S = E.newMatch(cfg({ joker: i % 2 > 0, law3: i % 3 > 0, redeal: false, rounds: 100 }), [{}, {}, {}, {}]); E.deal(S); E.finishDiscard(S);
+      while (S.phase === 'play') { const s = S.turn, m = chooseMove({ cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: s, passed: S.passed, order: S.order, gone: S.gone }, S.hands[s], (s + i) % 2 ? high : low); const r = m ? E.play(S, s, m) : E.pass(S, s); assert(r.ok, r.err); }
+      w += (S.order[0] + i) % 2; }
+    assert(w > n * .5, `${high} menang ${w}/${n} lawan ${low}`); }
+}
 // simulasi penuh di semua gabungan pengaturan
 let asked = 0, rounds = 0, moves = 0, slow = 0; const bools = [false, true], win = [0, 0];
 for (let rep = 0; rep < 4; rep++) for (const law3 of bools) for (const joker of bools) for (const clean of bools) for (const penalty of bools) {

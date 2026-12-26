@@ -42,11 +42,13 @@ export function createRoom({ cfg, name, av, token = null, code = null, now }) {
   const S = E.newMatch(cfg, [{ name: cleanName(name), av: cleanAvatar(av), bot: false }, ...bots.map((n, i) => ({ name: n, botName: n, av: looks[i], botAv: looks[i], bot: true }))]);
   S.seats[0].botAv = LOCAL[3];
   S.seats[0].botName = BOTS.find(n => !bots.includes(n));
-  return { S, code, tokens: [token, null, null, null], seen: [now, 0, 0, 0], due: null, limit: false, v: 1 };
+  return { S, code, tokens: [token, null, null, null], seen: [now, 0, 0, 0], owner: 0, due: null, limit: false, v: 1 };
 }
 const isAuto = s => s.bot || s.away;
 const humans = S => S.seats.filter(s => !isAuto(s)).length;
-export const hostSeat = S => Math.max(0, S.seats.findIndex(s => !isAuto(s)));
+// Pemilik ruang tetap sampai ia keluar. Selama ia terputus, pemain lain yang hadir memegang kendali sementara.
+export const hostSeat = room => { const { seats } = room.S, o = room.owner ?? 0; if (!isAuto(seats[o])) return o; const i = seats.findIndex(s => !isAuto(s)); return i < 0 ? o : i; };
+export const empty = room => room.S.seats.every(s => s.bot); // tidak ada manusia lagi: ruang dihapus
 
 // Kapan langkah otomatis berikutnya, dan apakah itu batas waktu pemain (limit) atau giliran bot.
 function schedule(room, now) {
@@ -63,7 +65,7 @@ function schedule(room, now) {
   room.due = ms && now + Math.round(ms);
   trim(room, now); room.v++;
 }
-export const turnInfo = S => ({ cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: S.turn });
+export const turnInfo = S => ({ cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: S.turn, passed: S.passed, order: S.order, gone: S.gone });
 function autoStep({ S, limit }) {
   if (S.phase === 'ask') { const bot = S.ask.find(s => isAuto(S.seats[s])); return bot === undefined ? S.ask.forEach(s => E.answerRedeal(S, s, false)) : E.answerRedeal(S, bot, true); }
   if (S.phase === 'shown') return E.finishShown(S);
@@ -74,7 +76,7 @@ function autoStep({ S, limit }) {
     const low = E.legalPlays(turnInfo(S), S.hands[S.turn]).filter(c => c.length === 1).sort((a, b) => E.rank(a[0]) - E.rank(b[0]))[0];
     if (low) return E.play(S, S.turn, low);
   }
-  const m = chooseMove(turnInfo(S), S.hands[S.turn]);
+  const m = chooseMove(turnInfo(S), S.hands[S.turn], S.seats[S.turn].bot ? S.cfg.bot : 'medium'); // yang terputus dimainkan bot medium
   return m ? E.play(S, S.turn, m) : E.pass(S, S.turn);
 }
 
@@ -96,7 +98,7 @@ export function act(room, seat, m, now) {
   if (m?.a === 'avatar') { room.S.seats[seat].av = cleanAvatar(m.av); room.v++; return { ok: true }; } // tanpa menyentuh batas waktu
   if (m?.a === 'say') return say(room, seat, m, now);
   if (m?.a === 'voice' || m?.a === 'sig') return voice(room, seat, m, now);
-  const { S } = room, host = seat === hostSeat(S); let r = { ok: true };
+  const { S } = room, host = seat === hostSeat(room); let r = { ok: true };
   if (m?.a === 'play') r = E.play(S, seat, m.c);
   else if (m?.a === 'pass') r = E.pass(S, seat);
   else if (m?.a === 'redeal') r = E.answerRedeal(S, seat, m.yes === true);
@@ -104,6 +106,7 @@ export function act(room, seat, m, now) {
   else if (m?.a === 'cfg' && host && S.phase === 'lobby') S.cfg = E.cleanCfg(m.cfg);
   else if (m?.a === 'next' && host && (S.phase === 'lobby' || S.phase === 'end')) E.deal(S);
   else if (m?.a === 'again' && host && S.phase === 'over') { room.S = E.newMatch(S.cfg, S.seats); E.deal(room.S); }
+  else if (m?.a === 'reset' && host && S.phase !== 'lobby') room.S = E.newMatch(S.cfg, S.seats); // kembali ke lobby, semua pemain tetap di kursinya
   else r = { err: 'Tidak bisa sekarang.' };
   if (r.ok) schedule(room, now);
   return r;
@@ -119,10 +122,11 @@ export function join(room, name, token, now, av) { // menempati kursi bot, boleh
 export function leave(room, seat, now) {
   const s = room.S.seats[seat];
   room.S.seats[seat] = { name: s.botName, botName: s.botName, av: s.botAv, botAv: s.botAv, bot: true }; room.tokens[seat] = null; if (room.voice) room.voice[seat] = null;
+  if (seat === (room.owner ?? 0)) { const next = f => [1, 2, 3].map(k => (seat + k) % 4).find(i => f(room.S.seats[i])); room.owner = next(s => !isAuto(s)) ?? next(s => !s.bot) ?? seat; }
   schedule(room, now);
 }
 export function view(room, seat, now, heard = 0, sig = 0) { // heard dan sig: nomor pesan terakhir yang sudah diterima pemain
   const { S } = room, wait = room.due && Math.max(0, room.due - now);
-  return { ...E.publicView(S), ...E.privateView(S, seat), v: room.v, code: room.code, host: hostSeat(S), wait, limit: room.limit, chat: social(room).chat.filter(m => m.i > heard && m.i > room.from[seat]),
+  return { ...E.publicView(S), ...E.privateView(S, seat), v: room.v, code: room.code, host: hostSeat(room), wait, limit: room.limit, chat: social(room).chat.filter(m => m.i > heard && m.i > room.from[seat]),
     voice: (room.voice || []).map((x, i) => S.seats[i].away ? null : x), sig: (room.sig || []).filter(g => g.to === seat && g.i > sig && now - g.at < SIG_MS) };
 }
