@@ -18,6 +18,18 @@ const V2 = a => a.map(p => new THREE.Vector2(...p)), lathe = (p, n = 28, a = 0, 
 const ball = (r, w = 22, h = 16, ...o) => new THREE.SphereGeometry(r, w, h, ...o), PI = Math.PI;
 const GOLD = 0xe2a72e, HAIR = 0x20150f, STEEL = 0xaeb9c2;
 
+// Satu helai lebar melengkung seperti daun lontar pada sasando: merah bara di pangkal, jingga, lalu toska di ujung.
+const FIRE = [0x8f1d1a, 0xd8452a, 0xf0913a, 0x2fc4b8].map(c => new THREE.Color(c));
+function leaf(len, width, bend) {
+  const geo = new THREE.PlaneGeometry(1, 1, 4, 12), p = geo.attributes.position, col = [], c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) * 2, t = p.getY(i) + .5, k = t ** 1.35 * 2.999, f = Math.floor(k);
+    p.setXYZ(i, u * width * (.45 + .55 * Math.sin(Math.min(1, t * 1.25) * PI * .5)) * Math.sqrt(1 - t ** 5) + bend * t * t, t * len, -.22 * t * t - .07 * Math.abs(u) * (1 - t * .5));
+    c.copy(FIRE[f]).lerp(FIRE[f + 1], k - f).multiplyScalar(1 - .22 * Math.abs(u)); col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return geo;
+}
+
 export function buildPerson(avatar) {
   const [sk, sh, ac, headgear, face, outfit] = cleanAvatar(avatar), skin = SKINS[sk][1], shirt = COLORS[sh][1], accent = COLORS[ac][1];
   const g = new THREE.Group(), head = new THREE.Group(); head.position.y = 2.4; g.add(head); g.userData.head = head;
@@ -95,6 +107,12 @@ export function buildPerson(avatar) {
       const s = new THREE.Shape(); s.moveTo(.42, .5); s.quadraticCurveTo(.3, 1.02, -.02, 1.3); s.quadraticCurveTo(-.06, 1.12, -.24, 1.2); s.quadraticCurveTo(-.28, 1.0, -.48, 1.02); s.quadraticCurveTo(-.5, .82, -.74, .74); s.quadraticCurveTo(-.7, .4, -.62, .2); s.closePath();
       put(new THREE.ExtrudeGeometry(s, { depth: .07, bevelEnabled: false }), mat(shirt), -.035, 0, 0).rotation.y = -PI / 2;
       both(q => [-1, 0, 1].forEach(i => { const e = put(new THREE.ConeGeometry(.13, .52, 8), mat(i ? shirt : accent), q * .82, .06 + i * .17, -.12); e.rotation.set(0, 0, -q * (PI / 2 - i * .5)); e.scale.z = .5; }));
+    },
+    () => { // rambut api sasando: helai lebar berlapis yang membuka seperti kipas daun lontar
+      put(ball(.67, 22, 16, 0, 7, 0, 1.38), mat(0x8f1d1a), 0, .04, -.05); const m = flatMat(0xffffff, { vertexColors: true, side: 2 });
+      // [jumlah, sudut kiri, sudut kanan, panjang, lebar, z]; semua melengkung ke arah yang sama, jadi seperti api tertiup angin laut
+      [[8, -1.5, 1.9, .98, .33, -.34], [7, -1.25, 1.6, .74, .3, -.16], [5, -.95, 1.15, .5, .27, .04]].forEach(([n, from, to, len, w, z]) => { for (let i = 0; i < n; i++) { const a = from + (to - from) * i / (n - 1); const o = put(leaf(len * (i % 2 ? .86 : 1), w, .3), m, Math.sin(a) * .42, .1 + Math.cos(a) * .44, z - (i % 2) * .04); o.rotation.set(-.15, 0, -a); } });
+      [[-.3, .5], [-.02, .56], [.27, .46]].forEach(([x, len], i) => put(leaf(len, .2, -.16), m, x, .66 - Math.abs(x) * .25, .24).rotation.set(2.5, 0, -.25 - i * .12)); // poni
     }
   ][headgear]();
 

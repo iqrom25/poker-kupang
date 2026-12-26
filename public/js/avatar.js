@@ -4,7 +4,7 @@ export const COLORS = [['Gading', 0xf3e6cc], ['Kuning', 0xe2a72e], ['Toska', 0x0
 export const SKINS = [['Cokelat', 0x8a5434], ['Cokelat muda', 0x9c623f], ['Cokelat tua', 0x5f3823], ['Sawo matang', 0xb67a50], ['Kuning langsat', 0xd9a273], ['Terang', 0xf0c6a2], ['Hijau', 0x7fb35a], ['Biru', 0x6d9fd4], ['Logam', 0x9aa6ae]];
 export const PARTS = [
   ['Kulit', SKINS], ['Warna baju', COLORS], ['Warna aksen', COLORS],
-  ['Kepala', ['Rambut pendek', 'Rambut panjang', "Ti'i langga", 'Bula molik', 'Destar', 'Helm zirah', 'Helm tanduk', 'Topi penyihir', 'Topi bajak laut', 'Tudung', 'Mahkota', 'Helm antariksa', 'Antena', 'Botak', 'Ikat pendekar', 'Helm layar']],
+  ['Kepala', ['Rambut pendek', 'Rambut panjang', "Ti'i langga", 'Bula molik', 'Destar', 'Helm zirah', 'Helm tanduk', 'Topi penyihir', 'Topi bajak laut', 'Tudung', 'Mahkota', 'Helm antariksa', 'Antena', 'Botak', 'Ikat pendekar', 'Helm layar', 'Rambut api sasando']],
   ['Wajah', ['Polos', 'Kacamata hitam', 'Topeng mata', 'Masker ninja', 'Visor', 'Janggut', 'Tutup mata', 'Kumis', 'Topeng selam']],
   ['Pakaian', ['Selempang tenun', 'Jubah', 'Zirah', 'Jas', 'Polos', 'Baju silat', 'Zirah kerang']]
 ];
