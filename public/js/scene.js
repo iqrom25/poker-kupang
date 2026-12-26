@@ -5,6 +5,7 @@ import { buildPerson, disposePerson } from './person.js';
 import { LOCAL } from './avatar.js';
 import { buildArena } from './arena.js';
 import { pileSpots, LEAN } from './pile.js';
+import { surface, relief, contact, createEffects, shared } from './gfx.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -20,17 +21,19 @@ function canvasTex(w, h, draw) {
 const WIDE = { dir: [[0, 1], [-1, 0], [0, -1], [1, 0]], table: 1, seat: 6.7, fan: 4.35, fanSize: 1, glow: 3.75, glowSize: 1 };
 const TALL = { dir: [[0, 1], [-.83, -.56], [0, -1], [.83, -.56]], table: .8, seat: 5.55, fan: 3.55, fanSize: .86, glow: 2.95, glowSize: .82 };
 
-export async function createScene(canvas, { onTap, onReorder, arena: firstArena = 'pantai' }) {
+export async function createScene(canvas, { onTap, onReorder, arena: firstArena = 'pantai', quality }) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.autoClear = false; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
-  const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .1, 300);
+  const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .1, 300); cam.layers.enable(1);
+  // Mutu grafis: HP mulai dari versi ringan, laptop dari versi penuh. Lihat gfx.js.
+  const fx = createEffects(R); let level = quality ?? (matchMedia('(pointer: coarse)').matches ? 1 : 2);
   const hud = new THREE.Scene(), hcam = new THREE.OrthographicCamera(0, 1, 1, 0, -500, 500);
   const cards = await makeCards(Math.min(8, R.capabilities.getMaxAnisotropy()));
 
   // cahaya sore
   const hemi = new THREE.HemisphereLight(0xfff0dc, 0x9a6a58, 2.1); S.add(hemi);
   const sun = new THREE.DirectionalLight(0xffd9a0, 2.3); sun.position.set(-9, 15, -5); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, far: 45 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .03; S.add(sun);
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 45 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .03; S.add(sun);
 
   // arena di sekeliling meja
   let arena = null, arenaId = '';
@@ -41,7 +44,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     const [sky, ground, amb, col, power, pos] = arena.light; hemi.color.set(sky); hemi.groundColor.set(ground); hemi.intensity = amb; sun.color.set(col); sun.intensity = power; sun.position.set(...pos);
   }
   setArena(firstArena);
-  const wood = mat(0x5b3520);
+  const wood = surface(mat(0x5b3520), { scale: [1.2, .2, 1.2], tint: .25 });
 
   // meja + taplak tenun
   const cloth = canvasTex(1024, 1024, (x, w) => {
@@ -52,8 +55,9 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     x.globalAlpha = .07; x.fillStyle = '#ffd9a0'; for (let i = 0; i < w; i += 4) { x.fillRect(0, i, w, 1); x.fillRect(i, 0, 1, w); } });
   cloth.anisotropy = 8; cloth.center.set(.5, .5);
   const T = new THREE.Group(); S.add(T); let L = WIDE;
-  const table = mesh(new THREE.CylinderGeometry(5.1, 5.1, .1, 72), [mat(0x5e0f19), mat(0xffffff, { map: cloth }), wood], 0, -.05, 0, T); table.receiveShadow = table.castShadow = true;
-  const rim = mesh(new THREE.TorusGeometry(5.16, .17, 10, 72), mat(0x8c5230), 0, -.1, 0, T); rim.rotation.x = Math.PI / 2; rim.castShadow = true;
+  const lacquer = surface(new THREE.MeshPhongMaterial({ color: 0x8c5230, specular: 0x553a28, shininess: 45 }), { scale: [.5, 2.5, .5], bump: .2, tint: .25 }), blobs = [contact(13, .62)]; S.add(blobs[0]);
+  const table = mesh(new THREE.CylinderGeometry(5.1, 5.1, .1, 72), [mat(0x5e0f19), relief(surface(mat(0xffffff, { map: cloth }), { scale: [1.6, 1.6, 1.6], bump: .16, tint: .07 }), .9, 512), wood], 0, -.05, 0, T); table.receiveShadow = table.castShadow = true;
+  const rim = mesh(new THREE.TorusGeometry(5.16, .17, 10, 72), lacquer, 0, -.1, 0, T); rim.rotation.x = Math.PI / 2; rim.castShadow = true;
   mesh(new THREE.CylinderGeometry(.6, 1.2, 1.7, 16), wood, 0, -.95, 0, T);
 
   // para lawan
@@ -65,7 +69,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
       const g = buildPerson(av); g.scale.setScalar(1.12); S.add(g); people[i] = g; sit(i);
     });
   }
-  const sit = i => { const [dx, dz] = L.dir[i], g = people[i], f = fans[i], y = Math.atan2(-dx, -dz); g.position.set(dx * L.seat, -.9, dz * L.seat); g.rotation.y = y; if (f) { f.position.set(dx * L.fan, .72, dz * L.fan); f.rotation.y = y; f.scale.setScalar(L.fanSize); } };
+  const sit = i => { const [dx, dz] = L.dir[i], g = people[i], f = fans[i], y = Math.atan2(-dx, -dz); g.position.set(dx * L.seat, -.9, dz * L.seat); g.rotation.y = y; if (f) { f.position.set(dx * L.fan, .72, dz * L.fan); f.rotation.y = y; f.scale.setScalar(L.fanSize); } blobs[i] ??= S.add(contact(4.6, .6)).children.at(-1); blobs[i].position.set(dx * L.seat, -1.65, dz * L.seat); };
   setPeople(LOCAL.slice(0, 3));
   for (let i = 1; i < 4; i++) {
     const f = new THREE.Group(); S.add(f); fans.push(f); sit(i);
@@ -88,16 +92,16 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     return list.map(a => shots.get(view + a));
   }
   // gambar kecil tiap arena untuk Pengaturan, dari sudut kamera menu
-  const views = new Map(), vcam = new THREE.PerspectiveCamera(50, 1.6, .1, 300); vcam.position.set(2.4, 3.6, 13.5); vcam.lookAt(-.4, 1.9, -3);
+  const views = new Map(), vcam = new THREE.PerspectiveCamera(50, 1.6, .1, 300); vcam.layers.enable(1); vcam.position.set(2.4, 3.6, 13.5); vcam.lookAt(-.4, 1.9, -3);
   function arenaShot(id) {
     if (!views.has(id)) {
       const w = Math.min(320, W), h = w / 1.6, q = R.getPixelRatio(), was = arenaId, c = document.createElement('canvas'); c.width = 320; c.height = 200;
-      setArena(id); arena.update(1, vcam.position); R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); R.clear(); R.render(S, vcam);
+      setArena(id); arena.update(1, vcam.position); R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); draw(vcam);
       pen(c).drawImage(canvas, 0, canvas.height - h * q, w * q, h * q, 0, 0, 320, 200); R.setScissorTest(false); R.setViewport(0, 0, W, H); setArena(was); frame(); views.set(id, c.toDataURL('image/jpeg', .88));
     }
     return views.get(id);
   }
-  const glow = mesh(new THREE.RingGeometry(.95, 1.35, 40), new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: .8, depthWrite: false }), 0, .012, 0, S); glow.rotation.x = -Math.PI / 2; glow.visible = false;
+  const glow = mesh(new THREE.RingGeometry(.95, 1.35, 40), new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: .8, depthWrite: false }), 0, .012, 0, S); glow.layers.set(1); glow.rotation.x = -Math.PI / 2; glow.visible = false;
 
   // ---- animasi ----
   const tw = new Set();
@@ -135,8 +139,8 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
   function setCam(e) { cam.position.lerpVectors(from.p, goal.p, e); look.lerpVectors(from.l, goal.l, e); cam.fov = from.f + (goal.f - from.f) * e; offY = from.o + (goal.o - from.o) * e; cam.setViewOffset(W, H, 0, offY, W, H); cam.lookAt(look); }
   function resize() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; narrow = W / H < .95;
-    const was = L; L = narrow ? TALL : WIDE; if (L !== was) { T.scale.set(L.table, 1, L.table); for (let i = 1; i < 4; i++) sit(i); glow.scale.setScalar(L.glowSize); setTurn(turnRel); }
-    R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(W, H, false);
+    const was = L; L = narrow ? TALL : WIDE; if (L !== was) { T.scale.set(L.table, 1, L.table); blobs[0].scale.setScalar(L.table); for (let i = 1; i < 4; i++) sit(i); glow.scale.setScalar(L.glowSize); setTurn(turnRel); }
+    const ratio = Math.min([1.4, 1.75, 2][level], devicePixelRatio || 1); R.setPixelRatio(ratio); R.setSize(W, H, false); fx.size(W, H, ratio, level);
     cam.aspect = W / H; Object.assign(hcam, { right: W, top: H }); hcam.updateProjectionMatrix();
     metrics(); go(menu, true); layoutHand(true);
   }
@@ -243,21 +247,39 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     if (narrow) { tmp.set(dx * L.seat, 3.05, dz * L.seat).project(cam); return [(tmp.x + 1) / 2 * W, (1 - tmp.y) / 2 * H - 46]; } // layar sempit: di atas kepala
     tmp.set(rel === 2 ? 1.15 : dx * 6.6, rel === 2 ? 1.5 : rel === 1 ? 3.1 : 2.75, dz * 6.7).project(cam); return [(tmp.x + 1) / 2 * W + (rel === 2 ? 58 : 0), (1 - tmp.y) / 2 * H - (rel === 2 ? 22 : 48)];
   }
-  let last = 0, frameCb = null;
+  let last = 0, frameCb = null; blobs[0].position.y = -1.66;
   function frame(now = performance.now()) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
     if (camK < 1) { camK = Math.min(1, camK + dt / 1.5); setCam(camK * camK * (3 - 2 * camK)); }
     else if (menu && !calm.matches) { cam.position.x = goal.p.x + Math.sin(t * .13) * 1.4; cam.lookAt(look); }
-    if (!calm.matches) { arena.update(t, cam.position);
+    if (!calm.matches) { shared.gfxTime.value = t; arena.update(t, cam.position);
       for (let i = 1; i < 4; i++) { const h = people[i].userData.head, on = turnRel === i; h.rotation.y = Math.sin(t * (on ? 1.6 : .5) + i * 2) * (on ? .16 : .3); h.position.y = 2.4 + (on ? Math.abs(Math.sin(t * 3)) * .07 : 0); }
       glow.material.opacity = .55 + Math.sin(t * 4) * .3; }
     stepTweens(now);
     for (const [c, m] of hm) lastPos.set(c, { x: m.position.x, y: m.position.y });
-    R.clear(); R.render(S, cam); if (!menu) { R.clearDepth(); R.render(hud, hcam); }
+    draw(cam); if (!menu) { R.clearDepth(); R.render(hud, hcam); }
     frameCb?.(labelPos, narrow, W);
   }
-  addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas); resize();
-  const loop = n => { frame(n); if (!api.paused) requestAnimationFrame(loop); };
-  const api = { setHand, setTrick, clearTable, setCounts, setTurn, setPeople, portraits, setArena, arenaShot, setMenu: m => go(m), onFrame: f => frameCb = f, start: () => { api.paused = false; requestAnimationFrame(loop); }, frame, paused: false, handHeight: () => handH };
+  // Satu gambar lengkap: pantulan dulu, lalu dunia, lalu ambient occlusion. Peta bayangan cukup dihitung sekali per frame.
+  let tick = 0;
+  function draw(c) {
+    const m = arena.mirror; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; tick++;
+    if (m && level && (level > 1 || tick % 2 || c !== cam)) fx.reflect(S, c, m.y, m.mesh);
+    R.setRenderTarget(null); R.clear(); R.render(S, c); if (level > 1 && c === cam) fx.occlude(S, c);
+  }
+  function setQuality(q) {
+    level = q; sun.shadow.map?.dispose(); sun.shadow.map = null; const s = q > 1 ? 2048 : 1024; sun.shadow.mapSize.set(s, s); sun.shadow.radius = q > 1 ? 2 : 1; shared.gfxMirrorOn.value = q ? 1 : 0;
+  }
+  // Kalau rata-rata gambar di bawah 26 per detik selama 2,5 detik, mutu turun satu tingkat. Jeda panjang (tab tersembunyi) tidak dihitung.
+  let since = 0, seen = 0, prev = 0;
+  function watch(now) {
+    if (quality !== undefined || !level) return;
+    if (!since || now - prev > 1500) { since = now + 1500; seen = 0; } else if (now > since) seen++;
+    prev = now; const span = now - since; if (span < 2500) return;
+    if (span / seen > 38) { setQuality(level - 1); resize(); since = 0; } else { since = now; seen = 0; }
+  }
+  setQuality(level); addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas); resize();
+  const loop = n => { watch(n); frame(n); if (!api.paused) requestAnimationFrame(loop); };
+  const api = { setHand, setTrick, clearTable, setCounts, setTurn, setPeople, portraits, setArena, arenaShot, setMenu: m => go(m), onFrame: f => frameCb = f, start: () => { api.paused = false; requestAnimationFrame(loop); }, frame, paused: false, handHeight: () => handH, quality: () => level };
   return api;
 }

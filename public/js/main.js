@@ -283,7 +283,7 @@ addEventListener('keydown', e => {
 
 $('name').value = store.get('name', ''); const hash = normCode(location.hash.slice(1)); if (hash.length === 5) $('room').value = hash;
 try {
-  scene = await createScene($('stage'), { onTap: tap, arena: cfg.arena, onReorder: h => { manual = h; render(false); } });
+  scene = await createScene($('stage'), { onTap: tap, arena: cfg.arena, quality: store.get('gfx', undefined), onReorder: h => { manual = h; render(false); } });
   scene.onFrame((pos, narrow, W) => {
     if (document.body.dataset.screen !== 'game') return;
     let top = null; // label pemain seberang; label kanan bergeser kalau menindihnya. Di layar tegak gelembung chat naik ke atas label supaya wajah tetap terlihat
