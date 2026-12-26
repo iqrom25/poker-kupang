@@ -48,6 +48,19 @@
   <div id="clock"><i></i></div>
 </div>
 
+<p class="say" id="say0" hidden></p><p class="say" id="say1" hidden></p><p class="say" id="say2" hidden></p><p class="say" id="say3" hidden></p>
+<div id="social" hidden>
+  <p class="say" id="peek" hidden></p>
+  <button id="emote" class="round" aria-label="Kirim emot" aria-expanded="false" aria-controls="emotes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.4 3 4 3s3-1 4-3M9 9.5v.01M15 9.5v.01"/></svg></button>
+  <button id="chatbtn" class="round" aria-label="Chat" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><i id="unread" hidden></i></button>
+  <div id="emotes" hidden></div>
+</div>
+<section id="chat" aria-label="Chat" hidden>
+  <header><h2>Chat</h2><button id="chatclose" class="quiet">Tutup</button></header>
+  <p id="chatempty">Belum ada pesan. Sapa temanmu dulu.</p><ol id="chatlog" aria-live="polite"></ol>
+  <form id="chatform" class="row"><input id="chattext" maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="Tulis pesan" placeholder="Tulis pesan"><button class="big">Kirim</button></form>
+</section>
+
 <dialog id="result"><h2></h2><ol></ol><p id="resnote"></p><div class="row"><button id="next" class="big"></button><button id="resquit" class="quiet">Ke menu</button></div></dialog>
 <dialog id="cfg"><h2>Pengaturan</h2><div id="opts"></div><div class="row"><button class="big" data-close>Selesai</button></div></dialog>
 <dialog id="avatar"><h2>Pilih avatar</h2>

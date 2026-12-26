@@ -3,6 +3,7 @@ import { chooseMove, chooseGift } from './bot.js';
 import * as Room from './room.js';
 const { cleanName } = Room;
 import { createOnline, joinOnline, resumeOnline, normCode } from './net.js';
+import { createChat } from './chat.js';
 import { createScene } from './scene.js';
 import { PARTS, PRESETS, LOCAL, cleanAvatar, randomAvatar, avatarName } from './avatar.js';
 
@@ -95,15 +96,16 @@ function sfx(kind) {
   if (!sound) return; try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { return; }
   const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
   if (kind === 'card') { const b = ac.createBuffer(1, 2600, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; s.buffer = b; g.gain.value = .5; s.connect(f).connect(g); s.start(t); return; }
-  ({ turn: [587, 880], win: [523, 659, 784, 1047], skip: [240] })[kind].forEach((f, i) => { const o = ac.createOscillator(), h = ac.createGain(), a = t + i * .11; o.type = 'triangle'; o.frequency.value = f; h.gain.setValueAtTime(0, a); h.gain.linearRampToValueAtTime(.13, a + .01); h.gain.exponentialRampToValueAtTime(.001, a + .4); o.connect(h).connect(ac.destination); o.start(a); o.stop(a + .42); });
+  ({ turn: [587, 880], win: [523, 659, 784, 1047], skip: [240], chat: [988] })[kind].forEach((f, i) => { const o = ac.createOscillator(), h = ac.createGain(), a = t + i * .11; o.type = 'triangle'; o.frequency.value = f; h.gain.setValueAtTime(0, a); h.gain.linearRampToValueAtTime(.13, a + .01); h.gain.exponentialRampToValueAtTime(.001, a + .4); o.connect(h).connect(ac.destination); o.start(a); o.stop(a + .42); });
 }
 
 // ---------- layar ----------
 function screen(s) {
   document.body.dataset.screen = s; $('home').hidden = s !== 'home'; $('lobby').hidden = s !== 'lobby'; $('hud').hidden = s !== 'game';
-  scene.setMenu(s !== 'game');
+  scene.setMenu(s !== 'game'); if (s === 'home') chat.show(false);
   if (s === 'home') { const n = store.get('net', null); $('resume').hidden = !n && !store.get('save', null); $('resume').textContent = n ? `Kembali ke ruang ${n.code}` : 'Lanjutkan permainan'; }
 }
+const chat = createChat({ send: m => link.send(m), onNew: () => sfx('chat') }); // hanya dipakai saat main bersama
 function goHome(msg = '', leave = true) {
   clearTimeout(solo?.timer); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3)); scene.setArena(cfg.arena);
   $('result').open && $('result').close(); $('homemsg').textContent = msg; screen('home');
@@ -123,7 +125,7 @@ const cardsText = c => c.map(E.cardLabel).join(' ');
 
 function onView(state) {
   const old = v; v = state; scene.setArena(v.cfg.arena || 'pantai');
-  if (v.phase === 'lobby') { renderLobby(); return; }
+  if (v.phase === 'lobby') { renderLobby(); talk(); return; }
   if (document.body.dataset.screen !== 'game') { $('cfg').open && $('cfg').close(); screen('game'); }
   const fresh = v.seq !== lastSeq; lastSeq = v.seq;
   limit = v.limit ? v.cfg.timer * 1000 : 0; deadline = limit ? performance.now() + v.wait : 0;
@@ -137,10 +139,11 @@ function onView(state) {
     if (old && old.order.length < v.order.length && v.phase === 'play') toast(`${names(v.order.at(-1))} juara ${v.order.length}!`);
     if (v.turn === v.me && v.phase === 'play' && (old?.turn !== v.me || old?.phase !== 'play')) sfx('turn');
   }
-  render(fresh);
+  render(fresh); talk();
   if (['end', 'over'].includes(v.phase)) { if (!$('result').open) setTimeout(() => v && ['end', 'over'].includes(v.phase) && showResult(), 1300); }
   else if ($('result').open) $('result').close();
 }
+const talk = () => { if (v.code) { $('social').hidden && chat.show(true); chat.take(v.chat, v.me); } };
 const ctx = () => ({ cfg: v.cfg, pile: v.pile, round: v.round, opening: v.opening, counts: v.counts, me: v.me });
 const myTurn = () => v?.phase === 'play' && v.turn === v.me;
 const myGift = () => v?.phase === 'gift' && v.turn === v.me;
@@ -210,7 +213,7 @@ function showResult() {
   d.querySelector('ol').replaceChildren(...list.map((s, i) => { const li = document.createElement('li'); const add = (t, x) => { const e = document.createElement(t); e.textContent = x; li.append(e); };
     const same = over ? 1 + list.findIndex(o => v.scores[o] === v.scores[s] && v.wins[o] === v.wins[s]) : i + 1; add('b', same); add('div', names(s)); li.lastChild.prepend(img(v.seats[s].av)); if (scored()) { add('span', over ? `${v.wins[s]}x juara 1` : `+${pts[i]}`); add('strong', `${v.scores[s]} poin`); } return li; }));
   $('resnote').textContent = (v.left?.length ? `Sisa kartu ${names(v.order[3])}: ${cardsText([...v.left].sort((a, b) => a - b))}. ` : '') + (v.host === v.me ? '' : `Menunggu ${v.seats[v.host].name} melanjutkan.`);
-  $('next').hidden = v.host !== v.me; $('next').textContent = over ? 'Main lagi' : 'Ronde berikutnya'; d.showModal(); if (list[0] === v.me) sfx('win');
+  $('next').hidden = v.host !== v.me; $('next').textContent = over ? 'Main lagi' : 'Ronde berikutnya'; d.className = v.code ? 'side' : ''; v.code ? d.show() : d.showModal(); document.body.classList.add('done'); if (list[0] === v.me) sfx('win');
 }
 function renderLobby() {
   if (document.body.dataset.screen !== 'lobby') screen('lobby');
@@ -235,12 +238,12 @@ $('start').onclick = () => send({ a: 'next' }); $('next').onclick = () => send({
 $('leave').onclick = $('resquit').onclick = () => goHome();
 let quitT = 0; $('quit').onclick = () => { if (solo) return goHome(); if (Date.now() - quitT < 3000) return goHome(); quitT = Date.now(); toast('Tekan Keluar sekali lagi. Tempatmu diganti bot.'); };
 $('opencfg').onclick = $('lobbycfg').onclick = () => openCfg(cfg, true); $('openhelp').onclick = $('help2').onclick = () => $('help').showModal();
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close()); $('result').addEventListener('cancel', e => e.preventDefault());
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close()); $('result').addEventListener('cancel', e => e.preventDefault()); $('result').addEventListener('close', () => document.body.classList.remove('done'));
 $('play').onclick = doPlay; $('skip').onclick = doSkip; $('hint').onclick = doHint;
 $('sort').onclick = () => { if (manual) manual = null; else sortBy = sortBy === 'rank' ? 'suit' : 'rank'; store.set('sort', sortBy); render(false); };
 const sndText = () => $('snd').textContent = sound ? 'Suara: nyala' : 'Suara: mati'; $('snd').onclick = () => { sound = !sound; store.set('sound', sound); sndText(); }; sndText();
 addEventListener('keydown', e => {
-  if (document.body.dataset.screen !== 'game' || document.querySelector('dialog[open]') || !v) return; const h = sorted(), n = h.length;
+  if (e.target.tagName === 'INPUT' || document.body.dataset.screen !== 'game' || document.querySelector('dialog[open]') || !v) return; const h = sorted(), n = h.length;
   if (e.shiftKey && focus >= 0 && focus < n && /^Arrow(Left|Right)$/.test(e.key)) { const to = focus + (e.key === 'ArrowRight' ? 1 : -1); if (to >= 0 && to < n) { h.splice(to, 0, h.splice(focus, 1)[0]); manual = h; focus = to; render(false); } return; }
   if (e.key === 'ArrowRight') focus = (focus + 1) % n; else if (e.key === 'ArrowLeft') focus = (focus - 1 + n) % n;
   else if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
@@ -254,7 +257,8 @@ try {
   scene.onFrame((pos, narrow, W) => {
     if (document.body.dataset.screen !== 'game') return;
     let top = null; // label pemain seberang; label kanan bergeser kalau menindihnya
-    for (const r of [2, 1, 3]) { const t = $('tag' + r), w = t.offsetWidth / 2 + 6; let [x, y] = pos(r); if (!top) top = [x, y, w]; else if (x > top[0] && Math.abs(y - top[1]) < 46) x = Math.max(x, top[0] + top[2] + w - 6); t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`; }
+    for (const r of [2, 1, 3]) { const t = $('tag' + r), w = t.offsetWidth / 2 + 6; let [x, y] = pos(r); if (!top) top = [x, y, w]; else if (x > top[0] && Math.abs(y - top[1]) < 46) x = Math.max(x, top[0] + top[2] + w - 6); t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`;
+      const b = $('say' + r); if (!b.hidden) { const h = b.offsetWidth / 2 + 6; b.style.transform = `translate(${Math.round(Math.max(h, Math.min(W - h, x)))}px,${Math.round(Math.max(56, y)) + t.offsetHeight + 6}px) translate(-50%,0)`; } }
     $('clock').firstChild.style.transform = `scaleX(${deadline ? Math.max(0, (deadline - performance.now()) / limit) : 0})`;
   });
   drawAvatar(); scene.start(); $('loading').hidden = true; $('homeform').hidden = false; screen('home');

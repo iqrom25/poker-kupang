@@ -26,6 +26,14 @@ assert.deepEqual(d.state.seats[c.state.me].av, [6, 4, 7, 12, 0, 4]);
 for (const av of [[99, 0, 0, 0, 0, 0], '<img>', [1, 2], null, [0, 0, 0, 0, 0, 1.5]]) assert.deepEqual((await call({ a: 'act', code, token: d.token, m: { a: 'avatar', av } })).state.seats[d.state.me].av, a.state.seats[0].av); // isian rusak ditolak
 const P = [a, b, c, d].map(p => ({ token: p.token, me: p.state.me }));
 assert((await call({ a: 'act', code, token: P[1].token, m: { a: 'next' } })).err); // hanya pembuat ruang yang memulai
+{ // chat dan emot
+  const say = (p, m, heard) => call({ a: 'act', code, token: p.token, heard, m: { a: 'say', ...m } }), look = async (p, heard) => (await call({ a: 'poll', code, token: p.token, heard })).state.chat;
+  const due = JSON.parse(db.get('pk:' + code)).due; assert(!(await say(P[1], { t: '  halo\n<b>\u202E ' + 'x'.repeat(300) })).err); assert(!(await say(P[2], { e: 3 })).err);
+  assert((await say(P[1], { t: ' \n ' })).err); assert((await say(P[1], { e: 99 })).err); assert((await say(P[1], {})).err);
+  const all = await look(P[0], 0); assert.deepEqual(all.map(m => [m.s, m.n]), [[P[1].me, 'Beni<b>'], [P[2].me, 'Caca']]); assert.equal([...all[0].t].length, 120); assert(all[0].t.startsWith('halo <b>')); assert.equal(all[1].e, 3);
+  assert.deepEqual((await look(P[0], all[0].i)).map(m => m.i), [all[1].i]); assert.equal(JSON.parse(db.get('pk:' + code)).due, due); // tidak mengubah batas waktu
+  let bad = 0; for (let i = 0; i < 9; i++) bad += !!(await say(P[3], { t: 'spam' })).err; assert.equal(bad, 4); now += 7000; assert(!(await say(P[3], { t: 'ok' })).err);
+}
 await call({ a: 'act', code, token: P[0].token, m: { a: 'next' } });
 let steps = 0;
 const poll = p => call({ a: 'poll', code, token: p.token });

@@ -70,7 +70,7 @@ async function handle(q) {
     if (dirty && !await store.cas('pk:' + code, raw, JSON.stringify(room))) { await new Promise(r => setTimeout(r, 20 + Math.random() * 60)); continue; }
     if (q.a === 'leave') return reply({ ok: true });
     const out = { err, code, token };
-    if (q.v !== room.v) out.state = R.view(room, seat, now); else out.wait = room.due && Math.max(0, room.due - now);
+    if (q.v !== room.v) out.state = R.view(room, seat, now, +q.heard || 0); else out.wait = room.due && Math.max(0, room.due - now);
     return reply(out);
   }
   return fail('Server sedang sibuk, coba lagi.', 503);

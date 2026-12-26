@@ -9,6 +9,19 @@ export const AWAY_MS = 30000;
 export const STUCK_MS = 1800; // jeda sebelum auto skip, supaya pemain sempat membaca alasannya
 export const cleanName = n => String(n ?? '').replace(/\p{C}/gu, '').trim().slice(0, 14) || 'Tamu';
 
+// Obrolan: pesan { i nomor, s kursi, n nama, t teks } atau { ..., e nomor emot }. Yang disimpan hanya yang terbaru.
+export const EMOTES = ['😂', '😭', '😡', '😱', '😎', '😴', '🤔', '😏', '👍', '👏', '🙏', '🔥'];
+const KEEP = 40, TEXT = 120, BURST = 5, BURST_MS = 6000;
+const social = room => { room.chat ??= []; room.cid ??= 0; room.said ??= [[], [], [], []]; room.from ??= [0, 0, 0, 0]; return room; };
+function say(room, seat, m, now) {
+  social(room); const e = Number.isInteger(m.e) && EMOTES[m.e] ? m.e : undefined;
+  const t = e === undefined && [...String(m.t ?? '').replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, ' ').trim()].slice(0, TEXT).join('');
+  if (e === undefined && !t) return { err: 'Pesannya kosong.' };
+  const recent = room.said[seat].filter(x => now - x < BURST_MS); if (recent.length >= BURST) return { err: 'Pelan-pelan, tunggu sebentar.' };
+  room.said[seat] = [...recent, now]; room.chat = [...room.chat, { i: ++room.cid, s: seat, n: room.S.seats[seat].name, ...(e === undefined ? { t } : { e }) }].slice(-KEEP);
+  room.v++; return { ok: true };
+}
+
 export function createRoom({ cfg, name, av, token = null, code = null, now }) {
   const bots = [...BOTS].sort(() => Math.random() - .5).slice(0, 3);
   const looks = LOCAL.filter(a => String(a) !== String(cleanAvatar(av))); // bot tidak kembar dengan pembuat ruang
@@ -62,6 +75,7 @@ export function touch(room, seat, now) { // pemain masih ada; true bila perlu di
 }
 export function act(room, seat, m, now) {
   if (m?.a === 'avatar') { room.S.seats[seat].av = cleanAvatar(m.av); room.v++; return { ok: true }; } // tanpa menyentuh batas waktu
+  if (m?.a === 'say') return say(room, seat, m, now);
   const { S } = room, host = seat === hostSeat(S); let r = { ok: true };
   if (m?.a === 'play') r = E.play(S, seat, m.c);
   else if (m?.a === 'pass') r = E.pass(S, seat);
@@ -77,6 +91,7 @@ export function join(room, name, token, now, av) { // menempati kursi bot, boleh
   const i = room.S.seats.findIndex(s => s.bot);
   if (i < 0) return -1;
   room.S.seats[i] = { name: cleanName(name), av: cleanAvatar(av), botName: room.S.seats[i].botName, botAv: room.S.seats[i].botAv, bot: false }; room.tokens[i] = token; room.seen[i] = now;
+  social(room).from[i] = room.cid; room.said[i] = []; // obrolan sebelum ia datang tidak ikut terkirim
   schedule(room, now);
   return i;
 }
@@ -85,7 +100,7 @@ export function leave(room, seat, now) {
   room.S.seats[seat] = { name: s.botName, botName: s.botName, av: s.botAv, botAv: s.botAv, bot: true }; room.tokens[seat] = null;
   schedule(room, now);
 }
-export function view(room, seat, now) {
+export function view(room, seat, now, heard = 0) { // heard: nomor pesan terakhir yang sudah diterima pemain
   const { S } = room, wait = room.due && Math.max(0, room.due - now);
-  return { ...E.publicView(S), ...E.privateView(S, seat), v: room.v, code: room.code, host: hostSeat(S), wait, limit: room.limit };
+  return { ...E.publicView(S), ...E.privateView(S, seat), v: room.v, code: room.code, host: hostSeat(S), wait, limit: room.limit, chat: social(room).chat.filter(m => m.i > heard && m.i > room.from[seat]) };
 }

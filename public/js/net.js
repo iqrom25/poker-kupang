@@ -13,24 +13,24 @@ export const joinOnline = (code, name, av, h) => call({ a: 'join', code, name, a
 export const resumeOnline = (code, token, h) => call({ a: 'poll', code, token }).then(r => session(code, token, r.state, h));
 
 function session(code, token, first, { onState, onLost, onError, onNet }) {
-  let last = null, timer, dead = false, fails = 0;
-  const take = r => { if (!dead && r.state && (!last || r.state.v > last.v)) { last = r.state; onState(last); } else if (r.wait !== undefined && last) last.wait = r.wait; };
+  let last = null, heard = 0, timer, dead = false, fails = 0;
+  const take = r => { if (!dead && r.state && (!last || r.state.v > last.v)) { last = r.state; heard = Math.max(heard, last.chat?.at(-1)?.i || 0); onState(last); } else if (r.wait !== undefined && last) last.wait = r.wait; };
   const next = () => { // sering saat menunggu orang, jarang saat giliran sendiri
     if (dead) return; clearTimeout(timer);
     const mine = last.turn === last.me && ['play', 'gift'].includes(last.phase);
-    let ms = last.phase === 'lobby' || last.phase === 'end' ? 1500 : last.phase === 'over' ? 3000 : mine ? 4000 : 900;
+    let ms = last.phase === 'lobby' || last.phase === 'end' ? 1500 : last.phase === 'over' ? 3000 : mine ? 2000 : 900;
     if (last.wait != null) ms = Math.min(ms, Math.max(200, last.wait + 60));
     if (document.hidden) ms = Math.max(ms, 5000);
     timer = setTimeout(poll, fails ? Math.min(8000, 1000 * 2 ** fails) : ms);
   };
   const bad = e => { if (dead) return; if (!e.retry) { dead = true; clearTimeout(timer); onLost(e.message); return; } fails++; if (fails === 2) onNet(false); };
   const good = r => { if (fails > 1) onNet(true); fails = 0; take(r); };
-  async function poll() { try { good(await call({ a: 'poll', code, token, v: last.v })); } catch (e) { bad(e); } next(); }
+  async function poll() { try { good(await call({ a: 'poll', code, token, v: last.v, heard })); } catch (e) { bad(e); } next(); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !dead) { clearTimeout(timer); poll(); } });
   take({ state: first }); next();
   return {
     code, token,
-    async send(m) { clearTimeout(timer); try { const r = await call({ a: 'act', code, token, v: last.v, m }); good(r); if (r.err) onError(r.err); } catch (e) { if (e.retry) onError('Belum terkirim, coba lagi.'); bad(e); } next(); },
+    async send(m) { let ok = false; clearTimeout(timer); try { const r = await call({ a: 'act', code, token, v: last.v, heard, m }); ok = !r.err; good(r); if (r.err) onError(r.err); } catch (e) { if (e.retry) onError('Belum terkirim, coba lagi.'); bad(e); } next(); return ok; },
     close(leave) { dead = true; clearTimeout(timer); if (leave) call({ a: 'leave', code, token }).catch(() => {}); }
   };
 }

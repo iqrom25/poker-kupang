@@ -26,6 +26,7 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 | `public/js/room.js` | Kursi, giliran bot, batas waktu; dipakai browser dan server |
 | `public/js/scene.js`, `cards.js` | Panggung 3D dan gambar kartu |
 | `public/js/arena.js` | Empat arena: pantai, sekolah, pos ronda, teras rumah |
+| `public/js/chat.js` | Chat dan emot saat main bersama |
 | `public/js/avatar.js`, `person.js` | Pilihan avatar dan pembuat tokoh 3D |
 | `public/js/main.js`, `net.js` | Tampilan dan sambungan ke server |
 | `api/room.js` | Fungsi Vercel: menyimpan ruang di Redis dan memeriksa setiap langkah |
