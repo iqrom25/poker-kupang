@@ -1,6 +1,8 @@
 // Panggung 3D: teras tepi pantai Kupang saat sore, meja bertaplak tenun, tiga lawan, dan kartu.
 import * as THREE from 'three';
 import { makeCards, ikatBand, CARD_H } from './cards.js';
+import { buildPerson, disposePerson } from './person.js';
+import { LOCAL } from './avatar.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -84,31 +86,32 @@ export async function createScene(canvas, { onTap, onReorder }) {
   mesh(new THREE.CylinderGeometry(.6, 1.2, 1.7, 16), wood, 0, -.95, 0, S);
 
   // para lawan
-  const people = [null], fans = [null], skinM = [0x8a5434, 0x9c623f, 0x7a472b].map(c => mat(c)), hair = mat(0x20150f), gold = mat(0xe2a72e), eye = new THREE.MeshBasicMaterial({ color: 0x160d08 });
+  const people = [null, null, null, null], fans = [null], keys = [];
+  function setPeople(list) { // avatar untuk posisi 1 (kiri), 2 (atas), 3 (kanan)
+    list.forEach((av, k) => {
+      const i = k + 1, key = String(av); if (keys[i] === key) return; keys[i] = key;
+      if (people[i]) { S.remove(people[i]); disposePerson(people[i]); }
+      const g = buildPerson(av), [dx, dz] = DIR[i]; g.position.set(dx * 6.7, -.9, dz * 6.7); g.rotation.y = Math.atan2(-dx, -dz); g.scale.setScalar(1.12); S.add(g); people[i] = g;
+    });
+  }
+  setPeople(LOCAL.slice(0, 3));
   for (let i = 1; i < 4; i++) {
-    const g = new THREE.Group(), [dx, dz] = DIR[i]; g.position.set(dx * 6.7, -.9, dz * 6.7); g.rotation.y = Math.atan2(-dx, -dz); g.scale.setScalar(1.12); S.add(g);
-    const shirt = [0, 0xf3e6cc, 0xe2a72e, 0x0f7c86][i], sash = canvasTex(512, 64, x => ikatBand(x, 0, 0, 512, 64, [['#b3202c', '#e2a72e', '#1d2740'], ['#1d2740', '#fffaf0', '#b3202c'], ['#7d1420', '#fffaf0', '#e2a72e']][i - 1], 64));
-    const prof = [[0, -.9], [1.05, -.9], [1.1, .1], [1.02, .8], [.82, 1.35], [.4, 1.68], [0, 1.72]].map(p => new THREE.Vector2(...p));
-    mesh(new THREE.LatheGeometry(prof, 28), mat(shirt), 0, 0, 0, g).scale.z = .72;
-    const sh = mesh(new THREE.CylinderGeometry(1.05, 1.13, .5, 28, 1, true), mat(0xffffff, { map: sash, side: 2 }), 0, .72, 0, g); sh.scale.z = .74; sh.rotation.z = .22;
-    const sk = skinM[i - 1]; mesh(new THREE.CylinderGeometry(.24, .28, .4, 12), sk, 0, 1.8, 0, g);
-    const head = new THREE.Group(); head.position.y = 2.4; g.add(head); g.userData.head = head;
-    mesh(new THREE.SphereGeometry(.62, 24, 18), sk, 0, 0, 0, head).scale.set(.95, 1.06, .95);
-    for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(.075, 10, 8), eye, s * .21, .06, .56, head); mesh(new THREE.SphereGeometry(.13, 10, 8), sk, s * .6, 0, 0, head);
-      const arm = mesh(new THREE.CapsuleGeometry(.2, .95, 4, 10), mat(shirt), s * .98, .72, .5, g); arm.rotation.set(-1.05, 0, s * .32); mesh(new THREE.SphereGeometry(.23, 12, 10), sk, s * .72, .98, 1.12, g); }
-    const sm = mesh(new THREE.TorusGeometry(.17, .028, 6, 14, 2.3), eye, 0, -.14, .54, head); sm.rotation.z = Math.PI + .42;
-    if (i === 1) { // ti'i langga
-      const hat = new THREE.Group(); hat.position.y = .42; hat.rotation.x = -.12; head.add(hat);
-      const pts = [[0, .52], [.4, .4], [.62, .06], [1.28, -.06], [1.3, -.1], [.6, -.02]].map(p => new THREE.Vector2(...p)); mesh(new THREE.LatheGeometry(pts, 28), mat(0xdca640, { side: 2 }), 0, 0, 0, hat);
-      const horn = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(0, .4, .2), V(0, 1.1, .2), V(0, 1.3, .85)), 10, .08, 7); mesh(horn, gold, 0, 0, 0, hat);
-    } else if (i === 2) { // konde + bula molik
-      mesh(new THREE.SphereGeometry(.68, 22, 16, 0, 7, 0, 1.45), hair, 0, .05, -.06, head); mesh(new THREE.SphereGeometry(.3, 14, 12), hair, 0, .78, -.18, head);
-      const m = mesh(new THREE.TorusGeometry(.46, .06, 8, 24, Math.PI), gold, 0, .86, .36, head); m.rotation.z = Math.PI;
-      for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.09, 8, 8), gold, s * .64, -.2, .08, head);
-    } else { mesh(new THREE.SphereGeometry(.67, 22, 16, 0, 7, 0, 1.35), hair, 0, .04, -.05, head); const b = mesh(new THREE.CylinderGeometry(.64, .66, .24, 24, 1, true), mat(0xffffff, { map: sash, side: 2 }), 0, .32, 0, head); b.scale.z = .98; const k = mesh(new THREE.ConeGeometry(.2, .5, 4), mat(0xb3202c), .3, .66, .4, head); k.rotation.z = -.5; }
-    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); people.push(g);
-    const f = new THREE.Group(); f.position.set(dx * 4.35, .72, dz * 4.35); f.rotation.y = g.rotation.y; S.add(f); fans.push(f);
+    const [dx, dz] = DIR[i], f = new THREE.Group(); f.position.set(dx * 4.35, .72, dz * 4.35); f.rotation.y = Math.atan2(-dx, -dz); S.add(f); fans.push(f);
     for (let k = 0; k < 16; k++) { const c = cards.table(-1); c.visible = false; f.add(c); }
+  }
+
+  // foto avatar untuk menu: dirender di kanvas utama lalu langsung disalin
+  const studio = new THREE.Scene(), pcam = new THREE.PerspectiveCamera(29, 1, .1, 50), shots = new Map(); pcam.position.set(0, 2.75, 9.2); pcam.lookAt(0, 2.3, 0);
+  studio.background = new THREE.Color(0xffcf8c); studio.add(new THREE.HemisphereLight(0xfff0dc, 0x9a6a58, 2.4)); const key = new THREE.DirectionalLight(0xffe6c0, 2.2); key.position.set(-4, 6, 7); studio.add(key);
+  function portraits(list) { // -> [dataURL]
+    const need = [...new Map(list.map(a => [String(a), a]))].filter(([k]) => !shots.has(k)), size = Math.min(160, W, H), px = size * R.getPixelRatio();
+    if (need.length) {
+      const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d');
+      R.setViewport(0, 0, size, size); R.setScissor(0, 0, size, size); R.setScissorTest(true);
+      for (const [k, a] of need) { const g = buildPerson(a); g.rotation.y = -.28; studio.add(g); R.clear(); R.render(studio, pcam); x.drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, 200, 200); studio.remove(g); disposePerson(g); if (shots.size > 80) shots.clear(); shots.set(k, c.toDataURL('image/jpeg', .9)); }
+      R.setScissorTest(false); R.setViewport(0, 0, W, H); frame();
+    }
+    return list.map(a => shots.get(String(a)));
   }
   const glow = mesh(new THREE.RingGeometry(.95, 1.35, 40), new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: .8, depthWrite: false }), 0, .012, 0, S); glow.rotation.x = -Math.PI / 2; glow.visible = false;
 
@@ -266,6 +269,6 @@ export async function createScene(canvas, { onTap, onReorder }) {
   }
   addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas); resize();
   const loop = n => { frame(n); if (!api.paused) requestAnimationFrame(loop); };
-  const api = { setHand, setTrick, clearTable, setCounts, setTurn, setMenu: m => go(m), onFrame: f => frameCb = f, start: () => { api.paused = false; requestAnimationFrame(loop); }, frame, paused: false, handHeight: () => handH };
+  const api = { setHand, setTrick, clearTable, setCounts, setTurn, setPeople, portraits, setMenu: m => go(m), onFrame: f => frameCb = f, start: () => { api.paused = false; requestAnimationFrame(loop); }, frame, paused: false, handHeight: () => handH };
   return api;
 }

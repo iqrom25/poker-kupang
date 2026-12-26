@@ -1,0 +1,92 @@
+// Membangun tokoh 3D setengah badan dari data avatar. Tokoh menghadap +z, kepala berjari-jari sekitar 0,62.
+import * as THREE from 'three';
+import { COLORS, SKINS, cleanAvatar } from './avatar.js';
+import { ikatBand } from './cards.js';
+
+const mats = new Map(), sashes = new Map(), hex = c => '#' + c.toString(16).padStart(6, '0');
+const mat = (color, o = {}) => { const k = color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color, ...o })); return mats.get(k); };
+const flatMat = (color, o = {}) => { const k = 'b' + color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshBasicMaterial({ color, ...o })); return mats.get(k); };
+function sashMat(a, b) {
+  const k = a + ',' + b;
+  if (!sashes.has(k)) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64; ikatBand(c.getContext('2d'), 0, 0, 512, 64, [hex(a), a === 0xe2a72e ? '#fffaf0' : '#e2a72e', hex(b === a ? 0x1d2740 : b)], 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; sashes.set(k, new THREE.MeshLambertMaterial({ map: t, side: 2 }));
+  }
+  return sashes.get(k);
+}
+const V2 = a => a.map(p => new THREE.Vector2(...p)), lathe = (p, n = 28, a = 0, l = Math.PI * 2) => new THREE.LatheGeometry(V2(p), n, a, l);
+const ball = (r, w = 22, h = 16, ...o) => new THREE.SphereGeometry(r, w, h, ...o), PI = Math.PI;
+const GOLD = 0xe2a72e, HAIR = 0x20150f, STEEL = 0xaeb9c2;
+
+export function buildPerson(avatar) {
+  const [sk, sh, ac, headgear, face, outfit] = cleanAvatar(avatar), skin = SKINS[sk][1], shirt = COLORS[sh][1], accent = COLORS[ac][1];
+  const g = new THREE.Group(), head = new THREE.Group(); head.position.y = 2.4; g.add(head); g.userData.head = head;
+  const put = (geo, m, x = 0, y = 0, z = 0, p = head) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); p.add(o); return o; };
+  const body = (geo, m, x, y, z) => put(geo, m, x, y, z, g), both = f => [-1, 1].forEach(f), dark = flatMat(0x160d08);
+
+  // badan, tangan, leher
+  body(lathe([[0, -.9], [1.05, -.9], [1.1, .1], [1.02, .8], [.82, 1.35], [.4, 1.68], [0, 1.72]]), mat(shirt)).scale.z = .72;
+  body(new THREE.CylinderGeometry(.24, .28, .4, 12), mat(skin), 0, 1.8, 0);
+  both(s => { const a = body(new THREE.CapsuleGeometry(.2, .95, 4, 10), mat(shirt), s * .98, .72, .5); a.rotation.set(-1.05, 0, s * .32); body(ball(.23, 12, 10), mat(outfit === 2 ? accent : skin), s * .72, .98, 1.12); });
+  if (outfit === 0) { const o = body(new THREE.CylinderGeometry(1.05, 1.13, .5, 28, 1, true), sashMat(accent, shirt), 0, .72, 0); o.scale.z = .74; o.rotation.z = .22; }
+  if (outfit === 1) {
+    const o = body(lathe([[1.5, -.95], [1.34, .2], [1.12, 1.1], [.62, 1.72], [.44, 1.95]], 24, PI * .36, PI * 1.28), mat(accent, { side: 2 }), 0, 0, -.06); o.scale.z = .85;
+    both(s => body(ball(.12, 12, 8), mat(GOLD), s * .42, 1.52, .42));
+  }
+  if (outfit === 2) {
+    both(s => { body(ball(.42, 18, 10, 0, 7, 0, 1.6), mat(accent), s * .92, 1.12, .08); });
+    const o = body(lathe([[1.13, .45], [1.1, .85], [.9, 1.36], [.6, 1.6]], 20, -1.05, 2.1), mat(accent, { side: 2 }), 0, 0, .03); o.scale.z = .78;
+    const d = body(new THREE.CylinderGeometry(.17, .17, .1, 6), flatMat(0xffe9a8), 0, 1.02, .87); d.rotation.x = PI / 2 - .2;
+  }
+  if (outfit === 3) {
+    const tri = new THREE.Shape(V2([[-.36, 1.62], [.36, 1.62], [0, .5]])), tie = new THREE.Shape(V2([[-.08, 1.5], [.08, 1.5], [.13, .82], [0, .66], [-.13, .82]]));
+    const a = body(new THREE.ShapeGeometry(tri), mat(0xffffff, { side: 2 }), 0, .1, .74), b = body(new THREE.ShapeGeometry(tie), mat(accent === shirt ? 0xb3202c : accent, { side: 2 }), 0, .1, .78); a.rotation.x = b.rotation.x = -.3; a.position.z = 1.0; b.position.z = 1.03;
+  }
+
+  // kepala
+  put(ball(.62, 24, 18), mat(skin)).scale.set(.95, 1.06, .95);
+  if (![5, 9, 11, 12].includes(headgear)) both(s => put(ball(.13, 10, 8), mat(skin), s * .6, 0, 0));
+  const hair = (len = 1.35) => put(ball(.67, 22, 16, 0, 7, 0, len), mat(face === 5 && headgear !== 0 ? 0xe8e3d8 : HAIR), 0, .04, -.05);
+  const band = (r, h, y, m) => put(new THREE.CylinderGeometry(r, r + .02, h, 26, 1, true), m, 0, y, 0);
+  const longHair = () => { hair(1.45); const o = put(new THREE.CapsuleGeometry(.48, .75, 6, 14), mat(HAIR), 0, -.35, -.34); o.scale.z = .55; };
+  [
+    () => hair(),
+    longHair,
+    () => { // ti'i langga, topi lontar dari Rote
+      const h = new THREE.Group(); h.position.y = .42; h.rotation.x = -.12; head.add(h);
+      put(lathe([[0, .52], [.4, .4], [.62, .06], [1.28, -.06], [1.3, -.1], [.6, -.02]]), mat(0xdca640, { side: 2 }), 0, 0, 0, h);
+      put(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, .4, .2), new THREE.Vector3(0, 1.1, .2), new THREE.Vector3(0, 1.3, .85)), 10, .08, 7), mat(GOLD), 0, 0, 0, h);
+    },
+    () => { hair(1.45); put(ball(.3, 14, 12), mat(HAIR), 0, .78, -.18); put(new THREE.TorusGeometry(.46, .06, 8, 24, PI), mat(GOLD), 0, .86, .36).rotation.z = PI; both(s => put(ball(.09, 8, 8), mat(GOLD), s * .64, -.2, .08)); },
+    () => { hair(); band(.65, .24, .32, sashMat(accent, shirt)); put(new THREE.ConeGeometry(.2, .5, 4), mat(accent), .3, .66, .4).rotation.z = -.5; },
+    () => { put(ball(.73, 26, 16, 0, 7, 0, 1.3), mat(accent), 0, .04, 0); put(ball(.74, 26, 12, PI * .86, PI * 1.28, 1.2, 1.15), mat(accent, { side: 2 }), 0, .04, 0); const c = put(new THREE.BoxGeometry(.13, .3, 1.15), mat(shirt), 0, .7, -.05); c.rotation.x = -.12; both(s => { const e = put(new THREE.CylinderGeometry(.19, .19, .12, 16), mat(shirt), s * .73, .02, 0); e.rotation.z = PI / 2; }); },
+    () => { put(ball(.71, 26, 14, 0, 7, 0, 1.32), mat(STEEL), 0, .05, -.02); band(.72, .14, .2, mat(GOLD)); put(new THREE.BoxGeometry(.1, .34, .08), mat(GOLD), 0, .08, .67);
+      both(s => put(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(s * .62, .32, 0), new THREE.Vector3(s * 1.25, .38, 0), new THREE.Vector3(s * 1.16, 1.02, .1)), 10, .11, 8), mat(0xf3e6cc))); },
+    () => { hair(1.4); const h = new THREE.Group(); h.position.y = .38; h.rotation.x = -.14; head.add(h); put(lathe([[0, 1.75], [.1, 1.5], [.3, .85], [.6, .1], [1.2, 0], [1.22, -.05], [.58, .02]]), mat(shirt, { side: 2 }), 0, 0, 0, h); const b = put(new THREE.CylinderGeometry(.56, .63, .17, 26, 1, true), mat(accent), 0, .15, 0, h); b.material = mat(accent, { side: 2 }); put(new THREE.OctahedronGeometry(.13), flatMat(0xffe9a8), 0, .17, .62, h); },
+    () => { hair(1.45); const s = new THREE.Shape(); s.moveTo(-1.05, .22); s.quadraticCurveTo(-.5, .28, -.42, .7); s.quadraticCurveTo(0, 1.08, .42, .7); s.quadraticCurveTo(.5, .28, 1.05, .22); s.quadraticCurveTo(0, -.02, -1.05, .22);
+      const h = put(new THREE.ExtrudeGeometry(s, { depth: .5, bevelEnabled: true, bevelSize: .06, bevelThickness: .08, bevelSegments: 2 }), mat(accent), 0, .18, -.12); h.rotation.x = -.1; put(ball(.13, 12, 10), mat(0xfff6e6), 0, .72, .46); both(q => { const b = put(new THREE.CapsuleGeometry(.03, .34, 3, 6), mat(0xfff6e6), 0, .55, .5); b.rotation.z = q * 1.1; }); },
+    () => { put(ball(.78, 26, 18, PI * .8, PI * 1.4, 0, 2.5), mat(accent, { side: 2 }), 0, .04, -.03); put(new THREE.ConeGeometry(.3, .5, 12), mat(accent), 0, .7, -.35).rotation.x = -.9; put(new THREE.TorusGeometry(.55, .16, 8, 22), mat(accent), 0, -.72, .02).rotation.x = PI / 2; },
+    () => { longHair(); const c = band(.5, .22, .66, mat(GOLD, { side: 2 })); c.position.z = -.02; for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2; put(new THREE.ConeGeometry(.13, .34, 4), mat(GOLD), Math.sin(a) * .5, .9, Math.cos(a) * .5 - .02); } put(ball(.09, 10, 8), mat(accent), 0, .68, .5); },
+    () => { hair(); put(ball(.92, 28, 20), flatMat(0xcfeaf5, { transparent: true, opacity: .26, depthWrite: false }), 0, .02, 0); put(new THREE.TorusGeometry(.72, .13, 10, 28), mat(accent), 0, -.62, 0).rotation.x = PI / 2; both(s => { const e = put(new THREE.CylinderGeometry(.17, .17, .16, 14), mat(accent), s * .9, .02, 0); e.rotation.z = PI / 2; }); },
+    () => both(s => { const a = put(new THREE.CylinderGeometry(.035, .05, .6, 8), mat(skin), s * .3, .82, 0); a.rotation.z = -s * .3; put(ball(.13, 12, 10), mat(accent), s * .4, 1.14, 0); }),
+    () => {}
+  ][headgear]();
+
+  // wajah
+  const eyes = m => both(s => put(ball(headgear === 12 ? .15 : .075, 12, 10), m, s * .21, .06, headgear === 12 ? .5 : .56));
+  const smile = () => { put(new THREE.TorusGeometry(.17, .028, 6, 14, 2.3), dark, 0, -.14, .54).rotation.z = PI + .42; };
+  const strip = (m, from, h, r = .625) => { const o = put(ball(r, 26, 8, PI * .5 - 1.15, 2.3, from, h), m); o.scale.set(.97, 1.07, .97); return o; }; // potongan bola menempel di depan wajah
+  [
+    () => { eyes(dark); smile(); },
+    () => { smile(); both(s => { const l = put(new THREE.CylinderGeometry(.17, .17, .06, 18), dark, s * .21, .07, .57); l.rotation.set(PI / 2, 0, -s * .2); }); put(new THREE.BoxGeometry(.16, .04, .05), dark, 0, .1, .6); both(s => { const b = put(new THREE.BoxGeometry(.03, .04, .5), dark, s * .5, .1, .32); b.rotation.y = s * .35; }); },
+    () => { strip(mat(accent, { side: 2 }), 1.22, .46, .64); both(s => { const e = put(ball(.1, 12, 8), flatMat(0xffffff), s * .21, .06, .57); e.scale.set(1.25, .75, .5); e.rotation.z = s * .25; }); smile(); },
+    () => { eyes(dark); strip(mat(shirt, { side: 2 }), 1.6, 1.1, .65); },
+    () => { strip(mat(0x2b2830, { side: 2 }), 1.2, .5, .645); strip(flatMat(0x7fe3f0, { side: 2 }), 1.36, .17, .66); if (headgear !== 5) smile(); else strip(mat(accent, { side: 2 }), 1.75, .8, .64); },
+    () => { eyes(dark); const w = mat(headgear === 0 ? HAIR : 0xe8e3d8), b = put(ball(.42, 16, 12), w, 0, -.42, .3); b.scale.set(1, headgear === 7 ? 1.6 : .95, .75); both(s => { const m = put(new THREE.CapsuleGeometry(.065, .2, 4, 8), w, s * .13, -.13, .6); m.rotation.z = s * 1.15; }); },
+    () => { put(ball(.075, 12, 10), dark, .21, .06, .56); const l = put(new THREE.CylinderGeometry(.17, .17, .05, 16), dark, -.21, .06, .57); l.rotation.set(PI / 2, 0, .2); const t = put(new THREE.TorusGeometry(.63, .025, 6, 36), dark, 0, .1, 0); t.rotation.set(PI / 2, .16, 0); smile(); },
+    () => { eyes(dark); smile(); both(s => { const m = put(new THREE.CapsuleGeometry(.06, .22, 4, 8), mat(HAIR), s * .14, -.1, .6); m.rotation.z = s * 1.2; }); }
+  ][face]();
+  g.traverse(o => { if (o.isMesh) o.castShadow = !o.material.transparent; });
+  return g;
+}
+export const disposePerson = g => g.traverse(o => o.geometry?.dispose()); // bahan dipakai bersama, jadi hanya bentuknya yang dibuang

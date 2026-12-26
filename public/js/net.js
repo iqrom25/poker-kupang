@@ -8,8 +8,8 @@ async function call(body) {
   if (!r.ok) throw Object.assign(Error(j.err || 'Server bermasalah.'), { retry: r.status >= 500, gone: r.status === 404 });
   return j;
 }
-export const createOnline = (name, cfg, h) => call({ a: 'create', name, cfg }).then(r => session(r.code, r.token, r.state, h));
-export const joinOnline = (code, name, h) => call({ a: 'join', code, name }).then(r => session(code, r.token, r.state, h));
+export const createOnline = (name, av, cfg, h) => call({ a: 'create', name, av, cfg }).then(r => session(r.code, r.token, r.state, h));
+export const joinOnline = (code, name, av, h) => call({ a: 'join', code, name, av }).then(r => session(code, r.token, r.state, h));
 export const resumeOnline = (code, token, h) => call({ a: 'poll', code, token }).then(r => session(code, token, r.state, h));
 
 function session(code, token, first, { onState, onLost, onError, onNet }) {

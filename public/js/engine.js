@@ -209,7 +209,7 @@ function endRound(S) {
 
 // Yang boleh dilihat semua orang, dan yang hanya boleh dilihat satu kursi.
 export function publicView(S) {
-  return { cfg: S.cfg, seats: S.seats.map(s => ({ name: s.name, bot: !!s.bot, away: !!s.away })), round: S.round, scores: S.scores, wins: S.wins, phase: S.phase, seq: S.seq,
+  return { cfg: S.cfg, seats: S.seats.map(s => ({ name: s.name, bot: !!s.bot, away: !!s.away, av: s.av })), round: S.round, scores: S.scores, wins: S.wins, phase: S.phase, seq: S.seq,
     turn: S.turn, pile: S.pile, trick: S.trick.slice(-4), passed: S.passed, order: S.order, opening: S.opening,
     threes: S.phase === 'discard' ? S.threes : null, gift: S.gift && { from: S.gift.from, to: S.gift.to, done: S.gift.card !== null },
     counts: S.hands.map(h => h.length), left: S.phase === 'end' || S.phase === 'over' ? S.hands[S.order[3]] : null };

@@ -16,8 +16,7 @@
   <h1>Poker Kupang</h1>
   <p id="loading">Menyiapkan meja…</p>
   <div id="homeform" hidden>
-    <label for="name">Nama kamu</label>
-    <input id="name" maxlength="14" autocomplete="nickname" placeholder="Nama di meja">
+    <div class="who"><button id="face" class="face" aria-label="Pilih avatar"><img alt=""><span>Ganti</span></button><div><label for="name">Nama kamu</label><input id="name" maxlength="14" autocomplete="nickname" placeholder="Nama di meja"></div></div>
     <button id="solo" class="big">Main lawan bot</button>
     <button id="resume" hidden>Lanjutkan permainan</button>
     <button id="create">Buat ruang bersama teman</button>
@@ -35,7 +34,7 @@
   <p id="cfgline"></p>
   <button id="start" class="big">Mulai</button>
   <p id="waiting">Menunggu pembuat ruang memulai.</p>
-  <div class="row"><button id="lobbycfg" class="quiet">Pengaturan</button><button id="leave" class="quiet">Keluar</button></div>
+  <div class="row"><button id="lobbycfg" class="quiet">Pengaturan</button><button id="lobbyface" class="quiet">Avatar</button><button id="leave" class="quiet">Keluar</button></div>
 </section>
 
 <div id="hud" hidden>
@@ -51,6 +50,11 @@
 
 <dialog id="result"><h2></h2><ol></ol><p id="resnote"></p><div class="row"><button id="next" class="big"></button><button id="resquit" class="quiet">Ke menu</button></div></dialog>
 <dialog id="cfg"><h2>Pengaturan</h2><div id="opts"></div><div class="row"><button class="big" data-close>Selesai</button></div></dialog>
+<dialog id="avatar"><h2>Pilih avatar</h2>
+  <div class="now"><img id="avnow" alt=""><div><strong id="avname"></strong><button id="avrand">Acak</button></div></div>
+  <div id="presets"></div>
+  <h3>Buat sendiri</h3><div id="parts"></div>
+  <div class="row"><button class="big" data-close>Selesai</button></div></dialog>
 <dialog id="help"><h2>Cara main</h2><div id="rules"></div><div class="row"><button class="big" data-close>Tutup</button></div></dialog>
 <script type="module" src="js/main.js"></script>
 </body>

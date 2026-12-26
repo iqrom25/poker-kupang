@@ -41,7 +41,7 @@ async function handle(q) {
   if (q.a === 'create') {
     const token = crypto.randomUUID();
     for (let i = 0; i < 5; i++) {
-      const code = newCode(), now = Date.now(), room = R.createRoom({ cfg: q.cfg, name: q.name, token, code, now });
+      const code = newCode(), now = Date.now(), room = R.createRoom({ cfg: q.cfg, name: q.name, av: q.av, token, code, now });
       if (await store.add('pk:' + code, JSON.stringify(room))) return reply({ code, token, state: R.view(room, 0, now) });
     }
     return fail('Gagal membuat ruang, coba lagi.', 500);
@@ -54,7 +54,7 @@ async function handle(q) {
     const room = JSON.parse(raw), now = Date.now();
     let seat = q.token ? room.tokens.indexOf(q.token) : -1, dirty = false, err, token;
     if (q.a === 'join') {
-      token = crypto.randomUUID(); seat = R.join(room, q.name, token, now);
+      token = crypto.randomUUID(); seat = R.join(room, q.name, token, now, q.av);
       if (seat < 0) return fail('Ruang itu sudah penuh.', 409);
       dirty = true;
     } else {

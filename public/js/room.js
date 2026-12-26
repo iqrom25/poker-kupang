@@ -2,14 +2,17 @@
 // Dipakai di server (api/room.js) untuk main bersama, dan di browser untuk main lawan bot.
 import * as E from './engine.js';
 import { chooseMove, chooseGift } from './bot.js';
+import { cleanAvatar, LOCAL } from './avatar.js';
 
 const BOTS = ['Om Nus', 'Mama Lin', 'Kaka Ento', 'Usi Deli', 'Bung Rio', 'Tante Meri'];
 export const AWAY_MS = 30000;
 export const cleanName = n => String(n ?? '').replace(/\p{C}/gu, '').trim().slice(0, 14) || 'Tamu';
 
-export function createRoom({ cfg, name, token = null, code = null, now }) {
+export function createRoom({ cfg, name, av, token = null, code = null, now }) {
   const bots = [...BOTS].sort(() => Math.random() - .5).slice(0, 3);
-  const S = E.newMatch(cfg, [{ name: cleanName(name), bot: false }, ...bots.map(n => ({ name: n, botName: n, bot: true }))]);
+  const looks = LOCAL.filter(a => String(a) !== String(cleanAvatar(av))); // bot tidak kembar dengan pembuat ruang
+  const S = E.newMatch(cfg, [{ name: cleanName(name), av: cleanAvatar(av), bot: false }, ...bots.map((n, i) => ({ name: n, botName: n, av: looks[i], botAv: looks[i], bot: true }))]);
+  S.seats[0].botAv = LOCAL[3];
   S.seats[0].botName = BOTS.find(n => !bots.includes(n));
   return { S, code, tokens: [token, null, null, null], seen: [now, 0, 0, 0], due: null, limit: false, v: 1 };
 }
@@ -56,6 +59,7 @@ export function touch(room, seat, now) { // pemain masih ada; true bila perlu di
   return false;
 }
 export function act(room, seat, m, now) {
+  if (m?.a === 'avatar') { room.S.seats[seat].av = cleanAvatar(m.av); room.v++; return { ok: true }; } // tanpa menyentuh batas waktu
   const { S } = room, host = seat === hostSeat(S); let r = { ok: true };
   if (m?.a === 'play') r = E.play(S, seat, m.c);
   else if (m?.a === 'pass') r = E.pass(S, seat);
@@ -67,16 +71,16 @@ export function act(room, seat, m, now) {
   if (r.ok) schedule(room, now);
   return r;
 }
-export function join(room, name, token, now) { // menempati kursi bot, boleh juga di tengah permainan
+export function join(room, name, token, now, av) { // menempati kursi bot, boleh juga di tengah permainan
   const i = room.S.seats.findIndex(s => s.bot);
   if (i < 0) return -1;
-  room.S.seats[i] = { name: cleanName(name), botName: room.S.seats[i].botName, bot: false }; room.tokens[i] = token; room.seen[i] = now;
+  room.S.seats[i] = { name: cleanName(name), av: cleanAvatar(av), botName: room.S.seats[i].botName, botAv: room.S.seats[i].botAv, bot: false }; room.tokens[i] = token; room.seen[i] = now;
   schedule(room, now);
   return i;
 }
 export function leave(room, seat, now) {
   const s = room.S.seats[seat];
-  room.S.seats[seat] = { name: s.botName, botName: s.botName, bot: true }; room.tokens[seat] = null;
+  room.S.seats[seat] = { name: s.botName, botName: s.botName, av: s.botAv, botAv: s.botAv, bot: true }; room.tokens[seat] = null;
   schedule(room, now);
 }
 export function view(room, seat, now) {

@@ -4,11 +4,13 @@ import * as Room from './room.js';
 const { cleanName } = Room;
 import { createOnline, joinOnline, resumeOnline, normCode } from './net.js';
 import { createScene } from './scene.js';
+import { PARTS, PRESETS, LOCAL, cleanAvatar, randomAvatar, avatarName } from './avatar.js';
 
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('pk.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('pk.' + k) : localStorage.setItem('pk.' + k, JSON.stringify(v)); } catch { /* tanpa simpanan */ } } };
 let cfg = E.cleanCfg(store.get('cfg', {})), sortBy = store.get('sort', 'rank'), sound = store.get('sound', true);
 let solo = null, link = null, v = null, sel = new Set(), focus = -1, playable = null, warnT = 0, deadline = 0, limit = 0, scene, lastSeq = -1;
+let myAv = cleanAvatar(store.get('avatar', null));
 let manual = null; // susunan kartu hasil geser sendiri; null = ikut urutan otomatis
 
 // ---------- pengaturan ----------
@@ -54,6 +56,26 @@ $('rules').innerHTML = suitHtml(`<h3>Tujuan</h3><p>Empat pemain berlomba menghab
 <h3>Kombinasi</h3><ul><li>Pair: dua kartu senilai</li><li>3 of a kind: tiga kartu senilai</li><li>Seri: minimal tiga kartu berurutan segambar, paling tinggi K</li><li>4 of a kind: empat kartu senilai</li></ul><p>Kombinasi dilawan kombinasi sejenis yang lebih besar dan bergambar sama. Contoh: 5♣5♦ dilawan 8♣8♦. Seri dilawan seri dengan jumlah kartu yang sama.</p>
 <h3>Kendali</h3><p>Ketuk kartu untuk memilih. Geser kartu untuk menyusunnya sesukamu, lalu tekan tombol Urut kalau ingin rapi otomatis lagi. Di keyboard: panah untuk pindah, Shift + panah untuk menggeser kartu, spasi untuk memilih, Enter untuk main, S untuk skip.</p>`);
 
+// ---------- avatar ----------
+const photo = av => scene.portraits([cleanAvatar(av)])[0];
+const img = av => { const i = new Image(); i.alt = ''; i.src = photo(av); return i; };
+$('presets').innerHTML = PRESETS.map(([title, list], g) => `<h3>${title}</h3><div class="grid">${list.map(([name], i) => `<button class="face" id="pre-${g}-${i}"><img alt=""><span>${name}</span></button>`).join('')}</div>`).join('');
+$('parts').innerHTML = PARTS.map(([title, opts], p) => { const color = Array.isArray(opts[0]); return `<fieldset><legend>${title}</legend><div class="seg${color ? ' colors' : ''}">${opts.map((o, i) => `<label><input type="radio" name="part${p}" id="part-${p}-${i}"${color ? ` aria-label="${o[0]}"` : ''}>${color ? `<span title="${o[0]}" style="background:#${o[1].toString(16).padStart(6, '0')}"></span>` : `<span>${o}</span>`}</label>`).join('')}</div></fieldset>`; }).join('');
+function drawAvatar() {
+  $('face').firstElementChild.src = $('avnow').src = photo(myAv); $('avname').textContent = avatarName(myAv);
+  PRESETS.forEach(([, list], g) => list.forEach(([, a], i) => $(`pre-${g}-${i}`).setAttribute('aria-pressed', String(a) === String(myAv))));
+  myAv.forEach((n, p) => $(`part-${p}-${n}`).checked = true);
+}
+function setAvatar(a) { myAv = cleanAvatar(a); store.set('avatar', myAv); drawAvatar(); }
+function openAvatar() {
+  const all = PRESETS.flatMap((g, k) => g[1].map((p, i) => [`pre-${k}-${i}`, p[1]])), urls = scene.portraits(all.map(a => a[1])); all.forEach(([id], i) => $(id).firstElementChild.src = urls[i]);
+  drawAvatar(); $('avatar').showModal(); $('avatar').scrollTop = 0;
+}
+PRESETS.forEach(([, list], g) => list.forEach(([, a], i) => $(`pre-${g}-${i}`).onclick = () => setAvatar(a)));
+$('parts').addEventListener('change', e => { const [, p, i] = e.target.id.split('-').map(Number), a = [...myAv]; a[p] = i; setAvatar(a); });
+$('avrand').onclick = () => setAvatar(randomAvatar()); $('face').onclick = $('lobbyface').onclick = openAvatar;
+$('avatar').addEventListener('close', () => link?.send({ a: 'avatar', av: myAv }));
+
 // ---------- suara ----------
 let ac;
 function sfx(kind) {
@@ -70,7 +92,7 @@ function screen(s) {
   if (s === 'home') { const n = store.get('net', null); $('resume').hidden = !n && !store.get('save', null); $('resume').textContent = n ? `Kembali ke ruang ${n.code}` : 'Lanjutkan permainan'; }
 }
 function goHome(msg = '', leave = true) {
-  clearTimeout(solo?.timer); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1);
+  clearTimeout(solo?.timer); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3));
   $('result').open && $('result').close(); $('homemsg').textContent = msg; screen('home');
 }
 // Main lawan bot: ruang yang sama seperti di server, dijalankan di browser ini.
@@ -126,6 +148,7 @@ function render(fresh) {
   if (!v || v.phase === 'lobby') return;
   const mine = myTurn(), gift = myGift(), legal = mine ? E.legalPlays(ctx(), v.hand) : [];
   playable = mine ? new Set(legal.flat()) : gift ? new Set(E.giftOptions(v.hand)) : null;
+  scene.setPeople([1, 2, 3].map(r => cleanAvatar(v.seats[(v.me + r) % 4].av)));
   const h = sorted(); if (fresh) scene.setTrick(v.trick, v.seq, v.me);
   scene.setHand(h, playable, sel, focus); scene.setCounts(v.counts, v.me); scene.setTurn(['play', 'gift'].includes(v.phase) ? (v.turn - v.me + 4) % 4 : -1);
   $('roundno').textContent = `Ronde ${v.round}${v.cfg.end === 'rounds' ? '/' + v.cfg.rounds : ''}`; $('flags').textContent = (scored() ? `Poinmu ${v.scores[v.me]} · ` : '') + cfgText(v.cfg);
@@ -172,14 +195,14 @@ function showResult() {
   const pts = v.cfg.points === 'win' ? [1, 0, 0, 0] : [5, 3, 1, 0];
   const list = over ? [0, 1, 2, 3].sort((a, b) => v.scores[b] - v.scores[a] || v.wins[b] - v.wins[a]) : v.order;
   d.querySelector('ol').replaceChildren(...list.map((s, i) => { const li = document.createElement('li'); const add = (t, x) => { const e = document.createElement(t); e.textContent = x; li.append(e); };
-    const same = over ? 1 + list.findIndex(o => v.scores[o] === v.scores[s] && v.wins[o] === v.wins[s]) : i + 1; add('b', same); add('div', names(s)); if (scored()) { add('span', over ? `${v.wins[s]}x juara 1` : `+${pts[i]}`); add('strong', `${v.scores[s]} poin`); } return li; }));
+    const same = over ? 1 + list.findIndex(o => v.scores[o] === v.scores[s] && v.wins[o] === v.wins[s]) : i + 1; add('b', same); add('div', names(s)); li.lastChild.prepend(img(v.seats[s].av)); if (scored()) { add('span', over ? `${v.wins[s]}x juara 1` : `+${pts[i]}`); add('strong', `${v.scores[s]} poin`); } return li; }));
   $('resnote').textContent = (v.left?.length ? `Sisa kartu ${names(v.order[3])}: ${cardsText([...v.left].sort((a, b) => a - b))}. ` : '') + (v.host === v.me ? '' : `Menunggu ${v.seats[v.host].name} melanjutkan.`);
   $('next').hidden = v.host !== v.me; $('next').textContent = over ? 'Main lagi' : 'Ronde berikutnya'; d.showModal(); if (list[0] === v.me) sfx('win');
 }
 function renderLobby() {
   if (document.body.dataset.screen !== 'lobby') screen('lobby');
   $('code').textContent = v.code || ''; $('cfgline').textContent = cfgText(v.cfg); const h = v.host === v.me; $('start').hidden = $('lobbycfg').hidden = !h; $('waiting').hidden = h;
-  $('seats').replaceChildren(...v.seats.map((s, i) => { const li = document.createElement('li'), sp = document.createElement('span'); li.className = s.bot ? '' : 'human'; sp.textContent = s.bot ? 'Bot, bisa diganti teman' : i === v.me ? 'Kamu' : s.away ? 'Terputus' : i === v.host ? 'Pembuat ruang' : 'Siap'; li.append(s.name, sp); return li; }));
+  $('seats').replaceChildren(...v.seats.map((s, i) => { const li = document.createElement('li'), sp = document.createElement('span'); li.className = s.bot ? '' : 'human'; sp.textContent = s.bot ? 'Bot, bisa diganti teman' : i === v.me ? 'Kamu' : s.away ? 'Terputus' : i === v.host ? 'Pembuat ruang' : 'Siap'; li.append(img(s.av), s.name, sp); return li; }));
 }
 
 // ---------- mulai ----------
@@ -190,10 +213,10 @@ async function online(text, f) {
   try { link = await f(); store.set('net', { code: link.code, token: link.token }); $('homemsg').textContent = ''; } catch (e) { if (e.gone) store.set('net', null); $('homemsg').textContent = window.claude ? 'Main bersama aktif sesudah game ini di-hosting di Vercel.' : e.message; if (e.gone) screen('home'); }
   for (const i of ids) $(i).disabled = false;
 }
-$('solo').onclick = () => { runSolo(Room.createRoom({ cfg, name: myName(), now: Date.now() })); solo.act({ a: 'next' }); };
+$('solo').onclick = () => { runSolo(Room.createRoom({ cfg, name: myName(), av: myAv, now: Date.now() })); solo.act({ a: 'next' }); };
 $('resume').onclick = () => { const n = store.get('net', null), s = store.get('save', null); if (n) online('Menyambung…', () => resumeOnline(n.code, n.token, hooks)); else if (s) { runSolo(s); solo.show(); } };
-$('create').onclick = () => online('Membuat ruang…', () => createOnline(myName(), cfg, hooks));
-$('joinform').onsubmit = e => { e.preventDefault(); const code = normCode($('room').value); if (code.length !== 5) { $('homemsg').textContent = 'Kode undangan terdiri dari 5 huruf atau angka.'; return; } online('Menyambung…', () => joinOnline(code, myName(), hooks)); };
+$('create').onclick = () => online('Membuat ruang…', () => createOnline(myName(), myAv, cfg, hooks));
+$('joinform').onsubmit = e => { e.preventDefault(); const code = normCode($('room').value); if (code.length !== 5) { $('homemsg').textContent = 'Kode undangan terdiri dari 5 huruf atau angka.'; return; } online('Menyambung…', () => joinOnline(code, myName(), myAv, hooks)); };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(`Ayo main Poker Kupang! Kode undangan: ${v.code}\n${location.origin}/#${v.code}`); $('copy').textContent = 'Tersalin'; } catch { $('copy').textContent = 'Salin kode di atas secara manual'; } setTimeout(() => $('copy').textContent = 'Salin undangan', 2000); };
 $('start').onclick = () => send({ a: 'next' }); $('next').onclick = () => send({ a: v.phase === 'over' ? 'again' : 'next' });
 $('leave').onclick = $('resquit').onclick = () => goHome();
@@ -220,6 +243,6 @@ try {
     for (let r = 1; r < 4; r++) { const t = $('tag' + r), [x, y] = pos(r), w = t.offsetWidth / 2 + 6; t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`; }
     $('clock').firstChild.style.transform = `scaleX(${deadline ? Math.max(0, (deadline - performance.now()) / limit) : 0})`;
   });
-  scene.start(); $('loading').hidden = true; $('homeform').hidden = false; screen('home');
+  drawAvatar(); scene.start(); $('loading').hidden = true; $('homeform').hidden = false; screen('home');
 } catch (e) { console.error(e); $('loading').textContent = 'Perangkat ini tidak bisa menampilkan grafis 3D (WebGL). Coba browser lain.'; document.body.dataset.screen = 'home'; }
 if (window.PK_TEST) window.pk = { get v() { return v; }, get solo() { return solo; }, scene };
