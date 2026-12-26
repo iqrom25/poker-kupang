@@ -23,6 +23,7 @@ const OPTS = [
   ['joker', 'Pakai 2 joker', null, 'Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠, hanya untuk satuan. Joker hanya kalah oleh 4 daun. 54 kartu dibagi habis: dua pemain acak mendapat 14.'],
   ['clean', 'Mode 2 daun', [[false, 'Kotor'], [true, 'Bersih']], 'Bersih: 2 daun harus sewarna. Kotor: 2 daun boleh beda warna.'],
   ['penalty', 'Hukuman juara 4', null, 'Juara 4 memberi kartu terbesarnya ke juara 1 di awal ronde berikutnya. Jumlah kartu tetap seimbang.'],
+  ['redeal', 'Kocok ulang', null, 'Pemain yang tidak mendapat J, Q, K, atau joker boleh minta kocok ulang sebelum ronde dimulai. Kartunya ditunjukkan ke semua pemain dulu.'],
   ['autoSkip', 'Auto skip', null, 'Langsung skip kalau tidak ada kartu yang bisa melawan. Lawan jadi lebih mudah menebak bahwa kamu tidak punya kartunya.'],
   ['hint', 'Tombol Saran', null, 'Tombol yang memilihkan kartu untukmu saat giliranmu. Berlaku untuk semua pemain di meja.'],
   ['end', 'Permainan berakhir', [['rounds', 'Jumlah ronde'], ['points', 'Target poin'], ['endless', 'Endless']], ''],
@@ -55,9 +56,9 @@ function openCfg(c, edit) {
   dep(c); $('cfg').showModal(); $('cfg').scrollTop = 0;
 }
 const dep = c => { $('opt-rounds').hidden = c.end !== 'rounds'; $('opt-target').hidden = c.end !== 'points'; $('opt-points').hidden = c.end === 'endless'; };
-const cfgText = c => [E.ARENAS.find(a => a[0] === c.arena)?.[1], c.law3 && 'Hukum 3', c.joker && 'Joker', c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
+const cfgText = c => [E.ARENAS.find(a => a[0] === c.arena)?.[1], c.law3 && 'Hukum 3', c.joker && 'Joker', c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.redeal && 'Kocok ulang', c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
 $('rules').innerHTML = suitHtml(`<h3>Tujuan</h3><p>Empat pemain berlomba menghabiskan kartu untuk menjadi juara 1 sampai 4.</p>
-<h3>Jalannya permainan</h3><ul><li>Di ronde pertama semua kartu 3 dibuang, lalu pemegang 4♣ membuka. 4♣ boleh keluar sendiri atau dalam kombinasi, misalnya 44 atau 456.</li><li>Giliran berjalan searah jarum jam. Lawan kartu di meja dengan kartu yang lebih besar dan bergambar sama, atau skip.</li><li>Kalau tidak punya kartu yang bisa melawan, tekan Skip. Bisa dibuat otomatis lewat Auto skip di Pengaturan.</li><li>Pemain yang skip menunggu sampai meja bersih.</li><li>Kalau tidak ada yang melawan, pemilik kartu terakhir bebas membuka lagi. Kalau kartunya sudah habis, pemain di sebelahnya yang membuka.</li><li>Ronde selanjutnya dibuka juara 1 dengan kartu apa saja.</li></ul>
+<h3>Jalannya permainan</h3><ul><li>Di ronde pertama semua kartu 3 dibuang, lalu pemegang 4♣ membuka. 4♣ boleh keluar sendiri atau dalam kombinasi, misalnya 44 atau 456.</li><li>Kalau setelah kartu dibagi kamu tidak punya J, Q, K, atau joker, kamu boleh minta kocok ulang dalam 10 detik. Kartumu ditunjukkan ke semua pemain, lalu semua kartu dikocok dan dibagi lagi. Bisa dimatikan di Pengaturan.</li><li>Giliran berjalan searah jarum jam. Lawan kartu di meja dengan kartu yang lebih besar dan bergambar sama, atau skip.</li><li>Kalau tidak punya kartu yang bisa melawan, tekan Skip. Bisa dibuat otomatis lewat Auto skip di Pengaturan.</li><li>Pemain yang skip menunggu sampai meja bersih.</li><li>Kalau tidak ada yang melawan, pemilik kartu terakhir bebas membuka lagi. Kalau kartunya sudah habis, pemain di sebelahnya yang membuka.</li><li>Ronde selanjutnya dibuka juara 1 dengan kartu apa saja.</li></ul>
 <h3>Urutan kartu</h3><p>3 sampai K, lalu A, 2, dan Joker. Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠. Joker boleh membuka, kecuali di putaran pertama ronde. Joker hanya bisa dilawan dengan 4 daun, dan 4 daun itu hanya bisa dilawan 4 daun yang lebih besar. Kalau Hukum 3 nyala, 4 daun 3 hanya bisa melawan joker saat kartumu tersisa empat kartu 3 itu.</p>
 <h3>Kombinasi</h3><ul><li>2 daun: dua kartu senilai</li><li>3 daun: tiga kartu senilai</li><li>Seri: minimal tiga kartu berurutan segambar, paling tinggi K</li><li>4 daun: empat kartu senilai</li></ul><p>Kombinasi dilawan kombinasi sejenis yang lebih besar dan bergambar sama. Contoh: 5♣5♦ dilawan 8♣8♦. Seri dilawan seri dengan jumlah kartu yang sama.</p>
 <h3>Kendali</h3><p>Ketuk kartu untuk memilih. Geser kartu untuk menyusunnya sesukamu, lalu tekan tombol Urut kalau ingin rapi otomatis lagi. Di keyboard: panah untuk pindah, Shift + panah untuk menggeser kartu, spasi untuk memilih, Enter untuk main, S untuk skip.</p>`);
@@ -135,7 +136,7 @@ const holdKey = e => e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && 
 addEventListener('keydown', e => holdKey(e) && !e.repeat && holdStart()); addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v') { holdEnd(); held = false; } }); addEventListener('blur', holdEnd);
 setInterval(() => { if (!voice.on) return; $('mic').classList.toggle('loud', voice.talking && !voice.blocked); if (!$('micbox').hidden) { $('miclevel').firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0, 1 + Math.log10(voice.level + 1e-6) / 3))})`; if (voice.talking && !voice.blocked) $('micok').click(); } document.querySelectorAll('.mic').forEach(m => m.classList.toggle('loud', !!voice.info(+m.dataset.seat).loud)); }, 100);
 function goHome(msg = '', leave = true) {
-  clearTimeout(solo?.timer); voice.close(); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3)); scene.setArena(cfg.arena);
+  clearTimeout(solo?.timer); voice.close(); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); $('shown').hidden = true; scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3)); scene.setArena(cfg.arena);
   $('result').open && $('result').close(); $('homemsg').textContent = msg; screen('home');
 }
 // Main lawan bot: ruang yang sama seperti di server, dijalankan di browser ini.
@@ -156,10 +157,10 @@ function onView(state) {
   if (v.phase === 'lobby') { renderLobby(); talk(); return; }
   if (document.body.dataset.screen !== 'game') { $('cfg').open && $('cfg').close(); screen('game'); }
   const fresh = v.seq !== lastSeq; lastSeq = v.seq;
-  limit = v.limit ? v.cfg.timer * 1000 : 0; deadline = limit ? performance.now() + v.wait : 0;
+  limit = v.ask ? Room.ASK_MS : v.limit ? v.cfg.timer * 1000 : 0; deadline = limit ? performance.now() + v.wait : 0;
   if (fresh) {
     for (const c of [...sel]) if (!v.hand.includes(c)) sel.delete(c);
-    if (old?.round !== v.round || v.phase === 'discard' && old.phase !== 'discard') { sel.clear(); focus = -1; manual = null; scene.clearTable(); if ($('result').open) $('result').close(); }
+    if (old?.round !== v.round || old.deals !== v.deals || ['end', 'over'].includes(old.phase) && !['end', 'over'].includes(v.phase)) { sel.clear(); focus = -1; manual = null; scene.clearTable(); if ($('result').open) $('result').close(); }
     if (v.phase === 'discard') { const t = v.threes.map((c, i) => c.length ? `${names(i)}: ${cardsText(c)}` : '').filter(Boolean).join(', '); toast('Semua kartu 3 dibuang. ' + t, 3100); }
     if (v.phase === 'gift') toast(v.me === v.gift.from ? 'Kamu juara 4: beri kartu terbesarmu ke ' + names(v.gift.to) : `${names(v.gift.from)} memberi kartu terbesar ke ${v.me === v.gift.to ? 'kamu' : names(v.gift.to)}`);
     if (old?.phase === 'gift' && v.phase === 'play' && v.giftCard !== null) toast(v.me === v.gift.to ? `Kamu menerima ${E.cardLabel(v.giftCard)}` : `Kamu memberi ${E.cardLabel(v.giftCard)}`);
@@ -167,9 +168,16 @@ function onView(state) {
     if (old && old.order.length < v.order.length && v.phase === 'play') toast(`${names(v.order.at(-1))} juara ${v.order.length}!`);
     if (v.turn === v.me && v.phase === 'play' && (old?.turn !== v.me || old?.phase !== 'play')) sfx('turn');
   }
-  render(fresh); talk();
+  if (v.ask && !old?.ask) sfx('turn');
+  drawShown(); render(fresh); talk();
   if (['end', 'over'].includes(v.phase)) { if (!$('result').open) setTimeout(() => v && ['end', 'over'].includes(v.phase) && showResult(), 1300); }
   else if ($('result').open) $('result').close();
+}
+// Kartu pemain yang minta kocok ulang, terlihat oleh semua pemain.
+function drawShown() {
+  const s = v.shown, box = $('shown'); if (!s) { box.hidden = true; return; } if (!box.hidden) return;
+  box.querySelector('h2').textContent = `${names(s.by)} minta kocok ulang`; sfx('card');
+  box.querySelector('ol').replaceChildren(...s.cards.map(c => { const li = document.createElement('li'); li.textContent = E.cardLabel(c); li.className = E.isRed(c) ? 'red' : ''; li.style.setProperty('--x', c % 8); li.style.setProperty('--y', c >> 3); return li; })); box.hidden = false;
 }
 const talk = () => { if (v.code) { if ($('social').hidden) { chat.show(true); $('audio').hidden = $('mic').hidden = !voice.supported; } chat.take(v.chat, v.me); voice.take(v); drawVoice(); } };
 const ctx = () => ({ cfg: v.cfg, pile: v.pile, round: v.round, opening: v.opening, counts: v.counts, me: v.me });
@@ -182,7 +190,9 @@ function sorted() {
 function status() {
   if (Date.now() < warnT || !v) return; const s = $('status'); s.className = '';
   const p = v.pile, need = p && (p.rank === 16 ? 'Joker' : p.type === 'single' ? E.rankLabel(p.rank) + E.suitsText(p.suits) : p.type === 'run' ? `seri ${p.len} kartu ${E.suitsText(p.suits)} sampai ${E.rankLabel(p.rank)}` : `${E.describe(p)} ${E.rankLabel(p.rank)} ${E.suitsText(p.suits)}`);
-  if (v.phase === 'discard') s.textContent = `${names(v.turn)} memegang 4♣ dan membuka permainan`;
+  if (v.phase === 'ask') { s.textContent = v.ask ? 'Kamu tidak punya J, Q, K, atau joker. Kocok ulang?' : 'Ada pemain yang boleh minta kocok ulang'; if (v.ask) s.className = 'mine'; }
+  else if (v.phase === 'shown') s.textContent = 'Kartu akan dikocok ulang';
+  else if (v.phase === 'discard') s.textContent = `${names(v.turn)} memegang 4♣ dan membuka permainan`;
   else if (v.phase === 'gift') { s.textContent = myGift() ? 'Pilih kartu yang kamu berikan' : 'Menunggu pemberian kartu'; if (myGift()) s.className = 'mine'; }
   else if (v.phase !== 'play') s.textContent = 'Ronde selesai';
   else if (myTurn()) { s.className = 'mine'; s.textContent = !p ? v.opening && v.round === 1 ? 'Giliranmu: buka dengan 4♣' : 'Giliranmu: bebas menurunkan kartu' : playable.size ? `Giliranmu: lawan ${need}` : `Tidak ada yang bisa melawan ${need}${v.cfg.autoSkip ? ', otomatis skip' : ''}`; }
@@ -204,7 +214,7 @@ function render(fresh) {
   }
   $('sort').textContent = manual ? 'Urut: bebas' : sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
   const c = [...sel], chk = mine && c.length ? E.check(ctx(), v.hand, c) : null, p = chk?.play || (c.length ? E.classify(c, v.cfg) : null);
-  $('play').disabled = !(mine || gift) || !c.length; $('skip').disabled = !mine || !v.pile; $('hint').hidden = !v.cfg.hint; $('hint').disabled = !mine && !gift;
+  $('play').disabled = !(mine || gift) || !c.length; $('skip').disabled = !mine || !v.pile; $('hint').hidden = !v.cfg.hint || v.ask; $('sort').hidden = $('skip').hidden = $('play').hidden = !!v.ask; $('askyes').hidden = $('askno').hidden = !v.ask; $('hint').disabled = !mine && !gift;
   $('play').textContent = gift ? 'Berikan' : p && p.type !== 'single' ? `Mainkan ${E.TYPE_NAMES[p.type]}` : 'Mainkan';
   status();
 }
@@ -267,7 +277,7 @@ $('leave').onclick = $('resquit').onclick = () => goHome();
 let quitT = 0; $('quit').onclick = () => { if (solo) return goHome(); if (Date.now() - quitT < 3000) return goHome(); quitT = Date.now(); toast('Tekan Keluar sekali lagi. Tempatmu diganti bot.'); };
 $('opencfg').onclick = $('lobbycfg').onclick = () => openCfg(cfg, true); $('openhelp').onclick = $('help2').onclick = () => $('help').showModal();
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close()); $('result').addEventListener('cancel', e => e.preventDefault()); $('result').addEventListener('close', () => document.body.classList.remove('done'));
-$('play').onclick = doPlay; $('skip').onclick = doSkip; $('hint').onclick = doHint;
+$('askyes').onclick = () => send({ a: 'redeal', yes: true }); $('askno').onclick = () => send({ a: 'redeal', yes: false }); $('play').onclick = doPlay; $('skip').onclick = doSkip; $('hint').onclick = doHint;
 $('sort').onclick = () => { if (manual) manual = null; else sortBy = sortBy === 'rank' ? 'suit' : 'rank'; store.set('sort', sortBy); render(false); };
 const sndText = () => $('snd').textContent = sound ? 'Efek: nyala' : 'Efek: mati'; $('snd').onclick = () => { sound = !sound; store.set('sound', sound); sndText(); }; sndText();
 addEventListener('keydown', e => {

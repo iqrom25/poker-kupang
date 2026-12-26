@@ -85,5 +85,13 @@ assert.equal(E.DEFAULT_CFG.autoSkip, false); assert.equal(E.cleanCfg({}).hint, f
     if (stuck) { assert(!R.tick(room, t + R.STUCK_MS - 1)); assert(R.tick(room, t + R.STUCK_MS)); assert(room.S.passed[1]); assert.equal(room.S.hands[1].length, 2); }
   }
 }
+{ // kocok ulang: 10 detik lalu dianggap lanjut, batasnya tidak mundur; bot selalu minta; kartu ditunjukkan 5 detik
+  const R = await import('../public/js/room.js'), low = [5, 8, 9, 12], ask = (seats, bots = []) => { const t = 1000, room = R.createRoom({ name: 'A', token: 'a', code: 'AAAAA', now: t }); R.join(room, 'B', 'b', t); R.join(room, 'C', 'c', t);
+    Object.assign(room.S, { phase: 'ask', round: 1, deals: 1, turn: 0, ask: [...seats, ...bots], hands: [[...low], [1, 2, 40], [3, 41], [6, 42]] }); R.act(room, 0, { a: 'cfg' }, t); R.join(room, 'D', 'd', t); if (bots.length) R.leave(room, 3, t); room.seen = [t, t, t, t]; return room; };
+  let r = ask([0, 1]); assert.equal(r.due, 11000); assert(R.view(r, 0, 1000).ask && !R.view(r, 2, 1000).ask); assert(!JSON.stringify(R.view(r, 2, 1000)).includes('"ask":[')); assert(R.act(r, 2, { a: 'redeal', yes: true }, 2000).err); assert(R.act(r, 0, { a: 'play', c: [5] }, 2000).err);
+  assert(R.act(r, 1, { a: 'redeal', yes: false }, 6000).ok); assert.equal(r.S.phase, 'ask'); assert.equal(r.due, 11000); assert(!R.tick(r, 10999)); assert(R.tick(r, 11000)); assert.equal(r.S.phase, 'discard'); assert.deepEqual(r.S.hands[0], low);
+  r = ask([0]); assert(R.act(r, 0, { a: 'redeal', yes: true }, 3000).ok); for (const s of [0, 1, 2, 3]) assert.deepEqual(R.view(r, s, 3000).shown, { by: 0, cards: low }); assert.equal(r.due, 8000); assert(R.tick(r, 8000)); assert.equal(r.S.round, 1); assert.equal(r.S.deals, 2); assert.equal(r.S.hands.flat().length, 52);
+  r = ask([0], [3]); assert(r.due < 4000); assert(R.tick(r, r.due)); assert.equal(r.S.shown.by, 3);
+}
 assert.equal((await POST(new Request('http://x', { method: 'POST', body: '[' }))).status, 400);
 console.log(`OK: main bersama 4 orang, ${steps} putaran, ${conflicts} tabrakan simpan teratasi.`); srv.close();

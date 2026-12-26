@@ -7,6 +7,7 @@ import { cleanAvatar, LOCAL } from './avatar.js';
 const BOTS = ['Om Nus', 'Mama Lin', 'Kaka Ento', 'Usi Deli', 'Bung Rio', 'Tante Meri'];
 export const AWAY_MS = 30000;
 export const STUCK_MS = 1800; // jeda sebelum auto skip, supaya pemain sempat membaca alasannya
+export const ASK_MS = 10000, SHOWN_MS = 5000; // waktu memutuskan kocok ulang, dan lama kartu peminta ditunjukkan
 export const cleanName = n => String(n ?? '').replace(/\p{C}/gu, '').trim().slice(0, 14) || 'Tamu';
 
 // Obrolan: pesan { i nomor, s kursi, n nama, t teks } atau { ..., e nomor emot }. Yang disimpan hanya yang terbaru.
@@ -51,7 +52,10 @@ export const hostSeat = S => Math.max(0, S.seats.findIndex(s => !isAuto(s)));
 function schedule(room, now) {
   const { S } = room, auto = isAuto(S.seats[S.turn]), limit = room.code && humans(S) > 1 && S.cfg.timer * 1000;
   let ms = null; room.limit = false;
-  if (S.phase === 'discard') ms = 3200;
+  if (S.phase === 'ask' || S.phase === 'shown') { // batas akhirnya tetap walau ada pemain yang menjawab, datang, atau pergi
+    S.until ??= now + (S.phase === 'ask' ? ASK_MS : SHOWN_MS); ms = Math.max(1, S.until - now);
+    if (S.phase === 'ask' && S.ask.some(s => isAuto(S.seats[s]))) ms = Math.min(ms, 2200);
+  } else if (S.phase === 'discard') ms = 3200;
   else if (S.phase === 'gift' && (auto || E.giftOptions(S.hands[S.turn]).length === 1)) ms = 2600;
   else if (S.phase === 'play' && auto) ms = 950 + Math.random() * 700 + (S.pile ? 0 : 500);
   else if (S.phase === 'play' && S.pile && S.cfg.autoSkip && !E.legalPlays(turnInfo(S), S.hands[S.turn]).length) ms = STUCK_MS; // tidak ada kartu yang bisa melawan: skip sendiri
@@ -61,6 +65,8 @@ function schedule(room, now) {
 }
 export const turnInfo = S => ({ cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: S.turn });
 function autoStep({ S, limit }) {
+  if (S.phase === 'ask') { const bot = S.ask.find(s => isAuto(S.seats[s])); return bot === undefined ? S.ask.forEach(s => E.answerRedeal(S, s, false)) : E.answerRedeal(S, bot, true); }
+  if (S.phase === 'shown') return E.finishShown(S);
   if (S.phase === 'discard') return E.finishDiscard(S);
   if (S.phase === 'gift') return E.giveGift(S, S.turn, chooseGift(S.hands[S.turn], S.cfg));
   if (limit) { // pemain kehabisan waktu: skip. Pembuka tidak bisa skip, jadi kartu satuan terkecilnya yang turun
@@ -93,6 +99,7 @@ export function act(room, seat, m, now) {
   const { S } = room, host = seat === hostSeat(S); let r = { ok: true };
   if (m?.a === 'play') r = E.play(S, seat, m.c);
   else if (m?.a === 'pass') r = E.pass(S, seat);
+  else if (m?.a === 'redeal') r = E.answerRedeal(S, seat, m.yes === true);
   else if (m?.a === 'gift') r = E.giveGift(S, seat, m.c);
   else if (m?.a === 'cfg' && host && S.phase === 'lobby') S.cfg = E.cleanCfg(m.cfg);
   else if (m?.a === 'next' && host && (S.phase === 'lobby' || S.phase === 'end')) E.deal(S);

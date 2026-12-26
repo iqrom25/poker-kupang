@@ -66,11 +66,17 @@ assert.deepEqual(E.giftOptions(H('JB JR 2c')), [52, 53]); assert.deepEqual(E.gif
   }
 }
 // simulasi penuh di semua gabungan pengaturan
-let rounds = 0, moves = 0, slow = 0; const bools = [false, true], win = [0, 0];
+let asked = 0, rounds = 0, moves = 0, slow = 0; const bools = [false, true], win = [0, 0];
 for (let rep = 0; rep < 4; rep++) for (const law3 of bools) for (const joker of bools) for (const clean of bools) for (const penalty of bools) {
   const S = E.newMatch(cfg({ law3, joker, clean, penalty, rounds: 20, points: penalty ? 'win' : 'rank' }), [{}, {}, {}, {}]);
   while (S.phase !== 'over') {
-    const prev = S.prev; E.deal(S); rounds++;
+    const prev = S.prev; E.deal(S); rounds++; const no = S.round;
+    while (S.phase === 'ask') { // yang tidak punya J, Q, K, joker ditanya dulu, sebelum kartu 3 dibuang dan sebelum hukuman
+      asked++; const ask = [...S.ask], hand = [...S.hands[ask[0]]]; assert(!hand.some(c => 'JQK'.includes(E.cardLabel(c)[0]))); assert.equal(E.publicView(S).turn, 0);
+      for (const s of [0, 1, 2, 3]) if (!ask.includes(s)) { assert(E.answerRedeal(S, s, true).err); assert(S.hands[s].some(c => 'JQK'.includes(E.cardLabel(c)[0]))); }
+      if (rep % 2) { for (const s of ask) { assert.equal(S.phase, 'ask'); assert(E.answerRedeal(S, s, false).ok); } assert.deepEqual(S.hands[ask[0]], hand); assert.notEqual(S.phase, 'ask'); }
+      else { assert(E.answerRedeal(S, ask[0], true).ok); assert.equal(S.phase, 'shown'); assert.deepEqual([...E.publicView(S).shown.cards].sort(), hand.sort()); E.finishShown(S); assert.equal(S.round, no); assert.equal(E.publicView(S).shown, null); }
+    }
     const total = S.hands.flat(); assert.equal(new Set(total).size, joker ? 54 : 52);
     if (S.round === 1) { assert.equal(S.phase, 'discard'); assert(S.hands[S.turn].includes(E.C4)); E.finishDiscard(S); assert(!S.hands.flat().some(c => E.rank(c) === 3)); }
     if (S.phase === 'gift') {
@@ -91,4 +97,5 @@ for (let rep = 0; rep < 4; rep++) for (const law3 of bools) for (const joker of 
     assert(JSON.stringify(E.publicView(S)).length < 2500);
   }
 }
-console.log(`OK: ${rounds} ronde, ${moves} langkah. Juara 1: bot ${win[0]}, pemain acak ${win[1]}. Langkah bot terlama ${slow.toFixed(0)} ms.`);
+assert(asked > 20); { const S = E.newMatch(cfg({ redeal: false }), [{}, {}, {}, {}]); for (let i = 0; i < 400; i++) { S.round = 0; E.deal(S); assert.equal(S.phase, 'discard'); } }
+console.log(`OK: ${rounds} ronde, ${asked} kali boleh kocok ulang, ${moves} langkah. Juara 1: bot ${win[0]}, pemain acak ${win[1]}. Langkah bot terlama ${slow.toFixed(0)} ms.`);

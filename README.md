@@ -55,6 +55,7 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 - Hukum 3: kartu terakhir pemegang 3 harus memuat 3. Kalau punya beberapa, sebagian boleh turun lebih dulu.
 - Tidak punya kartu yang bisa melawan: tekan Skip, atau nyalakan Auto skip di pengaturan.
 - Batas waktu: lewat waktu otomatis skip. Pembuka tidak bisa skip, jadi kartu satuan terkecilnya yang turun.
+- Kocok ulang: sesudah kartu dibagi, pemain tanpa J, Q, K, dan joker punya 10 detik untuk meminta kocok ulang. Kartunya ditunjukkan ke semua pemain 5 detik, lalu dibagi lagi untuk ronde yang sama, tanpa batas berapa kali. Dicek sebelum kartu 3 dibuang dan sebelum hukuman. Bisa dimatikan.
 - Hukuman: juara 1 dibagi 1 kartu lebih sedikit dan juara 4 lebih banyak 1, lalu juara 4 memberi kartu terbesarnya.
 
 ## Gambar kartu
