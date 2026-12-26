@@ -37,10 +37,11 @@ assert((await call({ a: 'act', code, token: P[1].token, m: { a: 'next' } })).err
 { // suara: hanya antar pemain yang menyalakan audio, dan hanya sampai ke penerimanya
   const act = (p, m) => call({ a: 'act', code, token: p.token, m }), see = async (p, sig = 0) => (await call({ a: 'poll', code, token: p.token, sig })).state, d = { k: 'offer', n: 7, sdp: 'v=0' }, [x, y, z] = P;
   await act(x, { a: 'voice', id: 'aaaa1', mic: true }); await act(y, { a: 'voice', id: 'bbbb1' }); await act(z, { a: 'voice', id: '<b>' });
-  let s = await see(z); assert.deepEqual([s.voice[x.me], s.voice[y.me], s.voice[z.me]], [{ id: 'aaaa1', mic: true }, { id: 'bbbb1', mic: false }, null]);
+  let s = await see(z); assert.deepEqual([s.voice[x.me], s.voice[y.me], s.voice[z.me]], [{ id: 'aaaa1', mic: true, bad: [] }, { id: 'bbbb1', mic: false, bad: [] }, null]);
   await act(x, { a: 'sig', to: y.me, id: 'aaaa1', pid: 'bbbb1', d }); await act(x, { a: 'sig', to: y.me, id: 'aaaa1', pid: 'lama1', d }); await act(z, { a: 'sig', to: y.me, id: 'cccc1', pid: 'bbbb1', d });
-  assert((await act(x, { a: 'sig', to: y.me, id: 'aaaa1', pid: 'bbbb1', d: { ...d, sdp: 'x'.repeat(9000) } })).err);
+  assert((await act(x, { a: 'sig', to: y.me, id: 'aaaa1', pid: 'bbbb1', d: { ...d, sdp: 'x'.repeat(12000) } })).err);
   s = await see(y); assert.equal(s.sig.length, 1); assert.deepEqual([s.sig[0].from, s.sig[0].d], [x.me, d]); assert.equal((await see(y, s.sig[0].i)).sig.length, 0); assert.equal((await see(z)).sig.length, 0); assert.equal((await see(x)).sig.length, 0);
+  await act(x, { a: 'voice', id: 'aaaa1', mic: true, bad: [y.me, x.me, 9, '<b>', y.me] }); assert.deepEqual((await see(y)).voice[x.me].bad, [y.me]);
   now += 21000; assert.equal((await see(y)).sig.length, 0); await act(y, { a: 'voice', id: null }); assert.equal((await see(x)).voice[y.me], null); assert.equal(JSON.parse(db.get('pk:' + code)).sig.length, 0);
   assert((await call({ a: 'ice', code, token: x.token })).ice[0].urls[0].startsWith('stun:')); assert.equal((await call({ a: 'ice', code, token: 'salah' })).status, 404); await act(x, { a: 'voice', id: null }); now += 1000; for (const p of P) await see(p);
 }

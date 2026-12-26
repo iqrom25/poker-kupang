@@ -32,15 +32,17 @@ const fail = (err, status = 400) => reply({ err }, status);
 export async function POST(request) {
   if (!url && process.env.VERCEL) return fail('Main bersama belum aktif: hubungkan database Redis ke proyek Vercel ini, lalu deploy ulang.', 503);
   let q;
-  try { const t = await request.text(); if (t.length > 12000) return fail('Permintaan terlalu besar.', 413); q = JSON.parse(t); } catch { return fail('Permintaan tidak valid.'); }
+  try { const t = await request.text(); if (t.length > 16000) return fail('Permintaan terlalu besar.', 413); q = JSON.parse(t); } catch { return fail('Permintaan tidak valid.'); }
   if (!q || typeof q !== 'object') return fail('Permintaan tidak valid.');
   try { return await handle(q); } catch (e) { console.error(e); return fail('Server sedang bermasalah, coba lagi.', 500); }
 }
 
-// Alamat STUN/TURN untuk obrolan suara. TURN dari Cloudflare dipakai bila TURN_KEY_ID dan TURN_KEY_API_TOKEN diisi.
+// Alamat STUN/TURN untuk obrolan suara. TURN dipakai bila TURN_URLS, TURN_USERNAME, dan TURN_CREDENTIAL diisi (penyedia mana pun), atau TURN_KEY_ID dan TURN_KEY_API_TOKEN (Cloudflare).
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 async function iceServers() {
-  const { TURN_KEY_ID: id, TURN_KEY_API_TOKEN: secret } = process.env; if (!id || !secret) return STUN;
+  const { TURN_KEY_ID: id, TURN_KEY_API_TOKEN: secret, TURN_URLS, TURN_USERNAME: username, TURN_CREDENTIAL: credential } = process.env;
+  if (TURN_URLS && username && credential) return [...STUN, { urls: TURN_URLS.split(',').map(u => u.trim()).filter(Boolean), username, credential }];
+  if (!id || !secret) return STUN;
   try {
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: 6 * 3600 }), signal: AbortSignal.timeout(5000) });
     if (!r.ok) throw Error('TURN ' + r.status); return [(await r.json()).iceServers].flat();

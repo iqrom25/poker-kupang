@@ -12,11 +12,12 @@ Tanpa langkah 2, mode lawan bot tetap jalan, tapi main bersama belum aktif.
 
 ## Obrolan suara
 
-Suara tersambung langsung antar pemain lewat WebRTC, jadi tidak lewat Vercel. Di sebagian jaringan, terutama data seluler, sambungan langsung bisa ditolak. Supaya tetap tersambung, tambahkan server perantara (TURN) dari Cloudflare, gratis sampai 1.000 GB per bulan:
+Suara tersambung langsung antar pemain lewat WebRTC, jadi tidak lewat Vercel. Kalau dua pemain tidak bisa tersambung langsung, pemain ketiga yang tersambung ke keduanya otomatis meneruskan suara mereka.
 
-1. Di dashboard Cloudflare, buka **Realtime > TURN Server**, buat key, lalu simpan ID dan secret-nya.
-2. Di Vercel, buka **Settings > Environment Variables**, isi `TURN_KEY_ID` dan `TURN_KEY_API_TOKEN`.
-3. **Deploy ulang**.
+Kalau hanya berdua, atau tidak ada pemain yang bisa meneruskan, dibutuhkan server perantara (TURN). Isi salah satu di Vercel, **Settings > Environment Variables**, lalu **deploy ulang**:
+
+- Penyedia mana pun, misalnya ExpressTURN atau Metered: `TURN_URLS` (boleh beberapa, pisahkan dengan koma), `TURN_USERNAME`, `TURN_CREDENTIAL`.
+- Cloudflare (**Realtime > TURN Server**): `TURN_KEY_ID` dan `TURN_KEY_API_TOKEN`.
 
 Brave bisa memblokir sambungan langsung. Tanpa TURN, ubah **WebRTC IP handling policy** ke **Default** di `brave://settings/privacy`, atau pakai browser lain.
 

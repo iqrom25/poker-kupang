@@ -21,12 +21,12 @@ function say(room, seat, m, now) {
   room.said[seat] = [...recent, now]; room.chat = [...room.chat, { i: ++room.cid, s: seat, n: room.S.seats[seat].name, ...(e === undefined ? { t } : { e }) }].slice(-KEEP);
   room.v++; return { ok: true };
 }
-// Obrolan suara: voice[kursi] = { id, mic }. sig = pesan perkenalan WebRTC antar dua pemain, dibuang sesudah SIG_MS.
-const SIG_MS = 20000, SIG_KEEP = 24, SIG_LEN = 8000, okId = x => typeof x === 'string' && /^[\w-]{4,40}$/.test(x);
+// Obrolan suara: voice[kursi] = { id, mic, bad }, bad = kursi yang tidak bisa ia sambungi langsung. sig = pesan perkenalan WebRTC antar dua pemain, dibuang sesudah SIG_MS.
+const SIG_MS = 20000, SIG_KEEP = 24, SIG_LEN = 11000, okId = x => typeof x === 'string' && /^[\w-]{4,40}$/.test(x);
 const trim = (room, now) => { if (room.sig?.length) room.sig = room.sig.filter(g => now - g.at < SIG_MS).slice(-SIG_KEEP); };
 function voice(room, seat, m, now) {
   room.voice ??= [null, null, null, null]; room.sig ??= []; trim(room, now);
-  if (m.a === 'voice') room.voice[seat] = okId(m.id) ? { id: m.id, mic: !!m.mic } : null;
+  if (m.a === 'voice') room.voice[seat] = okId(m.id) ? { id: m.id, mic: !!m.mic, bad: [0, 1, 2, 3].filter(i => i !== seat && Array.isArray(m.bad) && m.bad.includes(i)) } : null;
   else {
     const { to, d } = m; if (!room.voice[seat] || room.voice[seat].id !== m.id || !Number.isInteger(to) || to === seat || !room.voice[to] || room.voice[to].id !== m.pid) return { ok: true }; // lawan bicara sudah pergi
     if (!['offer', 'answer'].includes(d?.k) || !Number.isInteger(d.n) || typeof d.sdp !== 'string' || d.sdp.length > SIG_LEN) return { err: 'Sambungan suara tidak valid.' };
