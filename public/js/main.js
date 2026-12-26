@@ -4,6 +4,7 @@ import * as Room from './room.js';
 const { cleanName } = Room;
 import { createOnline, joinOnline, resumeOnline, normCode } from './net.js';
 import { createChat } from './chat.js';
+import { createVoice } from './voice.js';
 import { createScene } from './scene.js';
 import { PARTS, PRESETS, LOCAL, cleanAvatar, randomAvatar, avatarName } from './avatar.js';
 
@@ -106,8 +107,21 @@ function screen(s) {
   if (s === 'home') { const n = store.get('net', null); $('resume').hidden = !n && !store.get('save', null); $('resume').textContent = n ? `Kembali ke ruang ${n.code}` : 'Lanjutkan permainan'; }
 }
 const chat = createChat({ send: m => link.send(m), onNew: () => sfx('chat') }); // hanya dipakai saat main bersama
+const voice = createVoice({ send: m => link ? link.send(m) : false, servers: () => link.ice(), onChange: () => drawVoice(), onNote: s => v?.seats[s] && toast(`Suara dengan ${v.seats[s].name} tidak bisa tersambung. Coba salah satu ganti jaringan.`, 5000) });
+const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21"/></svg>';
+const micMark = i => { const m = document.createElement('i'); m.className = 'mic'; m.dataset.seat = i; m.title = 'Mic menyala'; m.innerHTML = MIC; return m; };
+function drawVoice() {
+  for (const [k, on, a, b] of [['audio', voice.on, 'Matikan audio', 'Nyalakan audio, dengar teman'], ['mic', voice.mic, 'Matikan mic', 'Nyalakan mic']]) { $(k).setAttribute('aria-pressed', on); $(k).setAttribute('aria-label', on ? a : b); $(k).title = on ? a : b; }
+  $('audio').classList.toggle('busy', voice.linking);
+}
+$('audio').onclick = () => { const x = !voice.on; voice.setAudio(x); toast(x ? 'Audio menyala. Tekan mic untuk ikut bicara.' : 'Audio dan mic mati.', 2200); };
+$('mic').onclick = async () => {
+  if (voice.mic) { voice.setMic(false); return toast('Mic mati.', 1500); }
+  try { await voice.setMic(true); if (voice.mic) toast('Mic menyala. Teman yang menyalakan audio bisa mendengarmu.', 2600); } catch (e) { toast(e.name === 'NotAllowedError' ? 'Izin mic ditolak. Buka izin mikrofon untuk situs ini di browser.' : 'Mic tidak ditemukan atau sedang dipakai aplikasi lain.', 4500); }
+};
+setInterval(() => voice.on && document.querySelectorAll('.mic').forEach(m => m.classList.toggle('loud', !!voice.info(+m.dataset.seat).loud)), 150);
 function goHome(msg = '', leave = true) {
-  clearTimeout(solo?.timer); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3)); scene.setArena(cfg.arena);
+  clearTimeout(solo?.timer); voice.close(); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1); scene.setPeople(LOCAL.slice(0, 3)); scene.setArena(cfg.arena);
   $('result').open && $('result').close(); $('homemsg').textContent = msg; screen('home');
 }
 // Main lawan bot: ruang yang sama seperti di server, dijalankan di browser ini.
@@ -143,7 +157,7 @@ function onView(state) {
   if (['end', 'over'].includes(v.phase)) { if (!$('result').open) setTimeout(() => v && ['end', 'over'].includes(v.phase) && showResult(), 1300); }
   else if ($('result').open) $('result').close();
 }
-const talk = () => { if (v.code) { $('social').hidden && chat.show(true); chat.take(v.chat, v.me); } };
+const talk = () => { if (v.code) { if ($('social').hidden) { chat.show(true); $('audio').hidden = $('mic').hidden = !voice.supported; } chat.take(v.chat, v.me); voice.take(v); drawVoice(); } };
 const ctx = () => ({ cfg: v.cfg, pile: v.pile, round: v.round, opening: v.opening, counts: v.counts, me: v.me });
 const myTurn = () => v?.phase === 'play' && v.turn === v.me;
 const myGift = () => v?.phase === 'gift' && v.turn === v.me;
@@ -170,7 +184,7 @@ function render(fresh) {
   $('roundno').textContent = `Ronde ${v.round}${v.cfg.end === 'rounds' ? '/' + v.cfg.rounds : ''}`; $('flags').textContent = (scored() ? `Poinmu ${v.scores[v.me]} · ` : '') + cfgText(v.cfg);
   for (let r = 1; r < 4; r++) {
     const i = (v.me + r) % 4, t = $('tag' + r), pos = v.order.indexOf(i), sm = document.createElement('small');
-    sm.textContent = `${pos >= 0 ? 'Juara ' + (pos + 1) : v.counts[i] + ' kartu'}${scored() ? ` · ${v.scores[i]} poin` : ''}`; t.replaceChildren(v.seats[i].name + (v.seats[i].away ? ' (pergi)' : v.seats[i].bot && v.code ? ' (bot)' : ''), sm);
+    sm.textContent = `${pos >= 0 ? 'Juara ' + (pos + 1) : v.counts[i] + ' kartu'}${scored() ? ` · ${v.scores[i]} poin` : ''}`; t.replaceChildren(v.seats[i].name + (v.seats[i].away ? ' (pergi)' : v.seats[i].bot && v.code ? ' (bot)' : ''), ...(v.voice?.[i]?.mic ? [micMark(i)] : []), sm);
     if (v.passed[i] && pos < 0 && v.phase === 'play') { const e = document.createElement('em'); e.textContent = 'Skip'; t.append(e); }
     t.className = 'tag' + (pos >= 0 ? ' out' : v.turn === i && ['play', 'gift'].includes(v.phase) ? ' on' : '');
   }
@@ -218,7 +232,7 @@ function showResult() {
 function renderLobby() {
   if (document.body.dataset.screen !== 'lobby') screen('lobby');
   $('code').textContent = v.code || ''; $('cfgline').textContent = cfgText(v.cfg); const h = v.host === v.me; $('start').hidden = $('lobbycfg').hidden = !h; $('waiting').hidden = h;
-  $('seats').replaceChildren(...v.seats.map((s, i) => { const li = document.createElement('li'), sp = document.createElement('span'); li.className = s.bot ? '' : 'human'; sp.textContent = s.bot ? 'Bot, bisa diganti teman' : i === v.me ? 'Kamu' : s.away ? 'Terputus' : i === v.host ? 'Pembuat ruang' : 'Siap'; li.append(img(s.av), s.name, sp); return li; }));
+  $('seats').replaceChildren(...v.seats.map((s, i) => { const li = document.createElement('li'), sp = document.createElement('span'); li.className = s.bot ? '' : 'human'; sp.textContent = s.bot ? 'Bot, bisa diganti teman' : i === v.me ? 'Kamu' : s.away ? 'Terputus' : i === v.host ? 'Pembuat ruang' : 'Siap'; li.append(img(s.av), s.name, ...(v.voice?.[i]?.mic ? [micMark(i)] : []), sp); return li; }));
 }
 
 // ---------- mulai ----------
@@ -226,7 +240,7 @@ const myName = () => { const n = cleanName($('name').value || 'Kamu'); if ($('na
 const hooks = { onState: v => onView(v), onLost: m => goHome(m, false), onError: warn, onNet: ok => { if (!ok) toast('Sambungan terputus, mencoba lagi…', 60000); else toast('Tersambung lagi', 1200); } };
 async function online(text, f) {
   const ids = ['solo', 'create', 'join', 'resume']; for (const i of ids) $(i).disabled = true; $('homemsg').textContent = text;
-  try { link = await f(); store.set('net', { code: link.code, token: link.token }); $('homemsg').textContent = ''; } catch (e) { if (e.gone) store.set('net', null); $('homemsg').textContent = window.claude ? 'Main bersama aktif sesudah game ini di-hosting di Vercel.' : e.message; if (e.gone) screen('home'); }
+  try { link = await f(); link.fast = () => voice.linking; if (v) voice.take(v); store.set('net', { code: link.code, token: link.token }); $('homemsg').textContent = ''; } catch (e) { if (e.gone) store.set('net', null); $('homemsg').textContent = window.claude ? 'Main bersama aktif sesudah game ini di-hosting di Vercel.' : e.message; if (e.gone) screen('home'); }
   for (const i of ids) $(i).disabled = false;
 }
 $('solo').onclick = () => { runSolo(Room.createRoom({ cfg, name: myName(), av: myAv, now: Date.now() })); solo.act({ a: 'next' }); };
@@ -241,7 +255,7 @@ $('opencfg').onclick = $('lobbycfg').onclick = () => openCfg(cfg, true); $('open
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close()); $('result').addEventListener('cancel', e => e.preventDefault()); $('result').addEventListener('close', () => document.body.classList.remove('done'));
 $('play').onclick = doPlay; $('skip').onclick = doSkip; $('hint').onclick = doHint;
 $('sort').onclick = () => { if (manual) manual = null; else sortBy = sortBy === 'rank' ? 'suit' : 'rank'; store.set('sort', sortBy); render(false); };
-const sndText = () => $('snd').textContent = sound ? 'Suara: nyala' : 'Suara: mati'; $('snd').onclick = () => { sound = !sound; store.set('sound', sound); sndText(); }; sndText();
+const sndText = () => $('snd').textContent = sound ? 'Efek: nyala' : 'Efek: mati'; $('snd').onclick = () => { sound = !sound; store.set('sound', sound); sndText(); }; sndText();
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || document.body.dataset.screen !== 'game' || document.querySelector('dialog[open]') || !v) return; const h = sorted(), n = h.length;
   if (e.shiftKey && focus >= 0 && focus < n && /^Arrow(Left|Right)$/.test(e.key)) { const to = focus + (e.key === 'ArrowRight' ? 1 : -1); if (to >= 0 && to < n) { h.splice(to, 0, h.splice(focus, 1)[0]); manual = h; focus = to; render(false); } return; }
@@ -263,4 +277,4 @@ try {
   });
   drawAvatar(); scene.start(); $('loading').hidden = true; $('homeform').hidden = false; screen('home');
 } catch (e) { console.error(e); $('loading').textContent = 'Perangkat ini tidak bisa menampilkan grafis 3D (WebGL). Coba browser lain.'; document.body.dataset.screen = 'home'; }
-if (window.PK_TEST) window.pk = { get v() { return v; }, get solo() { return solo; }, scene };
+if (window.PK_TEST) window.pk = { get v() { return v; }, get solo() { return solo; }, scene, voice };

@@ -21,6 +21,19 @@ function say(room, seat, m, now) {
   room.said[seat] = [...recent, now]; room.chat = [...room.chat, { i: ++room.cid, s: seat, n: room.S.seats[seat].name, ...(e === undefined ? { t } : { e }) }].slice(-KEEP);
   room.v++; return { ok: true };
 }
+// Obrolan suara: voice[kursi] = { id, mic }. sig = pesan perkenalan WebRTC antar dua pemain, dibuang sesudah SIG_MS.
+const SIG_MS = 20000, SIG_KEEP = 24, SIG_LEN = 8000, okId = x => typeof x === 'string' && /^[\w-]{4,40}$/.test(x);
+const trim = (room, now) => { if (room.sig?.length) room.sig = room.sig.filter(g => now - g.at < SIG_MS).slice(-SIG_KEEP); };
+function voice(room, seat, m, now) {
+  room.voice ??= [null, null, null, null]; room.sig ??= []; trim(room, now);
+  if (m.a === 'voice') room.voice[seat] = okId(m.id) ? { id: m.id, mic: !!m.mic } : null;
+  else {
+    const { to, d } = m; if (!room.voice[seat] || room.voice[seat].id !== m.id || !Number.isInteger(to) || to === seat || !room.voice[to] || room.voice[to].id !== m.pid) return { ok: true }; // lawan bicara sudah pergi
+    if (!['offer', 'answer'].includes(d?.k) || !Number.isInteger(d.n) || typeof d.sdp !== 'string' || d.sdp.length > SIG_LEN) return { err: 'Sambungan suara tidak valid.' };
+    room.sid = (room.sid || 0) + 1; room.sig = [...room.sig.filter(g => g.from !== seat || g.to !== to), { i: room.sid, at: now, from: seat, to, id: m.id, pid: m.pid, d: { k: d.k, n: d.n, sdp: d.sdp } }];
+  }
+  room.v++; return { ok: true };
+}
 
 export function createRoom({ cfg, name, av, token = null, code = null, now }) {
   const bots = [...BOTS].sort(() => Math.random() - .5).slice(0, 3);
@@ -44,7 +57,7 @@ function schedule(room, now) {
   else if (S.phase === 'play' && S.pile && S.cfg.autoSkip && !E.legalPlays(turnInfo(S), S.hands[S.turn]).length) ms = STUCK_MS; // tidak ada kartu yang bisa melawan: skip sendiri
   else if ((S.phase === 'play' || S.phase === 'gift') && limit) { ms = limit; room.limit = true; }
   room.due = ms && now + Math.round(ms);
-  room.v++;
+  trim(room, now); room.v++;
 }
 export const turnInfo = S => ({ cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: S.turn });
 function autoStep({ S, limit }) {
@@ -76,6 +89,7 @@ export function touch(room, seat, now) { // pemain masih ada; true bila perlu di
 export function act(room, seat, m, now) {
   if (m?.a === 'avatar') { room.S.seats[seat].av = cleanAvatar(m.av); room.v++; return { ok: true }; } // tanpa menyentuh batas waktu
   if (m?.a === 'say') return say(room, seat, m, now);
+  if (m?.a === 'voice' || m?.a === 'sig') return voice(room, seat, m, now);
   const { S } = room, host = seat === hostSeat(S); let r = { ok: true };
   if (m?.a === 'play') r = E.play(S, seat, m.c);
   else if (m?.a === 'pass') r = E.pass(S, seat);
@@ -97,10 +111,11 @@ export function join(room, name, token, now, av) { // menempati kursi bot, boleh
 }
 export function leave(room, seat, now) {
   const s = room.S.seats[seat];
-  room.S.seats[seat] = { name: s.botName, botName: s.botName, av: s.botAv, botAv: s.botAv, bot: true }; room.tokens[seat] = null;
+  room.S.seats[seat] = { name: s.botName, botName: s.botName, av: s.botAv, botAv: s.botAv, bot: true }; room.tokens[seat] = null; if (room.voice) room.voice[seat] = null;
   schedule(room, now);
 }
-export function view(room, seat, now, heard = 0) { // heard: nomor pesan terakhir yang sudah diterima pemain
+export function view(room, seat, now, heard = 0, sig = 0) { // heard dan sig: nomor pesan terakhir yang sudah diterima pemain
   const { S } = room, wait = room.due && Math.max(0, room.due - now);
-  return { ...E.publicView(S), ...E.privateView(S, seat), v: room.v, code: room.code, host: hostSeat(S), wait, limit: room.limit, chat: social(room).chat.filter(m => m.i > heard && m.i > room.from[seat]) };
+  return { ...E.publicView(S), ...E.privateView(S, seat), v: room.v, code: room.code, host: hostSeat(S), wait, limit: room.limit, chat: social(room).chat.filter(m => m.i > heard && m.i > room.from[seat]),
+    voice: (room.voice || []).map((x, i) => S.seats[i].away ? null : x), sig: (room.sig || []).filter(g => g.to === seat && g.i > sig && now - g.at < SIG_MS) };
 }

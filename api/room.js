@@ -32,9 +32,19 @@ const fail = (err, status = 400) => reply({ err }, status);
 export async function POST(request) {
   if (!url && process.env.VERCEL) return fail('Main bersama belum aktif: hubungkan database Redis ke proyek Vercel ini, lalu deploy ulang.', 503);
   let q;
-  try { const t = await request.text(); if (t.length > 2000) return fail('Permintaan terlalu besar.', 413); q = JSON.parse(t); } catch { return fail('Permintaan tidak valid.'); }
+  try { const t = await request.text(); if (t.length > 12000) return fail('Permintaan terlalu besar.', 413); q = JSON.parse(t); } catch { return fail('Permintaan tidak valid.'); }
   if (!q || typeof q !== 'object') return fail('Permintaan tidak valid.');
   try { return await handle(q); } catch (e) { console.error(e); return fail('Server sedang bermasalah, coba lagi.', 500); }
+}
+
+// Alamat STUN/TURN untuk obrolan suara. TURN dari Cloudflare dipakai bila TURN_KEY_ID dan TURN_KEY_API_TOKEN diisi.
+const STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+async function iceServers() {
+  const { TURN_KEY_ID: id, TURN_KEY_API_TOKEN: secret } = process.env; if (!id || !secret) return STUN;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: 6 * 3600 }), signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw Error('TURN ' + r.status); return [(await r.json()).iceServers].flat();
+  } catch (e) { console.error(e); return STUN; }
 }
 
 async function handle(q) {
@@ -53,6 +63,7 @@ async function handle(q) {
     if (!raw) return fail('Ruang dengan kode itu tidak ditemukan atau sudah berakhir.', 404);
     const room = JSON.parse(raw), now = Date.now();
     let seat = q.token ? room.tokens.indexOf(q.token) : -1, dirty = false, err, token;
+    if (q.a === 'ice') return seat < 0 ? fail('Kamu sudah tidak ada di ruang ini.', 404) : reply({ ice: await iceServers() });
     if (q.a === 'join') {
       token = crypto.randomUUID(); seat = R.join(room, q.name, token, now, q.av);
       if (seat < 0) return fail('Ruang itu sudah penuh.', 409);
@@ -70,7 +81,7 @@ async function handle(q) {
     if (dirty && !await store.cas('pk:' + code, raw, JSON.stringify(room))) { await new Promise(r => setTimeout(r, 20 + Math.random() * 60)); continue; }
     if (q.a === 'leave') return reply({ ok: true });
     const out = { err, code, token };
-    if (q.v !== room.v) out.state = R.view(room, seat, now, +q.heard || 0); else out.wait = room.due && Math.max(0, room.due - now);
+    if (q.v !== room.v) out.state = R.view(room, seat, now, +q.heard || 0, +q.sig || 0); else out.wait = room.due && Math.max(0, room.due - now);
     return reply(out);
   }
   return fail('Server sedang sibuk, coba lagi.', 503);

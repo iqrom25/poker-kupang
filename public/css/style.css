@@ -75,6 +75,9 @@ legend{font-weight:700;padding:0;float:left}fieldset p{font-size:14.5px;line-hei
 #social{position:fixed;z-index:3;right:12px;bottom:calc(var(--hand,140px) + 104px + var(--sab));display:flex;gap:8px;align-items:center}
 .round{position:relative;width:46px;padding:0;border-radius:50%;background:var(--paper);display:grid;place-items:center;box-shadow:0 2px 0 #3a0c1255}.round[aria-expanded=true]{background:var(--gold)}
 .round svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.round[aria-pressed=true]{background:var(--teal);color:#fff}.round[aria-pressed=true] .no,.round[aria-pressed=false] .yes{display:none}.round.busy{animation:busy 1s infinite alternate}@keyframes busy{to{opacity:.55}}
+.mic{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-left:5px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 2px #fff;transition:box-shadow .1s}.mic.loud{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--gold)}.tag.on .mic.loud{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--maroon)}
+.mic svg{display:block;width:12px;height:12px;margin:2px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
 #unread{position:absolute;right:-4px;top:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#a3121f;color:#fff;font:700 13px/22px Outfit,system-ui,sans-serif}
 #emotes{position:absolute;right:0;bottom:calc(100% + 8px);width:min(292px,calc(100vw - 24px));background:var(--paper);border-radius:16px;padding:10px;box-shadow:0 4px 18px #3a0c1266;display:grid;gap:8px}
 #emotes div{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}#emotes button{padding:0;font-size:26px;min-height:44px;background:none}#emotes button:hover{background:var(--soft)}

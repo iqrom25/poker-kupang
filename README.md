@@ -10,6 +10,14 @@ Game kartu 3D untuk 4 pemain dengan Three.js. Bisa melawan bot, atau bersama tem
 
 Tanpa langkah 2, mode lawan bot tetap jalan, tapi main bersama belum aktif.
 
+## Obrolan suara
+
+Suara tersambung langsung antar pemain lewat WebRTC, jadi tidak lewat Vercel. Di sebagian jaringan, terutama data seluler, sambungan langsung bisa ditolak. Supaya tetap tersambung, tambahkan server perantara (TURN) dari Cloudflare, gratis sampai 1.000 GB per bulan:
+
+1. Di dashboard Cloudflare, buka **Realtime > TURN Server**, buat key, lalu simpan ID dan secret-nya.
+2. Di Vercel, buka **Settings > Environment Variables**, isi `TURN_KEY_ID` dan `TURN_KEY_API_TOKEN`.
+3. **Deploy ulang**.
+
 ## Menjalankan di komputer sendiri
 
 Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
@@ -27,6 +35,7 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 | `public/js/scene.js`, `cards.js` | Panggung 3D dan gambar kartu |
 | `public/js/arena.js` | Empat arena: pantai, sekolah, pos ronda, teras rumah |
 | `public/js/chat.js` | Chat dan emot saat main bersama |
+| `public/js/voice.js` | Obrolan suara: mic, audio, dan sambungan antar pemain |
 | `public/js/avatar.js`, `person.js` | Pilihan avatar dan pembuat tokoh 3D |
 | `public/js/main.js`, `net.js` | Tampilan dan sambungan ke server |
 | `api/room.js` | Fungsi Vercel: menyimpan ruang di Redis dan memeriksa setiap langkah |
