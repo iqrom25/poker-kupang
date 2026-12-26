@@ -37,7 +37,7 @@ function voice(room, seat, m, now) {
 }
 
 export function createRoom({ cfg, name, av, token = null, code = null, now }) {
-  const bots = [...BOTS].sort(() => Math.random() - .5).slice(0, 3);
+  const bots = E.shuffle([...BOTS]).slice(0, 3);
   const looks = LOCAL.filter(a => String(a) !== String(cleanAvatar(av))); // bot tidak kembar dengan pembuat ruang
   const S = E.newMatch(cfg, [{ name: cleanName(name), av: cleanAvatar(av), bot: false }, ...bots.map((n, i) => ({ name: n, botName: n, av: looks[i], botAv: looks[i], bot: true }))]);
   S.seats[0].botAv = LOCAL[3];

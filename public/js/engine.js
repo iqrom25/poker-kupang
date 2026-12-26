@@ -127,16 +127,25 @@ export function newMatch(cfg, seats) {
 }
 
 export const canRedeal = hand => !hand.some(c => rank(c) >= 11 && rank(c) <= 13 || isJoker(c));
-export function deal(S, rnd = Math.random) {
-  S.round++; share(S, rnd);
+// Angka acak 0..n-1 dari pengacak kriptografis. Nilai sisa di ujung dibuang supaya semua angka persis sama peluangnya.
+const buf = new Uint32Array(64); let at = buf.length;
+export function randomInt(n) {
+  const max = 2 ** 32 - 2 ** 32 % n;
+  for (;;) { if (at === buf.length) { crypto.getRandomValues(buf); at = 0; } const x = buf[at++]; if (x < max) return x % n; }
 }
-function share(S, rnd) { // membagi kartu untuk ronde ini; dipanggil lagi kalau dikocok ulang
+export function shuffle(a) { // Fisher-Yates: setiap urutan sama peluangnya
+  for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+export function deal(S) {
+  S.round++; share(S);
+}
+function share(S) { // membagi kartu untuk ronde ini; dipanggil lagi kalau dikocok ulang
   const { cfg } = S;
-  const deck = Array.from({ length: cfg.joker ? 54 : 52 }, (_, i) => i);
-  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  const deck = shuffle(Array.from({ length: cfg.joker ? 54 : 52 }, (_, i) => i)); // selalu mulai dari setumpuk kartu baru, tidak bergantung ronde sebelumnya
   const n = [13, 13, 13, 13];
   if (cfg.joker) { // sisa 2 kartu jatuh ke dua pemain acak; jumlah 14 tidak membocorkan siapa pemegang joker
-    const a = Math.floor(rnd() * 4); n[a]++; n[(a + 1 + Math.floor(rnd() * 3)) % 4]++;
+    const a = randomInt(4); n[a]++; n[(a + 1 + randomInt(3)) % 4]++;
   }
   const gift = cfg.penalty && S.prev;
   if (gift) { n[S.prev[0]]--; n[S.prev[3]]++; }
@@ -168,7 +177,7 @@ export function answerRedeal(S, seat, yes) {
   else { S.ask = S.ask.filter(s => s !== seat); if (!S.ask.length) begin(S); }
   return { ok: true };
 }
-export function finishShown(S, rnd = Math.random) { if (S.phase === 'shown') share(S, rnd); }
+export function finishShown(S) { if (S.phase === 'shown') share(S); }
 export function finishDiscard(S) {
   if (S.phase !== 'discard') return;
   S.hands = S.hands.map(h => h.filter(c => rank(c) !== 3)); S.gone = [0, 1, 2, 3];
