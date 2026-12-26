@@ -57,8 +57,8 @@ await call({ a: 'leave', code, token: P[0].token }); assert.equal((await poll(P[
 }
 { // tidak ada kartu yang bisa melawan: skip sendiri, juga tanpa batas waktu; kalau ada, tetap menunggu pemain
   const R = await import('../public/js/room.js');
-  for (const [hand, stuck] of [[[14, 40], true], [[13, 40], false]]) { // 6♥ atau 6♣, melawan 5♣
-    let t = 1000; const room = R.createRoom({ name: 'A', now: t }); room.S.seats[1].bot = false;
+  for (const [hand, stuck, autoSkip] of [[[14, 40], true, true], [[13, 40], false, true], [[14, 40], false, false]]) { // 6♥ atau 6♣, melawan 5♣
+    let t = 1000; const room = R.createRoom({ name: 'A', cfg: { autoSkip }, now: t }); room.S.seats[1].bot = false;
     Object.assign(room.S, { phase: 'play', round: 2, opening: true, turn: 0, hands: [[9, 20], hand, [21], [22]] });
     assert(R.act(room, 0, { a: 'play', c: [9] }, t).ok); assert.equal(room.S.turn, 1); assert(!room.limit);
     assert.equal(room.due, stuck ? t + R.STUCK_MS : null);

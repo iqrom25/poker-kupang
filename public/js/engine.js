@@ -18,6 +18,7 @@ export const DEFAULT_CFG = {
   joker: false,    // pakai 2 joker (54 kartu, dua pemain acak mendapat 14)
   clean: false,    // bersih: pair harus sewarna
   penalty: false,  // juara 4 memberi kartu terbesar ke juara 1
+  autoSkip: true,  // pemain yang tidak punya kartu untuk melawan langsung skip sendiri
   points: 'rank',  // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
   end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless' (tanpa hitung poin)
   rounds: 5,
@@ -25,7 +26,7 @@ export const DEFAULT_CFG = {
   timer: 30        // detik per giliran, hanya saat main bersama
 };
 const CHOICES = {
-  law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], points: ['win', 'rank'],
+  law3: [true, false], joker: [true, false], clean: [true, false], penalty: [true, false], autoSkip: [true, false], points: ['win', 'rank'],
   end: ['rounds', 'points', 'endless'], timer: [0, 15, 30, 60]
 };
 export const LIMITS = { rounds: [1, 100], target: [1, 500] }; // angka bebas dalam rentang ini

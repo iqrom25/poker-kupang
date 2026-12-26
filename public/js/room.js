@@ -28,7 +28,7 @@ function schedule(room, now) {
   if (S.phase === 'discard') ms = 3200;
   else if (S.phase === 'gift' && (auto || E.giftOptions(S.hands[S.turn]).length === 1)) ms = 2600;
   else if (S.phase === 'play' && auto) ms = 950 + Math.random() * 700 + (S.pile ? 0 : 500);
-  else if (S.phase === 'play' && S.pile && !E.legalPlays(turnInfo(S), S.hands[S.turn]).length) ms = STUCK_MS; // tidak ada kartu yang bisa melawan: skip sendiri
+  else if (S.phase === 'play' && S.pile && S.cfg.autoSkip !== false && !E.legalPlays(turnInfo(S), S.hands[S.turn]).length) ms = STUCK_MS; // tidak ada kartu yang bisa melawan: skip sendiri
   else if ((S.phase === 'play' || S.phase === 'gift') && limit) { ms = limit; room.limit = true; }
   room.due = ms && now + Math.round(ms);
   room.v++;
