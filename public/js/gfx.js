@@ -15,7 +15,7 @@ export function noiseTexture() {
   }
   const d = new Uint8Array(N * N * 4), H = (x, y) => (h[(y & N - 1) * N + (x & N - 1)] - lo) / (hi - lo), b = v => Math.max(0, Math.min(255, Math.round(v * 255)));
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; d[i] = b(.5 + (H(x + 1, y) - H(x - 1, y)) * 3); d[i + 1] = b(.5 + (H(x, y + 1) - H(x, y - 1)) * 3); d[i + 2] = b(H(x, y)); d[i + 3] = b(at(x, y, N, 9)); }
-  noise = new THREE.DataTexture(d, N, N); noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = THREE.LinearFilter; noise.minFilter = THREE.LinearMipmapLinearFilter; noise.generateMipmaps = true; noise.anisotropy = 4; noise.needsUpdate = true;
+  noise = new THREE.DataTexture(d, N, N); noise.wrapS = noise.wrapT = THREE.RepeatWrapping; noise.magFilter = THREE.LinearFilter; noise.minFilter = THREE.LinearMipmapLinearFilter; noise.generateMipmaps = true; noise.needsUpdate = true;
   return noise;
 }
 
@@ -69,7 +69,7 @@ export function relief(m, strength = 1, size = 256) {
     const gx = (L(i + 1, j) - L(i - 1, j)) * strength * 2, gy = (L(i, j - 1) - L(i, j + 1)) * strength * 2, l = Math.hypot(gx, gy, 1), k = ((h - 1 - j) * w + i) * 4;
     d[k] = (-gx / l * .5 + .5) * 255; d[k + 1] = (-gy / l * .5 + .5) * 255; d[k + 2] = (1 / l * .5 + .5) * 255; d[k + 3] = 255;
   }
-  const t = new THREE.DataTexture(d, w, h); t.wrapS = m.map.wrapS; t.wrapT = m.map.wrapT; t.repeat.copy(m.map.repeat); t.center.copy(m.map.center); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  const t = new THREE.DataTexture(d, w, h); t.wrapS = m.map.wrapS; t.wrapT = m.map.wrapT; t.repeat.copy(m.map.repeat); t.center.copy(m.map.center); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true;
   m.normalMap = t; return m;
 }
 
@@ -97,13 +97,17 @@ export function water({ deep = 0x0a6f80, shallow = 0x2fb0ae, sky = 0xffb070, sun
 {
   const k = 'shadowmap_pars_fragment', s = THREE.ShaderChunk[k], a = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a);
   if (a > 0 && b > a) THREE.ShaderChunk[k] = s.slice(0, a) + `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
-      bool fine = shadowRadius > 1.5; int taps = fine ? 18 : 9; float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), texel = 1.0 / shadowMapSize.x, wide = 1.6 * texel;
+      if (shadowRadius < .9) shadow = texture2DCompare(shadowMap, shadowCoord.xy, shadowCoord.z); // untuk gambar pantulan
+      else {
+      bool fine = shadowRadius > 1.5; int taps = fine ? 11 : 8; float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), texel = 1.0 / shadowMapSize.x, wide = 1.6 * texel;
       float gap = 0.0, hits = 0.0;
-      for (int i = 0; i < 7; i++) { float r = sqrt((float(i) + .5) / 7.0) * .022, t = float(i) * 2.39996 + turn; float z = unpackRGBAToDepth(texture2D(shadowMap, shadowCoord.xy + r * vec2(cos(t), sin(t)))); if (z < shadowCoord.z) { gap += shadowCoord.z - z; hits += 1.0; } }
-      if (hits > 0.0) wide = clamp(gap / hits * .34, wide, .02);
-      shadow = 0.0;
-      for (int i = 0; i < 18; i++) { if (i >= taps) break; float r = sqrt((float(i) + .5) / float(taps)) * wide, t = float(i) * 2.39996 + turn; shadow += texture2DCompare(shadowMap, shadowCoord.xy + r * vec2(cos(t), sin(t)), shadowCoord.z); }
-      shadow /= float(taps);
+      const int probes = 5;
+      for (int i = 0; i < probes; i++) { float r = sqrt((float(i) + .5) / float(probes)) * .022, t = float(i) * 2.39996 + turn; float z = unpackRGBAToDepth(texture2D(shadowMap, shadowCoord.xy + r * vec2(cos(t), sin(t)))); if (z < shadowCoord.z) { gap += shadowCoord.z - z; hits += 1.0; } }
+      if (hits > float(probes) - .5 && gap / hits < .02) shadow = 0.0; // sepenuhnya gelap atau terang: tidak perlu dihaluskan
+      else if (hits > 0.0) {
+      wide = clamp(gap / hits * .34, wide, .02); shadow = 0.0;
+      for (int i = 0; i < 11; i++) { if (i >= taps) break; float r = sqrt((float(i) + .5) / float(taps)) * wide, t = float(i) * 2.39996 + turn; shadow += texture2DCompare(shadowMap, shadowCoord.xy + r * vec2(cos(t), sin(t)), shadowCoord.z); }
+      shadow /= float(taps); } }
     ` + s.slice(b);
 }
 
@@ -117,7 +121,7 @@ export function contact(size, dark = .5) {
 // Pantulan dan SSAO per frame. Lapisan 1 = benda tembus pandang dan langit, tidak ikut dihitung SSAO.
 export function createEffects(R) {
   const mirror = new THREE.WebGLRenderTarget(4, 4, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.SRGBColorSpace }), mcam = new THREE.PerspectiveCamera(); mcam.layers.enable(1);
-  const depth = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), ao = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const depth = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), [ao, soft] = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
   shared.gfxMirror.value = mirror.texture;
   const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), stage = new THREE.Scene(), flat = new THREE.Camera(); quad.frustumCulled = false; stage.add(quad);
   const vert = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', opts = { depthTest: false, depthWrite: false };
@@ -128,16 +132,19 @@ export function createEffects(R) {
       vec3 l = c - at(vUv - vec2(px.x, 0.0)), r = at(vUv + vec2(px.x, 0.0)) - c, d = c - at(vUv - vec2(0.0, px.y)), u = at(vUv + vec2(0.0, px.y)) - c;
       vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u)); float turn = 6.2832 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))), sum = 0.0;
       const float RAD = 1.1; float spread = min(RAD * P[1][1] * .5 / -c.z, .12);
-      for (int i = 0; i < 14; i++) { float k = (float(i) + .5) / 14.0, t = float(i) * 2.39996 + turn; vec3 v = at(vUv + vec2(cos(t) * px.x / px.y, sin(t)) * k * spread) - c; float e = length(v); sum += max(0.0, dot(v, n) / (e + .02) - .12) * smoothstep(RAD * 1.4, RAD * .2, e); }
-      gl_FragColor = vec4(vec3(clamp(1.0 - sum / 14.0 * 2.3, 0.0, 1.0)), 1.0);
+      for (int i = 0; i < 10; i++) { float k = (float(i) + .5) / 10.0, t = float(i) * 2.39996 + turn; vec3 v = at(vUv + vec2(cos(t) * px.x / px.y, sin(t)) * k * spread) - c; float e = length(v); sum += max(0.0, dot(v, n) / (e + .02) - .12) * smoothstep(RAD * 1.4, RAD * .2, e); }
+      gl_FragColor = vec4(vec3(clamp(1.0 - sum / 10.0 * 2.3, 0.0, 1.0)), 1.0);
     }` });
-  const blend = new THREE.ShaderMaterial({ ...opts, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: vert, uniforms: { D: calc.uniforms.D, A: { value: ao.texture }, px: calc.uniforms.px, nf: { value: new THREE.Vector2() } }, fragmentShader: `varying vec2 vUv; uniform sampler2D D, A; uniform vec2 px, nf;
-    float z(vec2 u) { return nf.x * nf.y / (nf.y - texture2D(D, u).r * (nf.y - nf.x)); }
-    void main() { float c = z(vUv), s = 0.0, w = 0.0; for (int i = -2; i < 2; i++) for (int j = -2; j < 2; j++) { vec2 u = vUv + (vec2(i, j) + .5) * px; float k = exp(-abs(z(u) - c) * 6.0) + .0001; s += texture2D(A, u).r * k; w += k; } gl_FragColor = vec4(mix(vec3(.3, .2, .22), vec3(1.0), s / w), 1.0); }` });
+  const edge = `varying vec2 vUv; uniform sampler2D D, A; uniform vec2 px, nf; float z(vec2 u) { return nf.x * nf.y / (nf.y - texture2D(D, u).r * (nf.y - nf.x)); }`, nf = { value: new THREE.Vector2() };
+  // haluskan di resolusi kecil (disimpan), lalu tempel ke layar dengan 4 contoh saja; keduanya tidak melewati tepi benda
+  const blur = new THREE.ShaderMaterial({ ...opts, vertexShader: vert, uniforms: { D: calc.uniforms.D, A: { value: ao.texture }, px: calc.uniforms.px, nf }, fragmentShader: `${edge}
+    void main() { float c = z(vUv), s = 0.0, w = 0.0; for (int i = -2; i < 2; i++) for (int j = -2; j < 2; j++) { vec2 u = vUv + vec2(i, j) * px; float k = exp(-abs(z(u) - c) * 6.0) + .0001; s += texture2D(A, u).r * k; w += k; } gl_FragColor = vec4(vec3(s / w), 1.0); }` });
+  const blend = new THREE.ShaderMaterial({ ...opts, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: vert, uniforms: { D: calc.uniforms.D, A: { value: soft.texture }, px: calc.uniforms.px, nf }, fragmentShader: `${edge}
+    void main() { float c = z(vUv), s = 0.0, w = 0.0; vec2 g = floor(vUv / px - .5), f = vUv / px - .5 - g; for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) { vec2 o = vec2(i, j), u = (g + o + .5) * px, b = mix(1.0 - f, f, o); float k = b.x * b.y * exp(-abs(z(u) - c) * 6.0) + .0001; s += texture2D(A, u).r * k; w += k; } gl_FragColor = vec4(mix(vec3(.3, .2, .22), vec3(1.0), s / w), 1.0); }` });
   const pass = (m, to) => { quad.material = m; R.setRenderTarget(to); R.render(stage, flat); };
   const mirrored = new THREE.Vector3(), aim = new THREE.Vector3(), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4(), up = new THREE.Vector3(0, 1, 0), BIAS = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
   return {
-    size(w, h, ratio, level) { const s = level > 1 ? Math.min(1, 1100 / w) : Math.min(.75, 420 / Math.max(w, h)); mirror.setSize(Math.max(4, w * s | 0), Math.max(4, h * s | 0)); const k = level > 1 ? 1 : 0, a = Math.max(4, w * k | 0), b = Math.max(4, h * k | 0); depth.setSize(a, b); ao.setSize(a, b); calc.uniforms.px.value.set(1 / a, 1 / b); },
+    size(w, h, ratio, level) { const s = level > 1 ? Math.min(1, 760 / w) : Math.min(.75, 360 / Math.max(w, h)); mirror.setSize(Math.max(4, w * s | 0), Math.max(4, h * s | 0)); const k = level > 1 ? .62 : 0, a = Math.max(4, w * k | 0), b = Math.max(4, h * k | 0); depth.setSize(a, b); ao.setSize(a, b); soft.setSize(a, b); calc.uniforms.px.value.set(1 / a, 1 / b); },
     reflect(S, cam, y, hide) { // S dilihat dari kamera yang dicerminkan pada bidang datar setinggi y
       if (cam.position.y <= y) return; cam.updateMatrixWorld();
       mcam.position.set(cam.position.x, 2 * y - cam.position.y, cam.position.z); aim.set(0, 0, -1).applyQuaternion(cam.quaternion).add(cam.position); aim.y = 2 * y - aim.y;
@@ -149,9 +156,10 @@ export function createEffects(R) {
       const was = hide.visible, on = shared.gfxMirrorOn.value; hide.visible = false; shared.gfxMirrorOn.value = 0; shared.gfxMirror.value = null; // tidak boleh membaca gambar yang sedang ditulis
       R.setRenderTarget(mirror); R.clear(); R.render(S, mcam); R.setRenderTarget(null); hide.visible = was; shared.gfxMirrorOn.value = on; shared.gfxMirror.value = mirror.texture;
     },
-    occlude(S, cam) {
+    occlude(S, cam, fresh) { // fresh = false: pakai lagi hitungan sebelumnya
+      if (!fresh) { pass(blend, null); return; }
       const mask = cam.layers.mask, auto = R.shadowMap.autoUpdate; cam.layers.set(0); S.overrideMaterial = plain; R.shadowMap.autoUpdate = false; R.setRenderTarget(depth); R.clear(); R.render(S, cam); S.overrideMaterial = null; cam.layers.mask = mask; R.shadowMap.autoUpdate = auto;
-      calc.uniforms.P.value.copy(cam.projectionMatrix); calc.uniforms.I.value.copy(cam.projectionMatrixInverse); blend.uniforms.nf.value.set(cam.near, cam.far); pass(calc, ao); pass(blend, null);
+      calc.uniforms.P.value.copy(cam.projectionMatrix); calc.uniforms.I.value.copy(cam.projectionMatrixInverse); nf.value.set(cam.near, cam.far); pass(calc, ao); pass(blur, soft); pass(blend, null);
     }
   };
 }

@@ -37,8 +37,9 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
 
   // arena di sekeliling meja
   let arena = null, arenaId = '';
+  let stale = 3; // berapa gambar lagi yang bayangan, pantulan, dan AO-nya harus dihitung penuh
   function setArena(id) {
-    if (id === arenaId) return; arenaId = id;
+    if (id === arenaId) return; arenaId = id; stale = 3;
     if (arena) { S.remove(arena.group); arena.dispose(); }
     arena = buildArena(id); S.add(arena.group);
     const [sky, ground, amb, col, power, pos] = arena.light; hemi.color.set(sky); hemi.groundColor.set(ground); hemi.intensity = amb; sun.color.set(col); sun.intensity = power; sun.position.set(...pos);
@@ -64,7 +65,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
   const people = [null, null, null, null], fans = [null], keys = [];
   function setPeople(list) { // avatar untuk posisi 1 (kiri), 2 (atas), 3 (kanan)
     list.forEach((av, k) => {
-      const i = k + 1, key = String(av); if (keys[i] === key) return; keys[i] = key;
+      const i = k + 1, key = String(av); if (keys[i] === key) return; keys[i] = key; stale = 3;
       if (people[i]) { S.remove(people[i]); disposePerson(people[i]); }
       const g = buildPerson(av); g.scale.setScalar(1.12); S.add(g); people[i] = g; sit(i);
     });
@@ -142,7 +143,7 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     const was = L; L = narrow ? TALL : WIDE; if (L !== was) { T.scale.set(L.table, 1, L.table); blobs[0].scale.setScalar(L.table); for (let i = 1; i < 4; i++) sit(i); glow.scale.setScalar(L.glowSize); setTurn(turnRel); }
     const ratio = Math.min([1.4, 1.75, 2][level], devicePixelRatio || 1); R.setPixelRatio(ratio); R.setSize(W, H, false); fx.size(W, H, ratio, level);
     cam.aspect = W / H; Object.assign(hcam, { right: W, top: H }); hcam.updateProjectionMatrix();
-    metrics(); go(menu, true); layoutHand(true);
+    metrics(); go(menu, true); layoutHand(true); stale = 3;
   }
 
   // ---- kartu di tanganku (piksel layar) ----
@@ -204,10 +205,10 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
       });
     });
   }
-  function clearTable() { for (const o of onTable.values()) S.remove(o); onTable.clear(); }
+  function clearTable() { stale = 3; for (const o of onTable.values()) S.remove(o); onTable.clear(); }
 
   function setCounts(counts, me) {
-    for (let r = 1; r < 4; r++) { const n = counts[(me + r) % 4]; fans[r].children.forEach((c, k) => { c.visible = k < n; const a = (k - (n - 1) / 2); c.position.set(a * .15, -(Math.abs(a) ** 1.7) * .012, k * .012); c.rotation.set(-.25, 0, -a * .055); c.scale.setScalar(.92); }); }
+    for (let r = 1; r < 4; r++) { const n = counts[(me + r) % 4]; fans[r].children.forEach((c, k) => { c.visible = k < n; const a = (k - (n - 1) / 2); c.position.set(a * .15, -(Math.abs(a) ** 1.7) * .012, k * .012); c.rotation.set(-.25, 0, -a * .055); c.scale.setScalar(.92); }); } stale = Math.max(stale, 1);
   }
   let turnRel = -1;
   function setTurn(rel) { turnRel = rel; glow.visible = rel >= 0; if (rel >= 0) glow.position.set(L.dir[rel][0] * L.glow, .012, L.dir[rel][1] * L.glow); }
@@ -261,14 +262,16 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     frameCb?.(labelPos, narrow, W);
   }
   // Satu gambar lengkap: pantulan dulu, lalu dunia, lalu ambient occlusion. Peta bayangan cukup dihitung sekali per frame.
-  let tick = 0;
+  let tick = 0, drawn = 0;
   function draw(c) {
-    const m = arena.mirror; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; tick++;
-    if (m && level && (level > 1 || tick % 2 || c !== cam)) fx.reflect(S, c, m.y, m.mesh);
-    R.setRenderTarget(null); R.clear(); R.render(S, c); if (level > 1 && c === cam) fx.occlude(S, c);
+    // Selama kartu atau kamera bergerak semuanya dihitung tiap gambar. Saat meja tenang, bayangan, pantulan, dan AO cukup dihitung sesekali.
+    const m = arena.mirror, live = c !== cam || busy() || stale > 0, due = n => live || tick % n === 0; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = due(level > 1 ? 3 : 5); tick++; if (stale > 0) stale--;
+    if (m && level && (c !== cam || stale > 0 || (live ? level > 1 || tick % 2 : menu ? tick % 2 : tick % (level > 1 ? 4 : 8) === 1))) { const r = sun.shadow.radius; sun.shadow.radius = .5; fx.reflect(S, c, m.y, m.mesh); sun.shadow.radius = r; }
+    R.setRenderTarget(null); R.clear(); R.render(S, c); if (level > 1 && c === cam) fx.occlude(S, c, menu || due(3));
   }
+  const busy = () => tw.size > 0 || camK < 1 || press?.moved;
   function setQuality(q) {
-    level = q; sun.shadow.map?.dispose(); sun.shadow.map = null; const s = q > 1 ? 2048 : 1024; sun.shadow.mapSize.set(s, s); sun.shadow.radius = q > 1 ? 2 : 1; shared.gfxMirrorOn.value = q ? 1 : 0;
+    level = q; sun.shadow.map?.dispose(); sun.shadow.map = null; const s = q > 1 ? 2048 : 1024; sun.shadow.mapSize.set(s, s); sun.shadow.radius = q > 1 ? 2 : 1; shared.gfxMirrorOn.value = q ? 1 : 0; stale = 3;
   }
   // Kalau rata-rata gambar di bawah 26 per detik selama 2,5 detik, mutu turun satu tingkat. Jeda panjang (tab tersembunyi) tidak dihitung.
   let since = 0, seen = 0, prev = 0;
@@ -279,7 +282,8 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     if (span / seen > 38) { setQuality(level - 1); resize(); since = 0; } else { since = now; seen = 0; }
   }
   setQuality(level); addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas); resize();
-  const loop = n => { watch(n); frame(n); if (!api.paused) requestAnimationFrame(loop); };
+  // Saat meja tenang cukup 30 gambar per detik, supaya HP tidak panas dan baterai awet.
+  const loop = n => { watch(n); if (busy() || stale > 0 || (menu && level > 1) || n - drawn > 30) { drawn = n; frame(n); } if (!api.paused) requestAnimationFrame(loop); };
   const api = { setHand, setTrick, clearTable, setCounts, setTurn, setPeople, portraits, setArena, arenaShot, setMenu: m => go(m), onFrame: f => frameCb = f, start: () => { api.paused = false; requestAnimationFrame(loop); }, frame, paused: false, handHeight: () => handH, quality: () => level };
   return api;
 }

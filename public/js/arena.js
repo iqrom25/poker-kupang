@@ -66,7 +66,7 @@ function pantai(k) {
   k.add(new THREE.CylinderGeometry(12.5, 12.5, .5, 64), [k.mat(0x6b3d24), k.mat(0xffffff, { map: k.tex(1024, 1024, planks(['#b9794a', '#ad6d40', '#c08352', '#a8683c'], '#7a4727')) }, GRAIN, 1.6), k.mat(0x6b3d24)], 0, -1.95, 0);
   k.palms([[-15, -11, 13, .07], [-20, -7, 10, .12], [-11, -16, 10, -.05], [16, -12, 14, -.08], [21, -9, 10.5, -.13], [12.5, -16.5, 9, .06]], -2.1);
   const posts = [[-9.5, 6, -6.5], [-3.8, 6, -10.6], [3.8, 6, -10.6], [9.5, 6, -6.5]]; for (const [x, , z] of posts) k.pole(.12, 8, 0x5b3520, x, 2.1, z); k.lamps(posts);
-  return { light: [0xfff0dc, 0x9a6a58, 2.1, 0xffd9a0, 2.3, [-9, 15, -5]], mirror: { mesh: sea, y: -2.2 }, update: t => { foam.position.z = -19 + Math.sin(t * .7) * .5; boat.rotation.z = Math.sin(t * .9) * .05; boat.position.x = -13 + Math.sin(t * .05) * 5; } };
+  return { light: [0xfff0dc, 0x9a6a58, 2.1, 0xffd9a0, 2.3, [-9, 15, -5]], moving: [sea, foam, boat], mirror: { mesh: sea, y: -2.2 }, update: t => { foam.position.z = -19 + Math.sin(t * .7) * .5; boat.rotation.z = Math.sin(t * .9) * .05; boat.position.x = -13 + Math.sin(t * .05) * 5; } };
 }
 
 function sekolah(k) { // ruang kelas
@@ -94,7 +94,7 @@ function sekolah(k) { // ruang kelas
   // jendela
   for (const s of [-1, 1]) { const X = s * 17; k.flat(46, 13, k.mat(wall), X, 4.7, 7, -s * PI / 2); k.box(.12, 4, 46, low, X - s * .06, .3, 7); for (const z of [-9.5, -2.5, 4.5]) { k.box(.3, 4.8, 5.2, 0xffffff, X - s * .1, 5.7, z); k.flat(4.7, 4.3, k.glow(0xbfe6f2), X - s * .28, 5.7, z, -s * PI / 2); k.box(.36, 4.4, .18, 0xffffff, X - s * .16, 5.7, z); k.box(.36, .18, 4.8, 0xffffff, X - s * .16, 5.7, z); } }
   for (const x of [-7, 7]) for (const z of [-6, 5]) k.box(.7, .12, 5, k.glow(0xffffff), x, 10.9, z);
-  return { mirror: { mesh: floor, y: FLOOR }, light: [0xffffff, 0xc9b48f, 2.1, 0xfff3d6, 1.6, [-8, 15, 4]] };
+  return { moving: [floor], mirror: { mesh: floor, y: FLOOR }, light: [0xffffff, 0xc9b48f, 2.1, 0xfff3d6, 1.6, [-8, 15, 4]] };
 }
 
 function ronda(k) { // malam di pos ronda
@@ -123,7 +123,7 @@ function ronda(k) { // malam di pos ronda
   k.banana(-15.5, -13, -3.3, 1.5, 0x3f7a45); k.banana(16, -14.5, -3.3, 1.7, 0x3a7040); k.banana(-23, -17, -3.3, 1.4, 0x3a7040);
   const lampPost = k.group(12, -3.3, -19.5); k.pole(.16, 12, 0x3b4256, 0, 6, 0, lampPost); k.box(2.4, .16, .16, 0x3b4256, -1.1, 12, 0, lampPost); k.ball(.42, k.glow(0xfff0b8), -2.2, 11.7, 0, lampPost); const pool = k.add(new THREE.CircleGeometry(5, 32), k.glow(0xffe29a, { transparent: true, opacity: .16, depthWrite: false }), 9.8, -3.22, -19.5); pool.rotation.x = -PI / 2;
   const flies = Array.from({ length: 12 }, (_, i) => k.ball(.09, k.glow(0xe6ff8a), -16 + i * 2.9, 0, -14 - i % 4 * 2));
-  return { mirror: { mesh: floor, y: FLOOR }, roof: rafters, light: [0xb9c6ff, 0x8a5a3a, 1.75, 0xffd08a, 2.3, [3, 15, 3]], update: t => flies.forEach((f, i) => { f.position.y = 1 + Math.sin(t * .8 + i * 2) * 1.6; f.position.x = -16 + i * 2.9 + Math.sin(t * .5 + i) * 1.5; f.scale.setScalar(.6 + Math.abs(Math.sin(t * 2 + i * 1.3)) * .8); }) };
+  return { moving: [floor, rafters, ...flies], mirror: { mesh: floor, y: FLOOR }, roof: rafters, light: [0xb9c6ff, 0x8a5a3a, 1.75, 0xffd08a, 2.3, [3, 15, 3]], update: t => flies.forEach((f, i) => { f.position.y = 1 + Math.sin(t * .8 + i * 2) * 1.6; f.position.x = -16 + i * 2.9 + Math.sin(t * .5 + i) * 1.5; f.scale.setScalar(.6 + Math.abs(Math.sin(t * 2 + i * 1.3)) * .8); }) };
 }
 function G_points(k, pos) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); k.G.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false }))); }
 
@@ -150,7 +150,26 @@ function teras(k) { // teras rumah di siang hari
   for (const s of [-1, 1]) { k.box(.4, .3, 26, 0xffffff, s * 13.7, FLOOR + 2.7, 2); for (let i = 0; i < 14; i++) k.pole(.17, 2.6, 0xffffff, s * 13.7, FLOOR + 1.3, -10 + i * 1.9); k.box(.7, 11.7, .7, 0xffffff, s * 13.7, 4.1, 8); }
   k.palms([[-24, -16, 15, .06], [-31, -8, 12, -.08], [25, -15, 14, -.05], [33, -20, 16, .08]], -2.6, 1.15); k.banana(-20, -8, -2.6, 1.7); k.banana(20.5, -9, -2.6, 1.6);
   for (const [x, z, c] of [[-18, -2, 0xd6417f], [18.4, -3, 0xe0662b]]) for (let i = 0; i < 9; i++) { k.ball(1.1, 0x4d8a3c, x + Math.cos(i * 2.4) * 1.4, -1.6 + i % 3 * .9, z + Math.sin(i * 2.4) * 1.4); for (let j = 0; j < 3; j++) k.ball(.28, c, x + Math.cos(i * 2.4 + j) * 2.3, -.9 + (i + j) % 4 * .7, z + Math.sin(i * 2.4 + j) * 2.3); }
-  return { mirror: { mesh: floor, y: FLOOR + .01 }, roof: eaves, light: [0xf4fbff, 0xb9835a, 2.4, 0xfff0cc, 2.2, [-9, 16, 7]], update: t => { cage.rotation.z = Math.sin(t * 1.1) * .04; bird.position.y = Math.abs(Math.sin(t * 2.3)) > .96 ? .16 : 0; bird.rotation.y = Math.sin(t * .6) > 0 ? 0 : PI; } };
+  return { moving: [floor, eaves, cage], mirror: { mesh: floor, y: FLOOR + .01 }, roof: eaves, light: [0xf4fbff, 0xb9835a, 2.4, 0xfff0cc, 2.2, [-9, 16, 7]], update: t => { cage.rotation.z = Math.sin(t * 1.1) * .04; bird.position.y = Math.abs(Math.sin(t * 2.3)) > .96 ? .16 : 0; bird.rotation.y = Math.sin(t * .6) > 0 ? 0 : PI; } };
+}
+
+// Menyatukan semua benda diam yang bahannya sama menjadi satu bentuk, supaya HP tidak perlu menggambar ratusan benda satu per satu.
+function mergeStill(G, moving) {
+  const bins = new Map(), skip = new Set(moving); G.updateMatrixWorld(true);
+  (function walk(o) { if (skip.has(o)) return; if (o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.material.transparent && o.geometry.attributes.uv) { const k = [o.material.uuid, o.castShadow, o.receiveShadow, o.layers.mask].join(); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(o); } o.children.forEach(walk); })(G);
+  for (const list of bins.values()) {
+    if (list.length < 2) continue; let v = 0, n = 0; for (const { geometry: g } of list) { v += g.attributes.position.count; n += g.index ? g.index.count : g.attributes.position.count; }
+    const pos = new Float32Array(v * 3), nor = new Float32Array(v * 3), uv = new Float32Array(v * 2), idx = new Uint32Array(n); let a = 0, b = 0;
+    for (const o of list) {
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld), c = g.attributes.position.count; pos.set(g.attributes.position.array, a * 3); nor.set(g.attributes.normal.array, a * 3); uv.set(g.attributes.uv.array, a * 2);
+      if (g.index) for (let i = 0; i < g.index.count; i++) idx[b++] = g.index.getX(i) + a; else for (let i = 0; i < c; i++) idx[b++] = a + i;
+      a += c; g.dispose();
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const m = new THREE.Mesh(geo, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; m.layers.mask = list[0].layers.mask;
+    for (const o of list) { o.geometry.dispose(); if (o.children.length) o.geometry = new THREE.BufferGeometry(); else o.removeFromParent(); } G.add(m);
+  }
+  G.traverse(o => { if (![...skip].some(s => { for (let p = o; p; p = p.parent) if (p === s) return true; return false; })) o.matrixAutoUpdate = false; }); // matriksnya tidak akan berubah lagi
 }
 
 const BUILD = { pantai, sekolah, ronda, teras };
@@ -158,5 +177,6 @@ export function buildArena(id) {
   const k = kit(), r = (BUILD[id] || pantai)(k), move = r.update || (() => {});
   // di HP kamera lebih tinggi dari atap, jadi atapnya disembunyikan
   k.G.traverse(o => { const m = [o.material].flat()[0]; if (m && (m.transparent || m.side === THREE.BackSide || o.isPoints || o.isLine)) o.layers.set(1); });
+  mergeStill(k.G, r.moving);
   return { group: k.G, light: r.light, mirror: r.mirror, update(t, eye) { move(t); if (r.roof) r.roof.visible = eye.y < 8.5; }, dispose() { k.G.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.normalMap?.dispose(); m.alphaMap?.dispose(); m.dispose(); } }); } };
 }
