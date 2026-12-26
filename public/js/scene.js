@@ -14,7 +14,7 @@ function canvasTex(w, h, draw) {
 // Posisi relatif dari sudut pandangku: 0 aku (bawah), 1 kiri, 2 atas, 3 kanan = searah jarum jam.
 const DIR = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 
-export async function createScene(canvas, { onTap, onHover }) {
+export async function createScene(canvas, { onTap, onReorder }) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.autoClear = false; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .1, 300);
@@ -150,7 +150,7 @@ export async function createScene(canvas, { onTap, onHover }) {
 
   // ---- kartu di tanganku (piksel layar) ----
   let hand = [], sel = new Set(), playable = null, focus = -1, M = {};
-  const hm = new Map(); let hovered = -1;
+  const hm = new Map(); let hovered = -1, press = null;
   function metrics() {
     const n = Math.max(hand.length, 1), rows = W < 640 && n > 7 && H > 560 ? 2 : 1, per = Math.ceil(n / rows);
     let cw = rows === 2 || W < 640 ? Math.min(W * .19, 88) : Math.min(116, H * .15); cw = Math.min(cw, H * .17);
@@ -170,11 +170,12 @@ export async function createScene(canvas, { onTap, onHover }) {
     metrics();
     hand.forEach((c, i) => { const m = hm.get(c); if (!m) return; const s = slot(i); m.material = playable && !playable.has(c) && !sel.has(c) ? cards.dim : cards.hud;
       const to = { p: s.p, q: new THREE.Quaternion().setFromAxisAngle(Z, s.r), s: M.cw }; m.userData.to = to;
+      if (press?.moved && press.c === c) { for (const t of tw) if (t.o === m) tw.delete(t); m.position.set(press.x, press.y, 60); m.quaternion.identity(); m.scale.setScalar(M.cw * 1.1); m.userData.fresh = false; return; }
       if (snap) { for (const t of tw) if (t.o === m) tw.delete(t); m.position.copy(to.p); m.quaternion.copy(to.q); m.scale.setScalar(to.s); }
       else tween(m, to, m.userData.fresh ? 420 : 200, { delay: m.userData.fresh ? i * 38 : 0 }); m.userData.fresh = false; });
   }
   function setHand(h, playSet, selected, focusIndex = -1) {
-    hand = h; playable = playSet; sel = selected; focus = focusIndex;
+    hand = h; if (press && !h.includes(press.c)) press = null; playable = playSet; sel = selected; focus = focusIndex;
     for (const [c, m] of hm) if (!h.includes(c)) { hud.remove(m); hm.delete(c); }
     for (const c of h) if (!hm.has(c)) { const m = cards.hand(c); m.position.set(W / 2, H * .6, 40); m.scale.setScalar(M.cw * .6 || 40); m.userData.fresh = true; hud.add(m); hm.set(c, m); }
     layoutHand();
@@ -219,8 +220,27 @@ export async function createScene(canvas, { onTap, onHover }) {
     for (let i = hand.length - 1; i >= 0; i--) { const m = hm.get(hand[i]), t = m?.userData.to; if (!t) continue; const dx = x - t.p.x, dy = y - t.p.y; if (Math.abs(dx) < M.cw / 2 && Math.abs(dy) < M.ch / 2) return hand[i]; }
     return -1;
   }
-  canvas.addEventListener('pointerdown', e => { const c = hit(e); if (c >= 0) onTap(c); });
-  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const c = hit(e); canvas.style.cursor = c >= 0 ? 'pointer' : ''; if (c !== hovered) { hovered = c; layoutHand(); } });
+  // Ketuk = pilih, geser = pindahkan kartu. Susunan baru dikirim setiap kali kartu melewati tempat kartu lain.
+  const xy = e => { const b = canvas.getBoundingClientRect(); return { x: e.clientX - b.left, y: H - (e.clientY - b.top) }; };
+  canvas.addEventListener('pointerdown', e => {
+    if (press || e.button) return; const c = hit(e); if (c < 0) return;
+    const p = xy(e), m = hm.get(c); press = { id: e.pointerId, c, x0: p.x, y0: p.y, dx: m.position.x - p.x, dy: m.position.y - p.y, x: 0, y: 0, moved: false };
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* penunjuk sudah lepas */ }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (press) {
+      if (e.pointerId !== press.id) return; const p = xy(e);
+      if (!press.moved && Math.hypot(p.x - press.x0, p.y - press.y0) < 9) return;
+      press.moved = true; hovered = -1; canvas.style.cursor = 'grabbing'; press.x = p.x + press.dx; press.y = p.y + press.dy;
+      let best = 0, near = Infinity; hand.forEach((_, i) => { const q = slot(i).p, d = Math.hypot(press.x - q.x, press.y - q.y); if (d < near) { near = d; best = i; } });
+      const from = hand.indexOf(press.c);
+      if (best !== from) { const h = hand.filter(c => c !== press.c); h.splice(best, 0, press.c); onReorder(h); } else layoutHand();
+      return;
+    }
+    if (e.pointerType === 'touch') return; const c = hit(e); canvas.style.cursor = c >= 0 ? 'pointer' : ''; if (c !== hovered) { hovered = c; layoutHand(); }
+  });
+  const release = tap => e => { if (!press || e.pointerId !== press.id) return; const { c, moved } = press; press = null; canvas.style.cursor = ''; if (moved) layoutHand(); else if (tap && hm.has(c)) onTap(c); };
+  canvas.addEventListener('pointerup', release(true)); canvas.addEventListener('pointercancel', release(false));
   canvas.addEventListener('pointerleave', () => { if (hovered >= 0) { hovered = -1; layoutHand(); } });
 
   const tmp = V(0, 0, 0);

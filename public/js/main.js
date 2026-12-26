@@ -9,6 +9,7 @@ const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('pk.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('pk.' + k) : localStorage.setItem('pk.' + k, JSON.stringify(v)); } catch { /* tanpa simpanan */ } } };
 let cfg = E.cleanCfg(store.get('cfg', {})), sortBy = store.get('sort', 'rank'), sound = store.get('sound', true);
 let solo = null, link = null, v = null, sel = new Set(), focus = -1, playable = null, warnT = 0, deadline = 0, limit = 0, scene, lastSeq = -1;
+let manual = null; // susunan kartu hasil geser sendiri; null = ikut urutan otomatis
 
 // ---------- pengaturan ----------
 // Pilihan `null` berarti mati/nyala, ditampilkan sebagai switch.
@@ -51,7 +52,7 @@ $('rules').innerHTML = suitHtml(`<h3>Tujuan</h3><p>Empat pemain berlomba menghab
 <h3>Jalannya permainan</h3><ul><li>Di ronde pertama semua kartu 3 dibuang, lalu pemegang 4♣ membuka. 4♣ boleh keluar sendiri atau dalam kombinasi, misalnya 44 atau 456.</li><li>Giliran berjalan searah jarum jam. Lawan kartu di meja dengan kartu yang lebih besar dan bergambar sama, atau skip.</li><li>Pemain yang skip menunggu sampai meja bersih.</li><li>Kalau tidak ada yang melawan, pemilik kartu terakhir bebas membuka lagi. Kalau kartunya sudah habis, pemain di sebelahnya yang membuka.</li><li>Ronde selanjutnya dibuka juara 1 dengan kartu apa saja.</li></ul>
 <h3>Urutan kartu</h3><p>3 sampai K, lalu A, 2, dan Joker. Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠. Joker boleh membuka, kecuali di putaran pertama ronde.</p>
 <h3>Kombinasi</h3><ul><li>Pair: dua kartu senilai</li><li>3 of a kind: tiga kartu senilai</li><li>Seri: minimal tiga kartu berurutan segambar, paling tinggi K</li><li>4 of a kind: empat kartu senilai</li></ul><p>Kombinasi dilawan kombinasi sejenis yang lebih besar dan bergambar sama. Contoh: 5♣5♦ dilawan 8♣8♦. Seri dilawan seri dengan jumlah kartu yang sama.</p>
-<h3>Kendali</h3><p>Ketuk kartu untuk memilih. Di keyboard: panah untuk pindah, spasi untuk memilih, Enter untuk main, S untuk skip.</p>`);
+<h3>Kendali</h3><p>Ketuk kartu untuk memilih. Geser kartu untuk menyusunnya sesukamu, lalu tekan tombol Urut kalau ingin rapi otomatis lagi. Di keyboard: panah untuk pindah, Shift + panah untuk menggeser kartu, spasi untuk memilih, Enter untuk main, S untuk skip.</p>`);
 
 // ---------- suara ----------
 let ac;
@@ -69,7 +70,7 @@ function screen(s) {
   if (s === 'home') { const n = store.get('net', null); $('resume').hidden = !n && !store.get('save', null); $('resume').textContent = n ? `Kembali ke ruang ${n.code}` : 'Lanjutkan permainan'; }
 }
 function goHome(msg = '', leave = true) {
-  clearTimeout(solo?.timer); link?.close(leave); if (link) store.set('net', null); solo = link = v = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1);
+  clearTimeout(solo?.timer); link?.close(leave); if (link) store.set('net', null); solo = link = v = manual = null; lastSeq = -1; sel.clear(); scene.clearTable(); scene.setHand([], null, sel); scene.setTurn(-1);
   $('result').open && $('result').close(); $('homemsg').textContent = msg; screen('home');
 }
 // Main lawan bot: ruang yang sama seperti di server, dijalankan di browser ini.
@@ -93,7 +94,7 @@ function onView(state) {
   limit = v.limit ? v.cfg.timer * 1000 : 0; deadline = limit ? performance.now() + v.wait : 0;
   if (fresh) {
     for (const c of [...sel]) if (!v.hand.includes(c)) sel.delete(c);
-    if (old?.round !== v.round) { sel.clear(); focus = -1; scene.clearTable(); if ($('result').open) $('result').close(); }
+    if (old?.round !== v.round || v.phase === 'discard' && old.phase !== 'discard') { sel.clear(); focus = -1; manual = null; scene.clearTable(); if ($('result').open) $('result').close(); }
     if (v.phase === 'discard') { const t = v.threes.map((c, i) => c.length ? `${names(i)}: ${cardsText(c)}` : '').filter(Boolean).join(', '); toast('Semua kartu 3 dibuang. ' + t, 3100); }
     if (v.phase === 'gift') toast(v.me === v.gift.from ? 'Kamu juara 4: beri kartu terbesarmu ke ' + names(v.gift.to) : `${names(v.gift.from)} memberi kartu terbesar ke ${v.me === v.gift.to ? 'kamu' : names(v.gift.to)}`);
     if (old?.phase === 'gift' && v.phase === 'play' && v.giftCard !== null) toast(v.me === v.gift.to ? `Kamu menerima ${E.cardLabel(v.giftCard)}` : `Kamu memberi ${E.cardLabel(v.giftCard)}`);
@@ -109,6 +110,7 @@ const ctx = () => ({ cfg: v.cfg, pile: v.pile, round: v.round, opening: v.openin
 const myTurn = () => v?.phase === 'play' && v.turn === v.me;
 const myGift = () => v?.phase === 'gift' && v.turn === v.me;
 function sorted() {
+  if (manual) return [...manual.filter(c => v.hand.includes(c)), ...v.hand.filter(c => !manual.includes(c))];
   return [...v.hand].sort(sortBy === 'rank' ? (a, b) => E.rank(a) - E.rank(b) || a - b : (a, b) => (E.isJoker(a) ? 9 : [1, 0, 3, 2][E.suit(a)]) - (E.isJoker(b) ? 9 : [1, 0, 3, 2][E.suit(b)]) || E.rank(a) - E.rank(b));
 }
 function status() {
@@ -133,7 +135,7 @@ function render(fresh) {
     if (v.passed[i] && pos < 0 && v.phase === 'play') { const e = document.createElement('em'); e.textContent = 'Skip'; t.append(e); }
     t.className = 'tag' + (pos >= 0 ? ' out' : v.turn === i && ['play', 'gift'].includes(v.phase) ? ' on' : '');
   }
-  $('sort').textContent = sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
+  $('sort').textContent = manual ? 'Urut: bebas' : sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
   const c = [...sel], chk = mine && c.length ? E.check(ctx(), v.hand, c) : null, p = chk?.play || (c.length ? E.classify(c, v.cfg) : null);
   $('play').disabled = !(mine || gift) || !c.length; $('skip').disabled = !mine || !v.pile; $('hint').disabled = !mine && !gift;
   $('play').textContent = gift ? 'Berikan' : p && p.type !== 'single' ? `Mainkan ${E.TYPE_NAMES[p.type].replace(' of a kind', ' sama')}` : 'Mainkan';
@@ -199,10 +201,11 @@ let quitT = 0; $('quit').onclick = () => { if (solo) return goHome(); if (Date.n
 $('opencfg').onclick = $('lobbycfg').onclick = () => openCfg(cfg, true); $('openhelp').onclick = $('help2').onclick = () => $('help').showModal();
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close()); $('result').addEventListener('cancel', e => e.preventDefault());
 $('play').onclick = doPlay; $('skip').onclick = doSkip; $('hint').onclick = doHint;
-$('sort').onclick = () => { sortBy = sortBy === 'rank' ? 'suit' : 'rank'; store.set('sort', sortBy); render(false); };
+$('sort').onclick = () => { if (manual) manual = null; else sortBy = sortBy === 'rank' ? 'suit' : 'rank'; store.set('sort', sortBy); render(false); };
 const sndText = () => $('snd').textContent = sound ? 'Suara: nyala' : 'Suara: mati'; $('snd').onclick = () => { sound = !sound; store.set('sound', sound); sndText(); }; sndText();
 addEventListener('keydown', e => {
   if (document.body.dataset.screen !== 'game' || document.querySelector('dialog[open]') || !v) return; const h = sorted(), n = h.length;
+  if (e.shiftKey && focus >= 0 && focus < n && /^Arrow(Left|Right)$/.test(e.key)) { const to = focus + (e.key === 'ArrowRight' ? 1 : -1); if (to >= 0 && to < n) { h.splice(to, 0, h.splice(focus, 1)[0]); manual = h; focus = to; render(false); } return; }
   if (e.key === 'ArrowRight') focus = (focus + 1) % n; else if (e.key === 'ArrowLeft') focus = (focus - 1 + n) % n;
   else if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
   else if (e.key === ' ' && focus >= 0 && h[focus] !== undefined) return e.preventDefault(), tap(h[focus]); else if (e.key === 'Enter') return doPlay(); else if (e.key.toLowerCase() === 's') return doSkip(); else return;
@@ -211,7 +214,7 @@ addEventListener('keydown', e => {
 
 $('name').value = store.get('name', ''); const hash = normCode(location.hash.slice(1)); if (hash.length === 5) $('room').value = hash;
 try {
-  scene = await createScene($('stage'), { onTap: tap });
+  scene = await createScene($('stage'), { onTap: tap, onReorder: h => { manual = h; render(false); } });
   scene.onFrame((pos, narrow, W) => {
     if (document.body.dataset.screen !== 'game') return;
     for (let r = 1; r < 4; r++) { const t = $('tag' + r), [x, y] = pos(r), w = t.offsetWidth / 2 + 6; t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`; }
