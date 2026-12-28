@@ -1,0 +1,13 @@
+// Efek suara permainan, dibuat langsung di browser tanpa file audio.
+const NADA = { turn: [587, 880], win: [523, 659, 784, 1047], skip: [240], chat: [988], tick: [1320] };
+export type Efek = 'card' | keyof typeof NADA;
+let ac: AudioContext | undefined;
+export function sfx(kind: Efek) {
+  try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { return; }
+  const t = ac.currentTime;
+  if (kind === 'card') {
+    const g = ac.createGain(), b = ac.createBuffer(1, 2600, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; s.buffer = b; g.gain.value = .5; s.connect(f).connect(g).connect(ac.destination); s.start(t); return;
+  }
+  NADA[kind].forEach((f, i) => { const o = ac!.createOscillator(), h = ac!.createGain(), a = t + i * .11; o.type = 'triangle'; o.frequency.value = f; h.gain.setValueAtTime(0, a); h.gain.linearRampToValueAtTime(.13, a + .01); h.gain.exponentialRampToValueAtTime(.001, a + .4); o.connect(h).connect(ac!.destination); o.start(a); o.stop(a + .42); });
+}

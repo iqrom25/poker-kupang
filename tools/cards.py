@@ -1,4 +1,4 @@
-"""Menyusun gambar kartu menjadi satu atlas untuk permainan: python3 tools/cards.py <folder gambar> public/img/cards.webp
+"""Menyusun gambar kartu menjadi satu atlas untuk permainan: python3 tools/cards.py <folder gambar> packages/bersama/aset/cards.webp
 Folder berisi sekop.jpg, keriting.jpg, wajik.jpg, hati.jpg (masing-masing A 2..7 lalu 8 9 10 J Q K), joker.jpg (merah lalu hitam), dan punggung.jpg.
 Angka dan gambar di pojok dibesarkan, karena di tangan hanya pojok kartu yang terlihat. Joker dan punggung dipakai apa adanya."""
 import sys
@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 SRC, OUT = sys.argv[1], sys.argv[2]
-W, H, COLS, ROWS = 256, 358, 8, 7  # sama dengan public/js/cards.js
+W, H, COLS, ROWS = 256, 358, 8, 7  # sama dengan packages/bersama/src/cards.js
 SUITS = ['wajik', 'keriting', 'hati', 'sekop']
 
 

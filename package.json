@@ -1,7 +1,15 @@
 {
-  "name": "poker-kupang",
+  "name": "dudumain",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20.11" },
-  "scripts": { "start": "node dev/server.mjs", "test": "node test/engine.test.js && node test/room.test.js && node test/mic.test.js && node test/pile.test.js && node test/shuffle.test.js" }
+  "packageManager": "bun@1.4.5",
+  "engines": { "node": ">=22.17" },
+  "workspaces": ["apps/*", "games/*", "packages/*"],
+  "scripts": {
+    "dev": "bun run --cwd apps/web dev",
+    "build": "bun run --cwd apps/web build",
+    "preview": "bun run --cwd apps/web preview",
+    "check": "bun run --cwd apps/web check",
+    "test": "bun run --parallel --filter '*' test"
+  }
 }

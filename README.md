@@ -27,29 +27,29 @@ Brave bisa memblokir sambungan langsung. Tanpa TURN, ubah **WebRTC IP handling p
 
 ## Menjalankan di komputer sendiri
 
-Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
+Butuh [Bun](https://bun.sh) 1.4 dan Node.js 22.17 atau lebih baru.
 
-    npm start   # http://localhost:3000, ruang disimpan di memori
-    npm test    # aturan, simulasi bot, dan API main bersama
+    bun install
+    bun run dev      # http://localhost:3000, ruang main bersama disimpan di memori
+    bun run test     # aturan, simulasi bot, kocokan, penyaring mic, dan API main bersama
+    bun run check    # pemeriksaan tipe TypeScript dan Svelte
+    bun run build    # hasilnya di apps/web/build
 
 ## Susunan kode
 
-| File | Isi |
+Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Svelte dan SvelteKit, adegan 3D-nya Three.js langsung.
+
+| Folder | Isi |
 | --- | --- |
-| `public/index.html`, `css/depan.css` | Halaman depan Dudumain: pilihan permainan, cara main, main bareng, tempat main, tanya jawab. Permainan baru ditambahkan sebagai satu `<article>` dengan halamannya sendiri |
-| `public/kupang.html`, `css/style.css` | Halaman Poker Kupang |
-| `public/js/engine.js` | Semua aturan permainan dan pengaturan |
-| `public/js/bot.js` | Cara bot memilih kartu |
-| `public/js/room.js` | Kursi, giliran bot, batas waktu; dipakai browser dan server |
-| `public/js/scene.js`, `cards.js` | Panggung 3D dan gambar kartu |
-| `public/js/arena.js` | Empat arena: pantai, sekolah, pos ronda, teras rumah |
-| `public/js/chat.js` | Chat dan emot saat main bersama |
-| `public/js/voice.js` | Obrolan suara: mic, audio, dan sambungan antar pemain |
-| `public/js/miccore.js`, `micworklet.js` | Penyaring mic: RNNoise membuang bising, gerbang menahan gema speaker, penguat menyamakan kerasnya suara |
-| `public/js/pile.js` | Letak kartu di tumpukan meja |
-| `public/js/avatar.js`, `person.js` | Pilihan avatar dan pembuat tokoh 3D |
-| `public/js/main.js`, `net.js` | Tampilan dan sambungan ke server |
-| `api/room.js` | Fungsi Vercel: menyimpan ruang di Redis dan memeriksa setiap langkah |
+| `apps/web` | Situs Dudumain: halaman depan (`src/routes/+page.svelte`) dan satu halaman untuk tiap permainan |
+| `games/kupang` | Poker Kupang: aturan (`engine.js`), bot (`bot.js`), ruang dan giliran (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
+| `packages/bersama` | Dipakai semua permainan: dek kartu, avatar, arena, meja 3D (`scene.js`), chat, suara, dan sambungan ke server |
+| `packages/server` | Layanan ruang main bersama, tanpa ketergantungan pada Vercel |
+| `api/room.js` | Fungsi Vercel yang menghubungkan layanan itu dengan Redis |
+
+Menambah permainan: buat `games/<nama>`, tambahkan halamannya di `apps/web/src/routes/<nama>`, lalu tambahkan satu `<article>` di halaman depan.
+
+Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sveltekit-reload`), karena gaya tampilan keduanya terpisah dan adegan 3D perlu dibersihkan.
 
 ## Aturan yang dipakai
 
@@ -69,4 +69,4 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 
 ## Gambar kartu
 
-`public/img/cards.webp` berisi 52 kartu, 2 joker, dan punggungnya dalam satu gambar. Untuk menggantinya, siapkan gambar tiap kelompok lalu jalankan `tools/cards.py` (petunjuk ada di dalamnya).
+`packages/bersama/aset/cards.webp` berisi 52 kartu, 2 joker, dan punggungnya dalam satu gambar. Untuk menggantinya, siapkan gambar tiap kelompok lalu jalankan `tools/cards.py` (petunjuk ada di dalamnya).
