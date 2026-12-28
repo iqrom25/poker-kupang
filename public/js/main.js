@@ -289,7 +289,7 @@ $('solo').onclick = () => { runSolo(Room.createRoom({ cfg, name: myName(), av: m
 $('resume').onclick = () => { const n = store.get('net', null), s = store.get('save', null); if (n) online('Menyambung…', () => resumeOnline(n.code, n.token, hooks)); else if (s) { runSolo(s); solo.show(); } };
 $('create').onclick = () => online('Membuat ruang…', () => createOnline(myName(), myAv, cfg, hooks));
 $('joinform').onsubmit = e => { e.preventDefault(); const code = normCode($('room').value); if (code.length !== 5) { $('homemsg').textContent = 'Kode undangan terdiri dari 5 huruf atau angka.'; return; } online('Menyambung…', () => joinOnline(code, myName(), myAv, hooks)); };
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText(`Ayo main Poker Kupang! Kode undangan: ${v.code}\n${location.origin}/#${v.code}`); $('copy').textContent = 'Tersalin'; } catch { $('copy').textContent = 'Salin kode di atas secara manual'; } setTimeout(() => $('copy').textContent = 'Salin undangan', 2000); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(`Ayo main Poker Kupang di Dudumain! Kode undangan: ${v.code}\n${location.origin}/kupang#${v.code}`); $('copy').textContent = 'Tersalin'; } catch { $('copy').textContent = 'Salin kode di atas secara manual'; } setTimeout(() => $('copy').textContent = 'Salin undangan', 2000); };
 $('start').onclick = () => send({ a: 'next' }); $('next').onclick = () => send({ a: v.phase === 'over' ? 'again' : 'next' });
 $('leave').onclick = $('resquit').onclick = () => goHome();
 let quitT = 0; $('quit').onclick = () => { if (solo) return goHome(); if (Date.now() - quitT < 3000) return goHome(); quitT = Date.now(); toast('Tekan Keluar sekali lagi. Tempatmu diganti bot.'); };

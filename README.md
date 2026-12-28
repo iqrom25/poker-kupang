@@ -1,4 +1,8 @@
-# Poker Kupang
+# Dudumain
+
+Situs untuk beberapa permainan kartu. Halaman depannya memuat pilihan permainan, dan permainan pertamanya Poker Kupang (`/kupang`).
+
+## Poker Kupang
 
 Game kartu 3D untuk 4 pemain dengan Three.js. Bisa melawan bot, atau bersama teman lewat kode undangan tanpa akun.
 
@@ -32,6 +36,8 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 
 | File | Isi |
 | --- | --- |
+| `public/index.html`, `css/depan.css` | Halaman depan Dudumain. Permainan baru ditambahkan sebagai satu `<article>` dengan halamannya sendiri |
+| `public/kupang.html`, `css/style.css` | Halaman Poker Kupang |
 | `public/js/engine.js` | Semua aturan permainan dan pengaturan |
 | `public/js/bot.js` | Cara bot memilih kartu |
 | `public/js/room.js` | Kursi, giliran bot, batas waktu; dipakai browser dan server |

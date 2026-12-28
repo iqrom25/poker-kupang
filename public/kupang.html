@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Dudumain</title>
+<meta name="claude:search" content="Game kartu 3D Poker Kupang untuk empat pemain, melawan bot atau bersama teman lewat kode undangan. Pemain menghabiskan kartu di tangan dengan satuan, 2 daun, 3 daun, seri, dan 4 daun untuk menjadi juara 1 sampai 4. Meja bertaplak tenun ikat di tepi pantai saat matahari terbenam. Mirip capsa banting atau Big Two.">
+<meta name="description" content="Main kartu gratis di browser, lawan bot atau bareng teman lewat kode undangan. Tanpa uang, tanpa taruhan.">
+<meta property="og:site_name" content="Dudumain"><meta property="og:title" content="Kamu diajak main kartu di Dudumain"><meta property="og:type" content="website">
+<meta property="og:description" content="Main kartu gratis di browser, lawan bot atau bareng teman lewat kode undangan. Tanpa uang, tanpa taruhan.">
+<link rel="icon" href="img/ikon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-screen="load">
+<canvas id="stage" aria-label="Meja permainan Poker Kupang"></canvas>
+
+<main id="home">
+  <a id="depan" href="index.html">Semua permainan</a>
+  <h1>Poker Kupang</h1>
+  <p id="loading">Menyiapkan meja…</p>
+  <div id="homeform" hidden>
+    <div class="who"><button id="face" class="face" aria-label="Pilih avatar"><img alt=""><span>Ganti</span></button><div><label for="name">Nama kamu</label><input id="name" maxlength="14" autocomplete="nickname" placeholder="Nama di meja"></div></div>
+    <button id="solo" class="big">Main lawan bot</button>
+    <button id="resume" hidden>Lanjutkan permainan</button>
+    <button id="create">Buat ruang bersama teman</button>
+    <form id="joinform"><label for="room">Punya kode undangan?</label><div class="row"><input id="room" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button id="join">Gabung</button></div></form>
+    <div class="row"><button id="opencfg" class="quiet">Pengaturan</button><button id="openhelp" class="quiet">Cara main</button></div>
+    <p id="homemsg" role="alert"></p>
+  </div>
+</main>
+
+<section id="lobby" hidden>
+  <p>Kode undangan</p>
+  <div id="code"></div>
+  <button id="copy">Salin undangan</button>
+  <ol id="seats"></ol>
+  <p id="cfgline"></p>
+  <button id="start" class="big">Mulai</button>
+  <p id="waiting">Menunggu pemilik ruang memulai.</p>
+  <div class="row"><button id="lobbycfg" class="quiet">Pengaturan</button><button id="lobbyface" class="quiet">Avatar</button><button id="leave" class="quiet">Keluar</button></div>
+</section>
+
+<div id="hud" hidden>
+  <header><div id="mine"><b id="roundno"></b><span id="mypts"></span></div><span id="flags"></span><button id="snd" class="mini"></button><button id="help2" class="mini">Aturan</button><button id="reset" class="mini" hidden>Reset</button><button id="quit" class="mini">Keluar</button></header>
+  <div class="tag" id="tag1"></div><div class="tag" id="tag2"></div><div class="tag" id="tag3"></div>
+  <div id="shown" role="status" hidden><h2></h2><ol></ol><p>Tidak ada J, Q, K, atau joker. Kartu dikocok ulang sebentar lagi.</p></div>
+  <p id="toast" role="status"></p>
+  <div id="bar">
+    <div class="tag" id="tag0"></div>
+    <div id="say"><p id="status" aria-live="polite"></p><b id="clock" role="timer" hidden></b></div>
+    <div class="row"><button id="sort" class="quiet"></button><button id="hint" class="quiet">Saran</button><button id="skip">Skip</button><button id="play" class="big">Mainkan</button><button id="askno" hidden>Lanjut main</button><button id="askyes" class="big" hidden>Kocok ulang</button></div>
+  </div>
+</div>
+
+<p class="say" id="say0" hidden></p><p class="say" id="say1" hidden></p><p class="say" id="say2" hidden></p><p class="say" id="say3" hidden></p>
+<div id="social" hidden>
+  <p class="say" id="peek" hidden></p>
+  <button id="audio" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="yes" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button id="mic" class="round" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21"/><path class="no" d="M4 4l16 16"/></svg></button>
+  <button id="emote" class="round" aria-label="Kirim emot" aria-expanded="false" aria-controls="emotes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.4 3 4 3s3-1 4-3M9 9.5v.01M15 9.5v.01"/></svg></button>
+  <button id="chatbtn" class="round" aria-label="Chat" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><i id="unread" hidden></i></button>
+  <div id="emotes" hidden></div>
+  <div id="micbox" role="status" hidden><p id="micnote"></p><div id="micpick"><div id="miclevel"><i></i></div><label for="micdev">Mic yang dipakai</label><select id="micdev"></select></div><button id="micok" class="quiet">Tutup</button></div>
+</div>
+<section id="chat" aria-label="Chat" hidden>
+  <header><h2>Chat</h2><button id="chatclose" class="quiet">Tutup</button></header>
+  <p id="chatempty">Belum ada pesan. Sapa temanmu dulu.</p><ol id="chatlog" aria-live="polite"></ol>
+  <form id="chatform" class="row"><input id="chattext" maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="Tulis pesan" placeholder="Tulis pesan"><button class="big">Kirim</button></form>
+</section>
+
+<dialog id="result"><h2></h2><ol></ol><p id="resnote"></p><div class="row"><button id="next" class="big"></button><button id="resreset" class="quiet" hidden>Ke lobby</button><button id="resquit" class="quiet">Ke menu</button></div></dialog>
+<dialog id="cfg"><h2>Pengaturan</h2><div id="opts"></div><div class="row"><button class="big" data-close>Selesai</button></div></dialog>
+<dialog id="avatar"><h2>Pilih avatar</h2>
+  <div class="now"><img id="avnow" alt=""><div><strong id="avname"></strong><button id="avrand">Acak</button></div></div>
+  <div id="presets"></div>
+  <h3>Buat sendiri</h3><div id="parts"></div>
+  <div class="row"><button class="big" data-close>Selesai</button></div></dialog>
+<dialog id="help"><h2>Cara main</h2><div id="rules"></div><div class="row"><button class="big" data-close>Tutup</button></div></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
