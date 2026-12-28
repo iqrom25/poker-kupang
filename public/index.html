@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Dudumain</title>
 <script>/* Link undangan lama berbentuk /#KODE, saat Poker Kupang masih di halaman depan. */ if (/^#[a-z0-9]{5}$/i.test(location.hash)) location.replace('kupang.html' + location.hash);</script>
-<meta name="claude:search" content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, saat ini Poker Kupang 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan. Tokoh berbusana tenun NTT duduk di balik meja bertaplak merah dengan latar jingga.">
+<meta name="claude:search" content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, saat ini Poker Kupang 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di balik meja bertaplak merah dengan latar jingga.">
 <meta name="description" content="Main kartu gratis di browser, lawan bot atau bareng teman lewat kode undangan. Tanpa uang, tanpa taruhan.">
 <meta property="og:site_name" content="Dudumain"><meta property="og:title" content="Dudumain"><meta property="og:type" content="website">
 <meta property="og:description" content="Main kartu gratis di browser, lawan bot atau bareng teman lewat kode undangan. Tanpa uang, tanpa taruhan.">
@@ -16,11 +16,13 @@
 </head>
 <body>
 <header>
+  <nav aria-label="Isi halaman"><a href="#cara">Cara main</a><a href="#bareng">Main bareng</a><a href="#tempat">Tempat</a><a href="#tanya">Tanya jawab</a></nav>
   <h1>Dudumain</h1>
   <p>Duduk dulu, baru main kartu.</p>
   <div id="orang" aria-hidden="true"><img src="img/duduk-1.webp" alt=""><img src="img/duduk-2.webp" alt=""><img src="img/duduk-3.webp" alt=""><img src="img/duduk-4.webp" alt=""><img src="img/duduk-5.webp" alt=""></div>
 </header>
 <main>
+<section id="main">
   <!-- Permainan baru: tambah satu <article> di sini, dengan halamannya sendiri seperti kupang.html -->
   <article>
     <div class="kartu" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -36,8 +38,63 @@
     <div><input id="kode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-describedby="ket pesan"><button>Gabung</button></div>
     <p id="pesan" role="alert"></p>
   </form>
+</section>
+
+<section id="cara">
+  <h2>Cara main Poker Kupang</h2>
+  <p>Kartu dibagi rata ke empat pemain. Yang habis duluan jadi juara 1, yang terakhir juara 4.</p>
+  <h3>Urutan kartu</h3>
+  <p>Kartu 3 paling kecil dan 2 paling besar. Joker lebih besar lagi, kalau dinyalakan di Pengaturan.</p>
+  <div class="k urut" data-k="3♥ 4♥ 5♥ 6♥ 7♥ 8♥ 9♥ 10♥ J♥ Q♥ K♥ A♥ 2♥"></div>
+  <h3>Yang boleh diturunkan</h3>
+  <p>Lawan dengan bentuk yang sama, lebih besar, dan bergambar sama. Tidak punya? Skip dulu sampai meja bersih.</p>
+  <table>
+    <thead><tr><th scope="col">Bentuk</th><th scope="col">Contoh</th><th scope="col">Bisa dilawan dengan</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Satuan</th><td><div class="k" data-k="5♠"></div></td><td><div class="k" data-k="K♠"></div></td></tr>
+      <tr><th scope="row">2 daun</th><td><div class="k" data-k="5♣ 5♦"></div></td><td><div class="k" data-k="8♣ 8♦"></div></td></tr>
+      <tr><th scope="row">3 daun</th><td><div class="k" data-k="6♦ 6♣ 6♥"></div></td><td><div class="k" data-k="J♦ J♣ J♥"></div></td></tr>
+      <tr><th scope="row">Seri</th><td><div class="k" data-k="4♣ 5♣ 6♣"></div></td><td><div class="k" data-k="9♣ 10♣ J♣"></div></td></tr>
+      <tr><th scope="row">4 daun</th><td><div class="k" data-k="7♦ 7♣ 7♥ 7♠"></div></td><td><div class="k" data-k="Q♦ Q♣ Q♥ Q♠"></div></td></tr>
+    </tbody>
+  </table>
+  <p>Kalau tidak ada yang bisa melawan, pemilik kartu terakhir bebas menurunkan apa saja. Aturan lengkapnya ada di tombol Cara main di dalam game.</p>
+</section>
+
+<section id="bareng">
+  <div>
+    <h2>Main bareng teman</h2>
+    <ol>
+      <li><b>Buat ruang.</b> Buka Poker Kupang, isi nama, pilih avatar, lalu tekan Buat ruang bersama teman.</li>
+      <li><b>Kirim undangan.</b> Tekan Salin undangan dan tempel di grup kalian. Isinya link dan kode ruang.</li>
+      <li><b>Mulai.</b> Tidak perlu menunggu berempat, karena bot mengisi kursi yang kosong.</li>
+    </ol>
+    <p>Sambil main, kalian bisa kirim chat dan emot, atau menyalakan mic untuk ngobrol.</p>
+  </div>
+  <div id="ruang" role="img" aria-label="Contoh ruang berisi dua teman dan dua bot">
+    <p>Contoh ruang</p>
+    <ul><li class="ada"><img src="img/duduk-3.webp" alt="" loading="lazy"><b>Kamu</b><span>Pemilik ruang</span></li><li class="ada"><img src="img/duduk-4.webp" alt="" loading="lazy"><b>Temanmu</b><span>Siap</span></li><li><img src="img/duduk-1.webp" alt="" loading="lazy"><b>Tante Meri</b><span>Bot</span></li><li><img src="img/duduk-5.webp" alt="" loading="lazy"><b>Kaka Ento</b><span>Bot</span></li></ul>
+  </div>
+</section>
+
+<section id="tempat">
+  <h2>Pilih tempat mainnya</h2>
+  <div><figure><img src="img/tempat-pantai.webp" alt="Meja kartu di tepi pantai saat matahari terbenam" loading="lazy" width="800" height="512"><figcaption>Pinggir pantai</figcaption></figure><figure><img src="img/tempat-ronda.webp" alt="Meja kartu di pos ronda pada malam hari" loading="lazy" width="800" height="512"><figcaption>Pos ronda</figcaption></figure><figure><img src="img/tempat-teras.webp" alt="Meja kartu di teras rumah" loading="lazy" width="800" height="512"><figcaption>Teras rumah</figcaption></figure><figure><img src="img/tempat-sekolah.webp" alt="Meja kartu di ruang kelas" loading="lazy" width="800" height="512"><figcaption>Sekolah</figcaption></figure></div>
+</section>
+
+<section id="tanya">
+  <h2>Tanya jawab</h2>
+  <div>
+    <details open><summary>Apa itu Dudumain?</summary><p>Tempat main kartu di browser, sendiri lawan bot atau bareng teman. Permainan pertamanya Poker Kupang. Permainan kartu lain menyusul.</p></details>
+    <details><summary>Apakah pakai uang?</summary><p>Tidak. Mainnya gratis, tanpa uang dan tanpa taruhan. Poin di dalam game hanya untuk menentukan juara.</p></details>
+    <details><summary>Perlu daftar atau pasang aplikasi?</summary><p>Tidak. Buka lewat browser di HP atau laptop, isi nama, lalu main.</p></details>
+    <details><summary>Bisa main kalau temannya kurang dari empat?</summary><p>Bisa. Kursi yang kosong diisi bot. Kalau ada teman yang keluar di tengah permainan, bot melanjutkan kartunya.</p></details>
+    <details><summary>Aturan di tempat kami sedikit beda. Bisa diubah?</summary><p>Sebagian bisa. Di Pengaturan kamu bisa menyalakan joker, Hukum 3, atau hukuman juara 4, dan mengatur jumlah ronde, target poin, serta level bot.</p></details>
+  </div>
+  <a class="main" href="kupang.html">Main Poker Kupang</a>
+</section>
 </main>
-<footer><p>Game kartu gratis, tanpa uang, tanpa taruhan.</p><p>Permainan kartu lain menyusul.</p></footer>
+<footer><p>Dudumain</p><p>Game kartu gratis, tanpa uang, tanpa taruhan.</p></footer>
 <script type="module">
 import { normCode } from './js/net.js';
 const $ = id => document.getElementById(id);
@@ -46,6 +103,12 @@ $('undangan').onsubmit = e => {
   if (kode.length === 5) location.href = 'kupang.html#' + kode;
   else { $('pesan').textContent = 'Kode undangan terdiri dari 5 huruf atau angka.'; $('kode').focus(); }
 };
+// Kartu contoh: data-k="5♣ 5♦" jadi gambar dari img/kartu-kecil.webp, dengan urutan seperti di js/cards.js.
+const NILAI = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+for (const k of document.querySelectorAll('.k')) {
+  k.setAttribute('role', 'img'); k.setAttribute('aria-label', k.dataset.k);
+  k.append(...k.dataset.k.split(' ').map(t => { const i = document.createElement('i'), n = NILAI.indexOf(t.slice(0, -1)) * 4 + '♦♣♥♠'.indexOf(t.at(-1)); i.style.setProperty('--x', n % 8); i.style.setProperty('--y', n >> 3); return i; }));
+}
 $('kode').oninput = () => $('pesan').textContent = '';
 </script>
 </body>

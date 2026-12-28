@@ -36,7 +36,7 @@ Butuh Node.js 20.11 atau lebih baru, tanpa `npm install`.
 
 | File | Isi |
 | --- | --- |
-| `public/index.html`, `css/depan.css` | Halaman depan Dudumain. Permainan baru ditambahkan sebagai satu `<article>` dengan halamannya sendiri |
+| `public/index.html`, `css/depan.css` | Halaman depan Dudumain: pilihan permainan, cara main, main bareng, tempat main, tanya jawab. Permainan baru ditambahkan sebagai satu `<article>` dengan halamannya sendiri |
 | `public/kupang.html`, `css/style.css` | Halaman Poker Kupang |
 | `public/js/engine.js` | Semua aturan permainan dan pengaturan |
 | `public/js/bot.js` | Cara bot memilih kartu |
