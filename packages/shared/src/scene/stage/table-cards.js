@@ -1,6 +1,6 @@
 // Kartu yang tergeletak di meja: tumpukan putaran (Poker Kupang) atau papan empat kolom (7 Sekop).
 import * as THREE from 'three';
-import { CARD_H } from '../cards.js';
+import { CARD_H } from '../card-paper.js';
 import { pileSpots, discardSpots, LEAN } from '../../cards/pile.js';
 import { V, calm } from './common.js';
 import { BOARD } from './layout.js';

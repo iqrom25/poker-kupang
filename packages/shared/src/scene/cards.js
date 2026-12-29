@@ -2,13 +2,12 @@
 import * as THREE from 'three';
 import atlas from '../../assets/cards.webp';
 import { W, H, face, back } from './card-art.js';
+import { CARD_H, CORNER, createCardShadow, paperMaterial } from './card-paper.js';
 import { pen } from './canvas.js';
 
 const COLS = 8;
 const ROWS = 7;
 const BACK = 54;
-export const CARD_W = 1;
-export const CARD_H = H / W;
 
 async function picture() {
   const i = new Image();
@@ -40,22 +39,6 @@ function drawn() {
   return new THREE.CanvasTexture(cv);
 }
 
-// Kartu di meja tetap putih di arena mana pun: dari cahaya hanya diambil terang gelapnya, bukan warnanya.
-// PAPER menetralkan krem gambar kartu dan warna hangat dari grade.js. Kartu sedikit menyala sendiri supaya terbaca di
-// tempat teduh, dan terangnya dibatasi supaya tidak silau. pow() menjaga tinta dan gambarnya tetap pekat.
-function whitePaper(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `const vec3 PAPER = vec3(.96, 1.0, 1.11), EYE = vec3(.3, .59, .11);
-      float shade = dot(outgoingLight, EYE) / max(dot(diffuseColor.rgb, EYE), .02) + .42;
-      outgoingLight = pow(diffuseColor.rgb, vec3(1.35)) * PAPER * 2.0 * (1.0 - exp(-shade * 1.3));
-      #include <opaque_fragment>`
-    );
-  };
-  return material;
-}
-
 export async function makeCards(maxAniso) {
   const art = picture().catch(() => null);
   // dipakai juga oleh papan tulis dan papan nama di arena
@@ -74,7 +57,7 @@ export async function makeCards(maxAniso) {
   const shape = new THREE.Shape();
   const w = 0.5;
   const h = CARD_H / 2;
-  const r = 0.075;
+  const r = CORNER;
   shape.moveTo(-w + r, -h);
   shape.lineTo(w - r, -h);
   shape.quadraticCurveTo(w, -h, w, -h + r);
@@ -96,9 +79,10 @@ export async function makeCards(maxAniso) {
     }
     return g;
   });
-  const lit = whitePaper(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+  const lit = paperMaterial(tex);
   const hud = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
   const dim = new THREE.MeshBasicMaterial({ map: tex, color: 0xb0a8a2, toneMapped: false });
+  const shadow = createCardShadow();
   return {
     hud,
     dim,
@@ -113,7 +97,9 @@ export async function makeCards(maxAniso) {
       b.rotation.y = Math.PI;
       f.castShadow = true;
       f.receiveShadow = true;
-      g.add(f, b);
+      const under = shadow();
+      under.position.z = 0.003; // di antara muka kartu ini dan muka kartu di bawahnya
+      g.add(f, b, under);
       return g;
     },
     hand(c) {

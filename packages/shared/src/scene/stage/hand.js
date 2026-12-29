@@ -1,6 +1,6 @@
 // Kartu di tanganku, digambar di atas adegan dengan satuan piksel layar.
 import * as THREE from 'three';
-import { CARD_H } from '../cards.js';
+import { CARD_H } from '../card-paper.js';
 import { V } from './common.js';
 import { listenHand } from './hand-input.js';
 
