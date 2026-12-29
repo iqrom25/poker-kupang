@@ -22,8 +22,6 @@ export type View = BaseView<Cfg> & {
   last: { by: number; c?: number; sisi?: string; tutup?: boolean } | null;
   tertutup: number[];
   tutupku: number[];
-  scores: number[];
-  wins: number[];
   akhir: {
     bersih: number | null;
     nilai: number[];

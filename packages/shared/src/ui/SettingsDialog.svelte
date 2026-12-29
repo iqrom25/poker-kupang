@@ -1,5 +1,6 @@
 <script lang="ts">
   // Dialog Pengaturan. opts = daftar pilihan, limits = rentang angka yang boleh diisi sendiri, hiddenOpts = pilihan yang sedang tidak berlaku.
+  import { untrack } from 'svelte';
   import { suitHtml, type SettingOption } from './setting-options.ts';
   import type { AnyGameController } from './game-controller.svelte.ts';
   import Dialog from './Dialog.svelte';
@@ -29,10 +30,11 @@
   const custom = $state<Record<string, boolean>>({}); // pilihan yang sedang memakai angka isian sendiri
   const numberInputs: Record<string, HTMLInputElement> = $state({});
 
-  // Menyiapkan isian angka saat dialog dibuka.
+  // Isian angka memakai nilai DOM-nya sendiri selama diketik, jadi disiapkan sekali tiap dialog dibuka.
+  // untrack: pengaturan yang berubah saat mengetik tidak boleh menyiapkan ulang isiannya.
   $effect.pre(() => {
     if (game.settingsOpen) {
-      prepareInputs();
+      untrack(prepareInputs);
     }
   });
   function prepareInputs() {

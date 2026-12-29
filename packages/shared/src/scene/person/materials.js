@@ -1,6 +1,6 @@
 // Bahan dan bentuk dasar tokoh. Bahan disimpan supaya dipakai bersama oleh semua tokoh.
 import * as THREE from 'three';
-import { ikatBand, pen } from '../cards.js';
+import { ikatBand, pen } from '../canvas.js';
 import { surface, relief } from '../gfx.js';
 
 const FELT = { scale: [0.9, 0.9, 0.9], bump: 0.16, tint: 0.1, own: true }; // tekstur halus yang ikut bergerak bersama tokoh

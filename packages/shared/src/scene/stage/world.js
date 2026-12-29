@@ -1,9 +1,10 @@
 // Arena di sekeliling meja, cahayanya, dan cara menggambarnya sesuai mutu grafis.
 import * as THREE from 'three';
 import { buildArena } from '../arena.js';
-import { createEffects, shared } from '../gfx.js';
+import { createEffects } from '../effects.js';
+import { shared } from '../gfx.js';
 
-const GRAPHICS = { high: 2, phone: 1 }; // 0 = darurat, tanpa pantulan. Lihat gfx.js.
+const GRAPHICS = { high: 2, phone: 1 }; // 0 = darurat, tanpa pantulan. Lihat effects.js.
 const SLOW_MS = 38; // rata-rata waktu tiap gambar yang dianggap tersendat (di bawah 26 per detik)
 
 function createSun() {

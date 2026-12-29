@@ -96,6 +96,53 @@ const law3ok = (hand, cards) =>
   !cards.some((c) => rank(c) === 3) ||
   hand.some((c) => rank(c) === 3 && !cards.includes(c));
 
+// Alasan sekumpulan kartu bukan kombinasi sah.
+function shapeError(cards) {
+  const ranks = cards.map(rank);
+  const top = Math.max(...ranks);
+  if (cards.some(isJoker)) {
+    return 'Joker hanya bisa keluar sendirian.';
+  }
+  if (cards.length === 2 && ranks[0] === ranks[1]) {
+    return 'Mode bersih: 2 daun harus sewarna.';
+  }
+  const inSequence =
+    cards.length > 2 &&
+    new Set(ranks).size === cards.length &&
+    top - Math.min(...ranks) === cards.length - 1;
+  if (inSequence) {
+    return top > 13 ? 'A dan 2 tidak bisa masuk seri.' : 'Seri harus satu gambar.';
+  }
+  return 'Kartu ini belum membentuk kombinasi.';
+}
+// Alasan kombinasi play tidak boleh membuka meja, atau undefined.
+function openingError(t, play, cards) {
+  if (t.opening && t.round === 1 && !cards.includes(C4)) {
+    return 'Pembuka harus memakai 4♣.';
+  }
+  if (t.opening && play.rank === 16) {
+    return 'Joker tidak boleh membuka putaran pertama.';
+  }
+}
+// Alasan kombinasi play tidak mengalahkan kartu di meja, atau undefined.
+function answerError(play, pile) {
+  if (beats(play, pile)) {
+    return;
+  }
+  if (pile.rank === 16) {
+    return 'Joker hanya bisa dilawan dengan 4 daun.';
+  }
+  if (play.type !== pile.type || play.len !== pile.len) {
+    return `Harus dilawan dengan ${describe(pile)}.`;
+  }
+  if (play.rank === 16) {
+    return `Joker ${play.red ? 'merah hanya melawan ♦ dan ♥' : 'hitam hanya melawan ♣ dan ♠'}.`;
+  }
+  if (play.suits !== pile.suits) {
+    return `Gambarnya harus ${suitsText(pile.suits)}.`;
+  }
+  return 'Kartunya kurang besar.';
+}
 // t = { cfg, pile, round, opening }. opening = belum ada kartu turun di ronde ini. Mengembalikan { play } atau { err }.
 export function check(t, hand, cards) {
   if (!Array.isArray(cards) || !cards.length) {
@@ -104,56 +151,15 @@ export function check(t, hand, cards) {
   if (new Set(cards).size !== cards.length || cards.some((c) => !hand.includes(c))) {
     return { err: 'Kartu itu tidak ada di tanganmu.' };
   }
-  const p = classify(cards, t.cfg);
-  if (!p) {
-    const rs = cards.map(rank);
-    if (cards.some(isJoker)) {
-      return { err: 'Joker hanya bisa keluar sendirian.' };
-    }
-    if (cards.length === 2 && rs[0] === rs[1]) {
-      return { err: 'Mode bersih: 2 daun harus sewarna.' };
-    }
-    if (
-      cards.length > 2 &&
-      new Set(rs).size === cards.length &&
-      Math.max(...rs) - Math.min(...rs) === cards.length - 1
-    ) {
-      return {
-        err: Math.max(...rs) > 13 ? 'A dan 2 tidak bisa masuk seri.' : 'Seri harus satu gambar.'
-      };
-    }
-    return { err: 'Kartu ini belum membentuk kombinasi.' };
+  const play = classify(cards, t.cfg);
+  if (!play) {
+    return { err: shapeError(cards) };
   }
   if (t.cfg.law3 && !law3ok(hand, cards)) {
     return { err: 'Hukum 3: kartu terakhirmu harus 3, jangan habiskan dulu.' };
   }
-  if (!t.pile) {
-    if (t.opening && t.round === 1 && !cards.includes(C4)) {
-      return { err: 'Pembuka harus memakai 4♣.' };
-    }
-    if (t.opening && p.rank === 16) {
-      return { err: 'Joker tidak boleh membuka putaran pertama.' };
-    }
-    return { play: p };
-  }
-  if (t.pile.rank === 16) {
-    return beats(p, t.pile) ? { play: p } : { err: 'Joker hanya bisa dilawan dengan 4 daun.' };
-  }
-  if (p.type !== t.pile.type || p.len !== t.pile.len) {
-    return { err: `Harus dilawan dengan ${describe(t.pile)}.` };
-  }
-  if (!beats(p, t.pile)) {
-    if (p.rank === 16) {
-      return {
-        err: `Joker ${p.red ? 'merah hanya melawan ♦ dan ♥' : 'hitam hanya melawan ♣ dan ♠'}.`
-      };
-    }
-    if (p.suits !== t.pile.suits) {
-      return { err: `Gambarnya harus ${suitsText(t.pile.suits)}.` };
-    }
-    return { err: 'Kartunya kurang besar.' };
-  }
-  return { play: p };
+  const err = t.pile ? answerError(play, t.pile) : openingError(t, play, cards);
+  return err ? { err } : { play };
 }
 export function describe(p) {
   if (p.type === 'run') {

@@ -6,6 +6,18 @@
   const { game }: { game: AnyGameController } = $props();
   const v = $derived(game.v);
   let copyLabel = $state('Salin undangan');
+  function seatText(seat: Seat, i: number) {
+    if (seat.bot) {
+      return 'Bot, bisa diganti teman';
+    }
+    if (i === v!.me) {
+      return 'Kamu';
+    }
+    if (seat.away) {
+      return 'Terputus';
+    }
+    return i === v!.host ? 'Pemilik ruang' : 'Siap';
+  }
   async function copyInvite() {
     try {
       await navigator.clipboard.writeText(
@@ -30,15 +42,7 @@
           <img alt="" src={game.portraits([s.av])[0]} />{s.name}{#if v.voice?.[i]?.mic}<MicBadge
               loud={game.voice?.loud[i]}
             />{/if}<span>
-            {s.bot
-              ? 'Bot, bisa diganti teman'
-              : i === v.me
-                ? 'Kamu'
-                : s.away
-                  ? 'Terputus'
-                  : i === v.host
-                    ? 'Pemilik ruang'
-                    : 'Siap'}
+            {seatText(s, i)}
           </span>
         </li>
       {/each}

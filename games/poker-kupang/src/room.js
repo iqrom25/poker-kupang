@@ -9,36 +9,48 @@ export const STUCK_MS = 1800; // jeda sebelum auto skip, supaya pemain sempat me
 export const ASK_MS = 10000;
 export const SHOWN_MS = 5000;
 
+// Batas akhir minta kocok ulang tetap walau ada pemain yang menjawab, datang, atau pergi.
+function redealDelay(S, now) {
+  const asking = S.phase === 'ask';
+  S.until ??= now + (asking ? ASK_MS : SHOWN_MS);
+  const left = Math.max(1, S.until - now);
+  const botAsked = asking && S.ask.some((s) => isAuto(S.seats[s]));
+  return botAsked ? Math.min(left, 2200) : left;
+}
+// Pemain tidak punya kartu yang bisa melawan, dan Auto skip menyala.
+const isStuck = (S) =>
+  S.pile && S.cfg.autoSkip && !E.legalPlays(turnInfo(S), S.hands[S.turn]).length;
+
 function autoDelay(room, now, limit) {
   const { S } = room;
   const auto = isAuto(S.seats[S.turn]);
-  let ms = null;
-  if (S.phase === 'ask' || S.phase === 'shown') {
-    // batas akhirnya tetap walau ada pemain yang menjawab, datang, atau pergi
-    S.until ??= now + (S.phase === 'ask' ? ASK_MS : SHOWN_MS);
-    ms = Math.max(1, S.until - now);
-    if (S.phase === 'ask' && S.ask.some((s) => isAuto(S.seats[s]))) {
-      ms = Math.min(ms, 2200);
-    }
-  } else if (S.phase === 'discard') {
-    ms = 3200;
-  } else if (S.phase === 'gift' && (auto || E.giftOptions(S.hands[S.turn]).length === 1)) {
-    ms = 2600;
-  } else if (S.phase === 'play' && auto) {
-    ms = 950 + Math.random() * 700 + (S.pile ? 0 : 500);
-  } else if (
-    S.phase === 'play' &&
-    S.pile &&
-    S.cfg.autoSkip &&
-    !E.legalPlays(turnInfo(S), S.hands[S.turn]).length
-  ) {
-    // tidak ada kartu yang bisa melawan: skip sendiri
-    ms = STUCK_MS;
-  } else if ((S.phase === 'play' || S.phase === 'gift') && limit) {
-    ms = limit;
-    room.limit = true;
+  switch (S.phase) {
+    case 'ask':
+    case 'shown':
+      return redealDelay(S, now);
+    case 'discard':
+      return 3200;
+    case 'gift':
+      if (auto || E.giftOptions(S.hands[S.turn]).length === 1) {
+        return 2600;
+      }
+      break;
+    case 'play':
+      if (auto) {
+        return 950 + Math.random() * 700 + (S.pile ? 0 : 500);
+      }
+      if (isStuck(S)) {
+        return STUCK_MS;
+      }
+      break;
+    default:
+      return null;
   }
-  return ms;
+  if (!limit) {
+    return null;
+  }
+  room.limit = true;
+  return limit;
 }
 export const turnInfo = (S) => ({
   cfg: S.cfg,

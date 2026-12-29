@@ -11,10 +11,21 @@ import { Notices } from './notices.svelte.ts';
 import { SoloRoom } from './solo-room.ts';
 import { placeTags } from './name-tags.ts';
 import { readKey } from './hand-keys.ts';
-import type { BaseCfg, BaseView, Info, Link, Move, RoomState, Scene, Timer } from './game-types.ts';
+import type {
+  Status,
+  BaseCfg,
+  BaseView,
+  Info,
+  Link,
+  Move,
+  RoomState,
+  Scene,
+  Timer
+} from './game-types.ts';
 import { VoiceState } from './voice-state.svelte.ts';
 
 const FINISHED_PHASES = ['end', 'over'];
+const RESULT_DELAY_MS = 1300; // jeda supaya kartu terakhir sempat terlihat
 
 export abstract class GameController<
   C extends BaseCfg = BaseCfg,
@@ -69,6 +80,7 @@ export abstract class GameController<
   // ---------- diisi tiap permainan ----------
   abstract readonly sorted: number[]; // kartuku, sudah diurutkan
   abstract readonly flags: string; // ringkasan pengaturan ruang
+  abstract readonly status: Status;
   abstract readonly awaitingMe: boolean; // permainan menunggu langkahku
   protected abstract draw(fresh: boolean): void; // memperbarui adegan 3D. Tampilan HTML mengikuti sendiri dari keadaan di atas.
   protected abstract announce(old: V | null, v: V): void; // keadaan berubah: bunyi dan pesan singkat
@@ -81,6 +93,14 @@ export abstract class GameController<
 
   // ---------- turunan dari keadaan ruang ----------
   isHost = $derived(!!this.v && this.v.host === this.v.me);
+  finished = $derived(!!this.v && FINISHED_PHASES.includes(this.v.phase)); // ronde atau permainan selesai
+  scored = $derived(this.v?.cfg.end !== 'endless'); // endless dimainkan tanpa hitung poin
+  sortLabel = $derived.by(() => {
+    if (this.manual) {
+      return 'Urut: bebas';
+    }
+    return this.sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
+  });
   names(i: number) {
     return i === this.v!.me ? 'Kamu' : this.v!.seats[i].name;
   }
@@ -162,12 +182,14 @@ export abstract class GameController<
       return;
     }
     this.#showSocial(false);
-    const n = this.#read<{ code: string } | null>('net', null);
-    this.resumeLabel = n
-      ? `Kembali ke ruang ${n.code}`
-      : this.#read('save', null)
-        ? 'Lanjutkan permainan'
-        : '';
+    this.resumeLabel = this.#resumeText();
+  }
+  #resumeText() {
+    const room = this.#read<{ code: string } | null>('net', null);
+    if (room) {
+      return `Kembali ke ruang ${room.code}`;
+    }
+    return this.#read('save', null) ? 'Lanjutkan permainan' : '';
   }
   #showSocial(on: boolean) {
     this.chat.show(on);
@@ -391,30 +413,30 @@ export abstract class GameController<
   }
 
   // ---------- keadaan baru dari ruang ----------
-  #onView(state: V) {
+  #onView(v: V) {
     const old = this.v;
-    const scene = this.scene!;
-    const v = (this.v = state);
-    const finished = FINISHED_PHASES.includes(v.phase);
-    scene.setArena(v.cfg.arena || 'pantai');
-    if (old?.code && old.host !== v.host && v.phase !== 'lobby') {
-      this.toast(
-        v.host === v.me
-          ? 'Sekarang kamu pemilik ruang.'
-          : `Sekarang ${v.seats[v.host].name} pemilik ruang.`,
-        3500
-      );
-    }
+    this.v = v;
+    this.scene!.setArena(v.cfg.arena || 'pantai');
     if (v.phase === 'lobby') {
-      // ruang direset
-      if (old && old.phase !== 'lobby') {
-        this.#clearRound();
-      }
-      if (this.screen !== 'lobby') {
-        this.showScreen('lobby');
-      }
-      this.#takeSocial();
-      return;
+      this.#enterLobby(old);
+    } else {
+      this.#updateTable(old, v);
+    }
+    this.#takeSocial();
+  }
+  #enterLobby(old: V | null) {
+    // ruang direset
+    if (old && old.phase !== 'lobby') {
+      this.#clearRound();
+    }
+    if (this.screen !== 'lobby') {
+      this.showScreen('lobby');
+    }
+  }
+  #updateTable(old: V | null, v: V) {
+    if (old?.code && old.host !== v.host) {
+      const host = v.host === v.me ? 'kamu' : v.seats[v.host].name;
+      this.toast(`Sekarang ${host} pemilik ruang.`, 3500);
     }
     if (this.screen !== 'game') {
       this.settingsOpen = false;
@@ -425,32 +447,36 @@ export abstract class GameController<
     this.#deadline = this.hasDeadline(v) ? performance.now() + v.wait : 0;
     if (fresh) {
       this.sel = new Set([...this.sel].filter((c) => v.hand.includes(c)));
-      if (
-        old?.round !== v.round ||
-        old.deals !== v.deals ||
-        (FINISHED_PHASES.includes(old.phase) && !finished)
-      ) {
-        this.sel = new Set();
-        this.focus = -1;
-        this.manual = null;
-        scene.clearTable();
-        this.resultOpen = false;
+      if (this.#isNewDeal(old, v)) {
+        this.#prepareDeal();
       }
       this.announce(old, v);
     }
     this.onEveryView(old, v);
     this.draw(fresh);
-    this.#takeSocial();
-    if (!finished) {
+    if (!this.finished) {
       this.resultOpen = false;
     } else if (!this.resultOpen) {
-      setTimeout(() => this.#showResult(), 1300);
+      setTimeout(() => this.#showResult(), RESULT_DELAY_MS);
     }
+  }
+  #isNewDeal(old: V | null, v: V) {
+    return (
+      old?.round !== v.round ||
+      old.deals !== v.deals ||
+      (FINISHED_PHASES.includes(old.phase) && !this.finished)
+    );
+  }
+  #prepareDeal() {
+    this.sel = new Set();
+    this.focus = -1;
+    this.manual = null;
+    this.resultOpen = false;
+    this.scene!.clearTable();
   }
   protected onEveryView(_old: V | null, _v: V) {} // seperti announce(), tapi juga saat nomor urut keadaannya tetap
   #showResult() {
-    const v = this.v;
-    if (!v || !FINISHED_PHASES.includes(v.phase) || this.resultOpen) {
+    if (!this.finished || this.resultOpen) {
       return;
     }
     this.resultOpen = true;

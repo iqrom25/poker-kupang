@@ -1,6 +1,6 @@
 // Arena teras rumah di siang hari.
 import * as THREE from 'three';
-import { ikatBand } from '../cards.js';
+import { ikatBand } from '../canvas.js';
 import { FLOOR, PI, GRASS, tiles } from './materials.js';
 
 // teras rumah di siang hari

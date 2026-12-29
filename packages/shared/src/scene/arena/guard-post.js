@@ -1,6 +1,6 @@
 // Arena pos ronda pada malam hari.
 import * as THREE from 'three';
-import { ikatBand } from '../cards.js';
+import { ikatBand } from '../canvas.js';
 import { FLOOR, PI, FONT, GRAIN, GRASS } from './materials.js';
 
 // malam di pos ronda

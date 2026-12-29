@@ -1,7 +1,17 @@
 // Tipe yang dipakai bersama oleh pengendali semua permainan.
 import type { ChatMessage } from './chat-state.svelte.ts';
 
-export type BaseCfg = { arena: string; timer: number; bot: string };
+export type BaseCfg = {
+  arena: string;
+  timer: number;
+  bot: string;
+  end: string;
+  rounds: number;
+  target: number;
+};
+// Baris status giliran. cls: 'mine' = menunggu aku, 'warn' = peringatan.
+export type Status = { text: string; cls: string };
+export const say = (text: string, cls = ''): Status => ({ text, cls });
 export type Seat = { name: string; av: number[]; bot: boolean; away?: boolean };
 // Bagian dari Room.view() yang sama di semua permainan.
 export type BaseView<C> = {
@@ -18,6 +28,8 @@ export type BaseView<C> = {
   turn: number;
   hand: number[];
   counts: number[];
+  scores: number[];
+  wins: number[];
   limit?: unknown;
   wait: number;
   chat?: ChatMessage[];

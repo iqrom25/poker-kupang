@@ -1,6 +1,6 @@
 // Meja bundar dengan taplak tenun.
 import * as THREE from 'three';
-import { ikatBand } from '../cards.js';
+import { ikatBand } from '../canvas.js';
 import { surface, relief } from '../gfx.js';
 import { mat, mesh, canvasTex } from './common.js';
 

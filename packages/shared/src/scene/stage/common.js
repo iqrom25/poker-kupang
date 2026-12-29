@@ -1,6 +1,6 @@
 // Alat kecil dan ukuran yang dipakai semua bagian panggung.
 import * as THREE from 'three';
-import { pen } from '../cards.js';
+import { pen } from '../canvas.js';
 
 // Pemain yang memilih gerakan minimal di perangkatnya.
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');

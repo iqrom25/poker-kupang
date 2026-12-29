@@ -1,6 +1,6 @@
 // Foto kecil untuk menu, dirender di kanvas utama lalu langsung disalin.
 import * as THREE from 'three';
-import { pen } from '../cards.js';
+import { pen } from '../canvas.js';
 import { buildPerson, disposePerson } from '../person.js';
 
 const FRAMING = { full: [29, 2.3], head: [19.5, 2.98], face: [12.5, 2.4], body: [18.5, 1.25] }; // [bukaan lensa, tinggi titik tengah]

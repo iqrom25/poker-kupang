@@ -11,9 +11,9 @@ export const suit = (c) => (isJoker(c) ? -1 : c & 3);
 export const isRed = (c) => c === 53 || (c < 52 && (c & 1) === 0);
 export const rankLabel = (r) =>
   ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2', 16: 'Joker' })[r] || String(r);
-export const cardLabel = (c) =>
-  isJoker(c)
-    ? c === JOKER_RED
-      ? 'Joker merah'
-      : 'Joker hitam'
-    : rankLabel(rank(c)) + SUITS[suit(c)];
+export function cardLabel(c) {
+  if (isJoker(c)) {
+    return c === JOKER_RED ? 'Joker merah' : 'Joker hitam';
+  }
+  return rankLabel(rank(c)) + SUITS[suit(c)];
+}

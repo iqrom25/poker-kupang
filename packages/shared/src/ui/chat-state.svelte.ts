@@ -11,6 +11,8 @@ export class ChatState {
   open = $state(false);
   unread = $state(0);
   me = $state(0);
+  draft = $state(''); // pesan yang sedang ditulis
+  emotesOpen = $state(false);
   log = $state.raw<ChatMessage[]>([]);
   bubbles = $state<Record<string, Bubble | null>>({
     say0: null,
@@ -42,6 +44,8 @@ export class ChatState {
       return;
     }
     this.setOpen(false);
+    this.draft = '';
+    this.emotesOpen = false;
     this.#last = this.unread = 0;
     this.log = [];
     for (const id in this.bubbles) {
@@ -75,8 +79,10 @@ export class ChatState {
     const near = this.atTable();
     const id = near ? 'say' + ((m.s - this.me + 4) % 4) : 'peek';
     const emo = m.e !== undefined;
+    const text = emo ? EMOTES[m.e!] : m.t!;
+    const author = emo ? `${m.n} ` : `${m.n}: `;
     this.bubbles[id] = {
-      text: emo ? (near ? '' : m.n + ' ') + EMOTES[m.e!] : near ? m.t! : `${m.n}: ${m.t}`,
+      text: near ? text : author + text,
       emo: emo && near,
       n: ++this.#n
     };

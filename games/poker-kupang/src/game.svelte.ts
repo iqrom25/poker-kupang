@@ -5,10 +5,26 @@ import * as Room from './room.js';
 import { cfgText } from './settings.ts';
 import { cleanAvatar } from '@dudumain/shared/avatar/avatar.js';
 import { GameController } from '@dudumain/shared/ui/game-controller.svelte.ts';
-import type { Cfg, View } from './types.ts';
+import { say, type Status } from '@dudumain/shared/ui/game-types.ts';
+import type { Cfg, Play, View } from './types.ts';
+export { pt } from '@dudumain/shared/ui/setting-options.ts';
 
-export const pt = (n: number) => String(n).replace('-', '−'); // poin bisa minus
 export const cardsText = (c: number[]) => c.map(E.cardLabel).join(' ');
+
+// Kartu di meja yang harus dilawan, untuk baris status.
+function pileText(p: Play) {
+  const suits = E.suitsText(p.suits);
+  const top = E.rankLabel(p.rank);
+  if (p.rank === 16) {
+    return 'Joker';
+  }
+  if (p.type === 'single') {
+    return top + suits;
+  }
+  return p.type === 'run'
+    ? `seri ${p.len} kartu ${suits} sampai ${top}`
+    : `${E.describe(p)} ${top} ${suits}`;
+}
 
 export class Game extends GameController<Cfg, View> {
   constructor() {
@@ -25,14 +41,12 @@ export class Game extends GameController<Cfg, View> {
   // ---------- turunan dari keadaan ruang ----------
   myTurn = $derived(this.v?.phase === 'play' && this.v.turn === this.v.me);
   myGift = $derived(this.v?.phase === 'gift' && this.v.turn === this.v.me);
-  scored = $derived(this.v?.cfg.end !== 'endless'); // endless dimainkan tanpa hitung poin
   playable = $derived.by(() => {
     const v = this.v;
-    return this.myTurn
-      ? new Set<number>(E.legalPlays(this.#ctx(), v!.hand).flat())
-      : this.myGift
-        ? new Set<number>(E.giftOptions(v!.hand))
-        : null;
+    if (this.myTurn) {
+      return new Set<number>(E.legalPlays(this.#ctx(), v!.hand).flat());
+    }
+    return this.myGift ? new Set<number>(E.giftOptions(v!.hand)) : null;
   });
   sorted = $derived.by(() => {
     const v = this.v;
@@ -58,62 +72,51 @@ export class Game extends GameController<Cfg, View> {
     }
     return (this.myTurn ? E.check(this.#ctx(), v.hand, c) : null)?.play || E.classify(c, v.cfg);
   });
-  status = $derived.by((): { text: string; cls: string } => {
+  status = $derived.by((): Status => {
     const v = this.v;
     if (!v || v.phase === 'lobby') {
-      return { text: '', cls: '' };
+      return say('');
     }
     if (this.notices.warning) {
-      return { text: this.notices.warning, cls: 'warn' };
+      return say(this.notices.warning, 'warn');
     }
-    const s = (text: string, cls = '') => ({ text, cls });
-    const p = v.pile;
-    const need =
-      p &&
-      (p.rank === 16
-        ? 'Joker'
-        : p.type === 'single'
-          ? E.rankLabel(p.rank) + E.suitsText(p.suits)
-          : p.type === 'run'
-            ? `seri ${p.len} kartu ${E.suitsText(p.suits)} sampai ${E.rankLabel(p.rank)}`
-            : `${E.describe(p)} ${E.rankLabel(p.rank)} ${E.suitsText(p.suits)}`);
-    if (v.phase === 'ask') {
-      return v.ask
-        ? s('Tanpa J, Q, K, joker. Kocok ulang?', 'mine')
-        : s('Ada pemain yang boleh minta kocok ulang');
+    switch (v.phase) {
+      case 'ask':
+        return v.ask
+          ? say('Tanpa J, Q, K, joker. Kocok ulang?', 'mine')
+          : say('Ada pemain yang boleh minta kocok ulang');
+      case 'shown':
+        return say('Kartu akan dikocok ulang');
+      case 'discard':
+        return say(`${this.names(v.turn)} memegang 4♣ dan membuka permainan`);
+      case 'gift':
+        return this.myGift
+          ? say('Pilih kartu yang kamu berikan', 'mine')
+          : say('Menunggu pemberian kartu');
+      case 'play':
+        return this.myTurn ? say(this.#myTurnText(v), 'mine') : say(this.#waitingText(v));
+      default:
+        return say('Ronde selesai');
     }
-    if (v.phase === 'shown') {
-      return s('Kartu akan dikocok ulang');
-    }
-    if (v.phase === 'discard') {
-      return s(`${this.names(v.turn)} memegang 4♣ dan membuka permainan`);
-    }
-    if (v.phase === 'gift') {
-      return this.myGift
-        ? s('Pilih kartu yang kamu berikan', 'mine')
-        : s('Menunggu pemberian kartu');
-    }
-    if (v.phase !== 'play') {
-      return s('Ronde selesai');
-    }
-    if (this.myTurn) {
-      return s(
-        !p
-          ? v.opening && v.round === 1
-            ? 'Giliranmu: buka dengan 4♣'
-            : 'Giliranmu: bebas menurunkan kartu'
-          : this.playable!.size
-            ? `Giliranmu: lawan ${need}`
-            : `Tidak ada yang bisa melawan ${need}${v.cfg.autoSkip ? ', otomatis skip' : ''}`,
-        'mine'
-      );
-    }
-    return s(
-      v.hand.length
-        ? `Giliran ${this.names(v.turn)}${v.passed[v.me] ? ', kamu menunggu meja bersih' : ''}`
-        : `Kamu juara ${v.order.indexOf(v.me) + 1}. Giliran ${this.names(v.turn)}`
-    );
   });
+  #myTurnText(v: View) {
+    if (!v.pile) {
+      return v.opening && v.round === 1
+        ? 'Giliranmu: buka dengan 4♣'
+        : 'Giliranmu: bebas menurunkan kartu';
+    }
+    const need = pileText(v.pile);
+    return this.playable!.size
+      ? `Giliranmu: lawan ${need}`
+      : `Tidak ada yang bisa melawan ${need}${v.cfg.autoSkip ? ', otomatis skip' : ''}`;
+  }
+  #waitingText(v: View) {
+    const turn = `Giliran ${this.names(v.turn)}`;
+    if (!v.hand.length) {
+      return `Kamu juara ${v.order.indexOf(v.me) + 1}. ${turn}`;
+    }
+    return turn + (v.passed[v.me] ? ', kamu menunggu meja bersih' : '');
+  }
   flags = $derived(this.v ? cfgText(this.v.cfg) : '');
 
   awaitingMe = $derived(!!this.v?.ask || this.myTurn || this.myGift);
@@ -136,38 +139,40 @@ export class Game extends GameController<Cfg, View> {
   }
   protected announce(old: View | null, v: View) {
     if (v.phase === 'discard') {
-      this.toast(
-        'Semua kartu 3 dibuang. ' +
-          v.threes
-            .map((c, i) => (c.length ? `${this.names(i)}: ${cardsText(c)}` : ''))
-            .filter(Boolean)
-            .join(', '),
-        3100
-      );
+      this.toast(`Semua kartu 3 dibuang. ${this.#threesText(v)}`, 3100);
     }
     if (v.phase === 'gift') {
-      this.toast(
-        v.me === v.gift.from
-          ? 'Kamu juara 4: beri kartu terbesarmu ke ' + this.names(v.gift.to)
-          : `${this.names(v.gift.from)} memberi kartu terbesar ke ${v.me === v.gift.to ? 'kamu' : this.names(v.gift.to)}`
-      );
+      this.toast(this.#giftText(v));
     }
     if (old?.phase === 'gift' && v.phase === 'play' && v.giftCard !== null) {
-      this.toast(
-        v.me === v.gift.to
-          ? `Kamu menerima ${E.cardLabel(v.giftCard)}`
-          : `Kamu memberi ${E.cardLabel(v.giftCard)}`
-      );
+      const verb = v.me === v.gift.to ? 'menerima' : 'memberi';
+      this.toast(`Kamu ${verb} ${E.cardLabel(v.giftCard)}`);
     }
     if (v.trick.length && old && JSON.stringify(old.trick) !== JSON.stringify(v.trick)) {
       this.playSound('card');
     }
-    if (old && old.order.length < v.order.length && v.phase === 'play') {
+    if (v.phase !== 'play') {
+      return;
+    }
+    if (old && old.order.length < v.order.length) {
       this.toast(`${this.names(v.order.at(-1)!)} juara ${v.order.length}!`);
     }
-    if (v.turn === v.me && v.phase === 'play' && (old?.turn !== v.me || old?.phase !== 'play')) {
+    if (v.turn === v.me && (old?.turn !== v.me || old?.phase !== 'play')) {
       this.playSound('turn');
     }
+  }
+  #threesText(v: View) {
+    return v.threes
+      .map((c, i) => (c.length ? `${this.names(i)}: ${cardsText(c)}` : ''))
+      .filter(Boolean)
+      .join(', ');
+  }
+  #giftText({ me, gift }: View) {
+    if (me === gift.from) {
+      return 'Kamu juara 4: beri kartu terbesarmu ke ' + this.names(gift.to);
+    }
+    const to = me === gift.to ? 'kamu' : this.names(gift.to);
+    return `${this.names(gift.from)} memberi kartu terbesar ke ${to}`;
   }
   protected onEveryView(old: View | null, v: View) {
     if (v.ask && !old?.ask) {

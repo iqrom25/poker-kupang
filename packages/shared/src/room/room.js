@@ -102,43 +102,58 @@ export function createRoomModule({ game, E, autoDelay, autoPlay, gameMove }) {
     }
     return false;
   }
-  function act(room, seat, m, now) {
-    // tanpa menyentuh batas waktu
-    if (m?.a === 'avatar') {
+  // Perintah pemilik ruang. true kalau dijalankan.
+  function hostCommand(room, m) {
+    const { S } = room;
+    if (m.a === 'cfg' && S.phase === 'lobby') {
+      S.cfg = E.cleanCfg(m.cfg);
+      return true;
+    }
+    if (m.a === 'next' && (S.phase === 'lobby' || S.phase === 'end')) {
+      E.deal(S);
+      return true;
+    }
+    if (m.a === 'again' && S.phase === 'over') {
+      room.S = E.newMatch(S.cfg, S.seats);
+      E.deal(room.S);
+      return true;
+    }
+    // kembali ke lobby, semua pemain tetap di kursinya
+    if (m.a === 'reset' && S.phase !== 'lobby') {
+      room.S = E.newMatch(S.cfg, S.seats);
+      return true;
+    }
+    return false;
+  }
+  // Perintah yang tidak menyentuh batas waktu giliran, atau undefined kalau bukan.
+  function socialCommand(room, seat, m, now) {
+    if (m.a === 'avatar') {
       room.S.seats[seat].av = cleanAvatar(m.av);
       room.v++;
       return { ok: true };
     }
-    if (m?.a === 'say') {
+    if (m.a === 'say') {
       return say(room, seat, m, now);
     }
-    if (m?.a === 'voice' || m?.a === 'sig') {
+    if (m.a === 'voice' || m.a === 'sig') {
       return updateVoice(room, seat, m, now);
     }
-    const { S } = room;
-    const host = seat === hostSeat(room);
-    let r = { ok: true };
-    const mine = gameMove(S, seat, m ?? {});
-    if (mine) {
-      r = mine;
-    } else if (m?.a === 'cfg' && host && S.phase === 'lobby') {
-      S.cfg = E.cleanCfg(m.cfg);
-    } else if (m?.a === 'next' && host && (S.phase === 'lobby' || S.phase === 'end')) {
-      E.deal(S);
-    } else if (m?.a === 'again' && host && S.phase === 'over') {
-      // kembali ke lobby, semua pemain tetap di kursinya
-      room.S = E.newMatch(S.cfg, S.seats);
-      E.deal(room.S);
-    } else if (m?.a === 'reset' && host && S.phase !== 'lobby') {
-      // kembali ke lobby, semua pemain tetap di kursinya
-      room.S = E.newMatch(S.cfg, S.seats);
-    } else {
-      r = { err: 'Tidak bisa sekarang.' };
+  }
+  function act(room, seat, input, now) {
+    const m = input ?? {};
+    const social = socialCommand(room, seat, m, now);
+    if (social) {
+      return social;
     }
-    if (r.ok) {
+    let result = gameMove(room.S, seat, m);
+    if (!result) {
+      const done = seat === hostSeat(room) && hostCommand(room, m);
+      result = done ? { ok: true } : { err: 'Tidak bisa sekarang.' };
+    }
+    if (result.ok) {
       schedule(room, now);
     }
-    return r;
+    return result;
   }
   function join(room, name, token, now, av) {
     // menempati kursi bot, boleh juga di tengah permainan

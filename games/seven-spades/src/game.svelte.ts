@@ -5,9 +5,17 @@ import * as Room from './room.js';
 import { cfgText } from './settings.ts';
 import { cleanAvatar } from '@dudumain/shared/avatar/avatar.js';
 import { GameController } from '@dudumain/shared/ui/game-controller.svelte.ts';
+import { say, type Status } from '@dudumain/shared/ui/game-types.ts';
 import type { Cfg, AceSide, View } from './types.ts';
 
 const SUIT_ORDER = [1, 0, 3, 2]; // urutan gambar di tangan dan di meja: ♣ ♦ ♠ ♥, supaya merah dan hitam berselang
+
+// Pesan saat A turun. followed = arah A sudah ditentukan A lain sebelumnya.
+function aceText(card: number, side: string, followed: boolean) {
+  const s = E.SUITS[E.suit(card)];
+  const rest = followed ? ', sisa kartunya mati.' : `, dan A lain harus tutup ${side} juga.`;
+  return `A${s} tutup ${side}. ${s} selesai${rest}`;
+}
 
 export class Game extends GameController<Cfg, View> {
   constructor() {
@@ -25,7 +33,6 @@ export class Game extends GameController<Cfg, View> {
 
   // ---------- turunan dari keadaan ruang ----------
   awaitingMe = $derived(this.v?.phase === 'play' && this.v.turn === this.v.me);
-  scored = $derived(this.v?.cfg.end !== 'endless'); // endless dimainkan tanpa hitung poin
   playable = $derived(this.awaitingMe ? E.playableCards(this.v!, this.v!.hand) : []);
   mustClose = $derived(this.awaitingMe && !this.playable.length); // tidak ada yang bisa turun, jadi harus menutup kartu
   sorted = $derived.by(() => {
@@ -51,69 +58,67 @@ export class Game extends GameController<Cfg, View> {
       : false
   );
   myPenalty = $derived(this.v ? E.totalPenalty(this.v.tutupku, this.v.meja.arah) : 0);
-  status = $derived.by((): { text: string; cls: string } => {
+  status = $derived.by((): Status => {
     const v = this.v;
-    const s = (text: string, cls = '') => ({ text, cls });
     if (!v || v.phase === 'lobby') {
-      return s('');
+      return say('');
     }
     if (this.notices.warning) {
-      return s(this.notices.warning, 'warn');
+      return say(this.notices.warning, 'warn');
     }
     if (v.phase !== 'play') {
-      return s('Ronde selesai');
+      return say('Ronde selesai');
     }
     if (!this.awaitingMe) {
-      return s(
+      return say(
         v.hand.length
           ? `Giliran ${this.names(v.turn)}`
           : `Kartumu habis. Giliran ${this.names(v.turn)}`
       );
     }
     if (v.pembuka) {
-      return s('Giliranmu: buka dengan 7♠', 'mine');
+      return say('Giliranmu: buka dengan 7♠', 'mine');
     }
     if (this.choosingSide) {
-      return s('Tutup bawah (sesudah 2) atau atas (sesudah K)?', 'mine');
+      return say('Tutup bawah (sesudah 2) atau atas (sesudah K)?', 'mine');
     }
     return this.mustClose
-      ? s(
+      ? say(
           this.selected === undefined
             ? 'Tidak ada yang bisa turun. Tutup 1 kartu'
             : `Tutup ${E.cardLabel(this.selected)}, nilainya ${E.penalty(this.selected, v.meja.arah)}`,
           'mine'
         )
-      : s('Giliranmu: turunkan 1 kartu', 'mine');
+      : say('Giliranmu: turunkan 1 kartu', 'mine');
   });
   flags = $derived(this.v ? cfgText(this.v.cfg) : '');
 
   // ---------- keadaan baru dari ruang ----------
   protected announce(old: View | null, v: View) {
-    const l = v.last;
-    const isNew = l && old && (old.last?.by !== l.by || old.seq !== v.seq) && old.round === v.round;
-    if (isNew) {
-      this.playSound(l.tutup ? 'skip' : 'card');
-      if (l.c !== undefined && E.cardValue(l.c) === E.A) {
-        const s = E.SUITS[E.suit(l.c)];
-        this.toast(
-          `A${s} tutup ${l.sisi}. ${s} selesai${old.meja.arah ? ', sisa kartunya mati.' : `, dan A lain harus tutup ${l.sisi} juga.`}`,
-          3400
-        );
-      }
-    }
-    if (this.awaitingMe && (old?.turn !== v.me || old?.phase !== 'play' || old.round !== v.round)) {
-      this.playSound('turn');
-      if (v.pembuka) {
-        this.sel = new Set([E.S7]);
-      } else if (this.playable.length === 1) {
-        this.sel = new Set(this.playable);
+    const move = v.last;
+    const sameRound = old?.round === v.round;
+    if (move && sameRound && (old.last?.by !== move.by || old.seq !== v.seq)) {
+      this.playSound(move.tutup ? 'skip' : 'card');
+      if (move.c !== undefined && E.cardValue(move.c) === E.A) {
+        this.toast(aceText(move.c, move.sisi!, !!old.meja.arah), 3400);
       }
     }
     if (!this.awaitingMe) {
       this.sel = new Set();
+    } else if (old?.turn !== v.me || old.phase !== 'play' || !sameRound) {
+      this.playSound('turn');
+      this.#preselect(v);
     }
     if (v.phase !== 'play' && old?.phase === 'play' && v.akhir?.bersih != null) {
       this.toast(`${this.names(v.akhir.bersih)} habis tanpa menutup kartu!`, 2400);
+    }
+  }
+  // Kartu yang pasti dimainkan langsung terpilih.
+  #preselect(v: View) {
+    if (v.pembuka) {
+      this.sel = new Set([E.S7]);
+    } else if (this.playable.length === 1) {
+      this.sel = new Set(this.playable);
     }
   }
   // Urutan di papan hasil: juara ronde ini, atau poin terbanyak lalu juara 1 terbanyak kalau permainan sudah selesai.

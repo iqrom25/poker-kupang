@@ -1,6 +1,6 @@
 // Isi dialog Pengaturan, ringkasannya, dan teks Cara main.
 import { ARENAS } from './engine.js';
-import { suitHtml, type SettingOption } from '@dudumain/shared/ui/setting-options.ts';
+import { endText, suitHtml, type SettingOption } from '@dudumain/shared/ui/setting-options.ts';
 import type { Cfg } from './types.ts';
 
 export const OPTS: SettingOption<keyof Cfg>[] = [
@@ -135,11 +135,7 @@ export const cfgText = (c: Cfg) =>
     c.redeal && 'Kocok ulang',
     'Bot ' + c.bot,
     c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'),
-    c.end === 'rounds'
-      ? c.rounds + ' ronde'
-      : c.end === 'points'
-        ? 'Sampai ' + c.target + ' poin'
-        : 'Endless'
+    endText(c)
   ]
     .filter(Boolean)
     .join(' · ');

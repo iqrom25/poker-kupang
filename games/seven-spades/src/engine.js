@@ -67,6 +67,23 @@ export function placeCard(board, c, side) {
 // t = { meja, pembuka }. pembuka = belum ada kartu turun, jadi hanya 7 sekop yang boleh.
 export const playableCards = (t, hand) =>
   t.pembuka ? hand.filter((c) => c === S7) : hand.filter((c) => placements(t.meja, c).length);
+// Alasan kartu c tidak bisa turun.
+function placementError(board, c) {
+  const s = SUITS[suit(c)];
+  const row = board.baris[suit(c)];
+  if (!row) {
+    return `7${s} belum dibuka.`;
+  }
+  if (row.as) {
+    return `${s} sudah ditutup A, tidak bisa disambung lagi.`;
+  }
+  if (cardValue(c) !== A) {
+    return `${cardLabel(c)} belum bersambung dengan susunan ${s}.`;
+  }
+  return board.arah
+    ? `A harus ditutup di ${board.arah}, sesudah ${board.arah === 'atas' ? 'K' : '2'}${s}.`
+    : `A${s} turun sesudah 2${s} atau K${s}.`;
+}
 // Memeriksa satu langkah: m = { c, sisi?, tutup? }. Mengembalikan { sisi } (sisi 'tutup' kalau ditutup) atau { err }.
 export function check(t, hand, { c, sisi: side, tutup: closed } = {}) {
   if (!hand.includes(c)) {
@@ -82,22 +99,7 @@ export function check(t, hand, { c, sisi: side, tutup: closed } = {}) {
   }
   const l = placements(t.meja, c);
   if (!l.length) {
-    const s = SUITS[suit(c)];
-    const b = t.meja.baris[suit(c)];
-    if (!b) {
-      return { err: `7${s} belum dibuka.` };
-    }
-    if (b.as) {
-      return { err: `${s} sudah ditutup A, tidak bisa disambung lagi.` };
-    }
-    if (cardValue(c) === A) {
-      return {
-        err: !t.meja.arah
-          ? `A${s} turun sesudah 2${s} atau K${s}.`
-          : `A harus ditutup di ${t.meja.arah}, sesudah ${t.meja.arah === 'atas' ? 'K' : '2'}${s}.`
-      };
-    }
-    return { err: `${cardLabel(c)} belum bersambung dengan susunan ${s}.` };
+    return { err: placementError(t.meja, c) };
   }
   if (l.length > 1 && !l.includes(side)) {
     return { err: 'Pilih A ditutup di atas atau di bawah.', choices: l };

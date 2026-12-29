@@ -1,6 +1,6 @@
 // Alat bantu arena: bahan dan bentuk dasar, ditambah benda dari props.js.
 import * as THREE from 'three';
-import { pen } from '../cards.js';
+import { pen } from '../canvas.js';
 import { surface, relief } from '../gfx.js';
 import * as props from './props.js';
 import { PI } from './materials.js';

@@ -25,8 +25,6 @@ export type View = BaseView<Cfg> & {
   passed: boolean[];
   pile: Play | null;
   trick: unknown[];
-  scores: number[];
-  wins: number[];
   threes: number[][];
   gift: { from: number; to: number };
   giftCard: number | null;

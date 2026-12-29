@@ -8,8 +8,6 @@
 
   const { chat, voice }: { chat: ChatState; voice: VoiceState } = $props();
   const QUICK = ['Mantap!', 'Cepat e!', 'Sabar dulu', 'Ampun!'];
-  let emotesOpen = $state(false);
-  let draft = $state('');
   let log: HTMLOListElement;
   let input: HTMLInputElement;
   let chatButton: HTMLButtonElement;
@@ -20,10 +18,10 @@
   );
   const sendEmote = (m: object) => {
     chat.send(m);
-    emotesOpen = false;
+    chat.emotesOpen = false;
   };
   async function openChat() {
-    emotesOpen = false;
+    chat.emotesOpen = false;
     chat.setOpen(true);
     await tick();
     log.scrollTop = 1e6;
@@ -32,20 +30,20 @@
     }
   }
   async function closeChat() {
-    emotesOpen = false;
+    chat.emotesOpen = false;
     chat.setOpen(false);
     await tick();
     chatButton.focus();
   }
   async function submit(e: SubmitEvent) {
     e.preventDefault();
-    const t = draft.trim();
+    const t = chat.draft.trim();
     if (!t) {
       return;
     }
-    draft = '';
-    if (!(await chat.send({ a: 'say', t })) && !draft) {
-      draft = t;
+    chat.draft = '';
+    if (!(await chat.send({ a: 'say', t })) && !chat.draft) {
+      chat.draft = t;
     }
   }
 
@@ -65,19 +63,12 @@
       log.scrollTop = 1e6;
     }
   });
-  // Mengosongkan isian saat chat ditutup dari luar komponen ini.
-  $effect(() => {
-    if (!chat.visible) {
-      draft = '';
-      emotesOpen = false;
-    }
-  });
 </script>
 
 <svelte:window
   onpointerdown={(e) => {
-    if (emotesOpen && !(e.target as Element).closest('#emotes,#emote')) {
-      emotesOpen = false;
+    if (chat.emotesOpen && !(e.target as Element).closest('#emotes,#emote')) {
+      chat.emotesOpen = false;
     }
   }}
 />
@@ -123,9 +114,9 @@
     id="emote"
     class="round"
     aria-label="Kirim emot"
-    aria-expanded={emotesOpen}
+    aria-expanded={chat.emotesOpen}
     aria-controls="emotes"
-    onclick={() => (emotesOpen = !emotesOpen)}
+    onclick={() => (chat.emotesOpen = !chat.emotesOpen)}
   >
     <svg viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9" /><path d="M8 14c1 2 2.4 3 4 3s3-1 4-3M9 9.5v.01M15 9.5v.01" />
@@ -147,7 +138,7 @@
       {chat.unread > 9 ? '9+' : chat.unread}
     </i>
   </button>
-  <div id="emotes" hidden={!emotesOpen}>
+  <div id="emotes" hidden={!chat.emotesOpen}>
     <div>
       {#each EMOTES as e, i (e)}<button id="em-{i}" onclick={() => sendEmote({ a: 'say', e: i })}>
           {e}
@@ -202,7 +193,7 @@
     <input
       id="chattext"
       bind:this={input}
-      bind:value={draft}
+      bind:value={chat.draft}
       maxlength="120"
       autocomplete="off"
       enterkeyhint="send"

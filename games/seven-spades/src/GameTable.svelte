@@ -3,7 +3,9 @@
   import * as E from './engine.js';
   import type { Game } from './game.svelte.ts';
   import type { View } from './types.ts';
-  import MicBadge from '@dudumain/shared/ui/MicBadge.svelte';
+  import TableHeader from '@dudumain/shared/ui/TableHeader.svelte';
+  import SeatName from '@dudumain/shared/ui/SeatName.svelte';
+  import TurnStatus from '@dudumain/shared/ui/TurnStatus.svelte';
 
   const { game }: { game: Game } = $props();
   const v = $derived(game.v?.phase === 'lobby' ? null : game.v);
@@ -13,37 +15,14 @@
 </script>
 
 <div id="hud" hidden={game.screen !== 'game'}>
-  <header>
-    <div id="mine">
-      <b id="roundno">
-        {v ? `Ronde ${v.round}${v.cfg.end === 'rounds' ? '/' + v.cfg.rounds : ''}` : ''}
-      </b><span id="mypts" hidden={!game.scored}>{v ? `Poinmu ${v.scores[v.me]}` : ''}</span>
-    </div>
-    <span id="flags">{game.flags}</span>
-    <button id="snd" class={['mini', { off: !game.sound }]} onclick={() => game.toggleSound()}>
-      Efek<span>: {game.sound ? 'nyala' : 'mati'}</span>
-    </button><button id="help2" class="mini" onclick={() => (game.rulesOpen = true)}>
-      Aturan
-    </button><button
-      id="reset"
-      class="mini"
-      hidden={!v?.code || !game.isHost}
-      onclick={() => game.reset()}
-    >
-      Reset
-    </button><button id="quit" class="mini" onclick={() => game.quit()}>Keluar</button>
-  </header>
+  <TableHeader {game} />
   {#each rivals as { r, i } (r)}
     <div
       class={['tag', { on: v?.phase === 'play' && v.turn === i }]}
       id="tag{r}"
       bind:this={game.tags[r]}
     >
-      {#if v}{v.seats[i].name}{v.seats[i].away
-          ? ' (pergi)'
-          : v.seats[i].bot && v.code
-            ? ' (bot)'
-            : ''}{#if v.voice?.[i]?.mic}<MicBadge loud={game.voice?.loud[i]} />{/if}<small>
+      {#if v}<SeatName {game} seat={i} /><small>
           {tagText(v, i)}{#if game.scored}<span class="wide-only"> · {v.scores[i]} poin</span>{/if}
         </small>{#if v.last?.tutup && v.last.by === i && v.phase === 'play'}<em>
             Tutup 1 kartu
@@ -62,20 +41,10 @@
             {E.cardLabel(c)}
           </b>{/each} nilai {game.myPenalty}
       </p>{/if}
-    <div id="say">
-      <p id="status" class={game.status.cls} aria-live="polite">{game.status.text}</p>
-      <b
-        id="clock"
-        class={{ hurry: game.secondsLeft !== null && game.secondsLeft <= 5 }}
-        role="timer"
-        hidden={game.secondsLeft === null}
-      >
-        {game.secondsLeft ?? ''}
-      </b>
-    </div>
+    <TurnStatus {game} />
     <div class="row">
       <button id="sort" class="quiet" onclick={() => game.toggleSort()}>
-        {game.manual ? 'Urut: bebas' : game.sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar'}
+        {game.sortLabel}
       </button>
       <button
         id="hint"

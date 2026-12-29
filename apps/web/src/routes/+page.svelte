@@ -54,8 +54,20 @@
     ]
   ];
 
-  // Link undangan lama berbentuk /#KODE, saat Poker Kupang masih di halaman depan. Dijalankan sebelum halaman digambar.
-  const LEGACY_INVITE_SCRIPT = `<script>if (/^#[a-z0-9]{5}$/i.test(location.hash)) location.replace('./kupang' + location.hash);<\/script>`;
+  // Dijalankan sebelum halaman digambar. Link undangan lama berbentuk /#KODE, saat Poker Kupang masih di halaman depan.
+  // #tanya dan #cara7 dulu nama bagian halaman ini. Panjangnya juga lima huruf, jadi diarahkan dulu ke nama barunya.
+  const OLD_SECTIONS = {
+    '#cara': '#how-to-play',
+    '#cara7': '#how-to-play-7-sekop',
+    '#bareng': '#play-together',
+    '#tempat': '#places',
+    '#tanya': '#faq'
+  };
+  const LEGACY_LINK_SCRIPT = `<script>{
+    const section = ${JSON.stringify(OLD_SECTIONS)}[location.hash];
+    if (section) location.replace(section);
+    else if (/^#[a-z0-9]{5}$/i.test(location.hash)) location.replace('./kupang' + location.hash);
+  }<\/script>`;
 
   // Letak kartu di images/cards-small.webp, urutannya sama dengan packages/shared/src/cards/deck.js.
   const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
@@ -97,7 +109,7 @@
 <svelte:head>
   <title>Dudumain</title>
   <!-- eslint-disable-next-line svelte/no-at-html-tags -- skrip tetap yang ditulis di atas -->
-  {@html LEGACY_INVITE_SCRIPT}
+  {@html LEGACY_LINK_SCRIPT}
   <meta
     name="claude:search"
     content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, yaitu Poker Kupang atau 7 Sekop dalam 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di balik meja bertaplak merah dengan latar jingga."

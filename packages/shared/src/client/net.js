@@ -41,6 +41,17 @@ export const joinOnline = (game, code, name, av, h) =>
 export const resumeOnline = (code, token, h) =>
   call({ a: 'poll', code, token }).then((r) => session(code, token, r.state, h));
 
+// Jeda bertanya ke server: sering saat menunggu orang, jarang saat giliran sendiri.
+function pollDelay({ phase, turn, me }) {
+  if (phase === 'lobby' || phase === 'end') {
+    return 1500;
+  }
+  if (phase === 'over') {
+    return 3000;
+  }
+  return turn === me && ['play', 'gift'].includes(phase) ? 2000 : 900;
+}
+
 function session(code, token, first, { onState, onLost, onError, onNet }) {
   let last = null;
   let heard = 0;
@@ -60,20 +71,11 @@ function session(code, token, first, { onState, onLost, onError, onNet }) {
     }
   };
   const next = () => {
-    // sering saat menunggu orang, jarang saat giliran sendiri
     if (dead) {
       return;
     }
     clearTimeout(timer);
-    const mine = last.turn === last.me && ['play', 'gift'].includes(last.phase);
-    let ms =
-      last.phase === 'lobby' || last.phase === 'end'
-        ? 1500
-        : last.phase === 'over'
-          ? 3000
-          : mine
-            ? 2000
-            : 900;
+    let ms = pollDelay(last);
     // suara sedang menyambung
     if (fast()) {
       ms = Math.min(ms, 700);
