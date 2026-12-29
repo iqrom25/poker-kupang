@@ -24,7 +24,8 @@ function hairOnly({ hair }) {
 }
 
 // ti'i langga, topi lontar dari Rote
-function strawHat({ head, put }) {
+function strawHat({ head, put, hair }) {
+  hair(1.08);
   const h = new THREE.Group();
   h.position.y = 0.42;
   h.rotation.x = -0.12;
@@ -97,7 +98,8 @@ function armourHelmet({ shirt, accent, put, both }) {
 }
 
 // helm bertanduk
-function hornedHelmet({ put, both, band }) {
+function hornedHelmet({ put, both, band, hair }) {
+  hair(1.08);
   put(ball(0.71, 26, 14, 0, 7, 0, 1.32), metal(STEEL), 0, 0.05, -0.02);
   band(0.72, 0.14, 0.2, metal(GOLD));
   put(new THREE.BoxGeometry(0.1, 0.34, 0.08), metal(GOLD), 0, 0.08, 0.67);

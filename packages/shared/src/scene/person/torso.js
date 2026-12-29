@@ -87,7 +87,7 @@ export function addTorso(parts) {
     cloth
   );
   chest.scale.z = 0.7;
-  body(new THREE.CylinderGeometry(0.21, 0.27, 0.5, 18), skinMat(skin), 0, 1.84, 0);
+  body(new THREE.CylinderGeometry(0.215, 0.27, 0.75, 18), skinMat(skin), 0, 1.95, -0.05);
   const collar = body(new THREE.TorusGeometry(0.3, 0.055, 8, 28), cloth, 0, 1.675, 0.01);
   collar.rotation.x = PI / 2;
   collar.scale.y = 0.92;

@@ -12,6 +12,13 @@ export function hairCap(len) {
     const a = Math.atan2(v.x, v.z);
     const low = Math.acos(Math.min(1, Math.max(-1, v.y / 0.665))) / len;
     const lock = Math.sin(a * 13 + Math.sin(a * 5) * 1.6);
+    // di belakang telinga rambut turun sampai tengkuk
+    const back = Math.min(1, Math.max(0, (-Math.cos(a) - 0.05) / 0.45));
+    if (back > 0 && low > 0) {
+      const t = low * (len + (2.25 - len) * back);
+      const r = Math.sin(t) * 0.665;
+      v.set(Math.sin(a) * r, Math.cos(t) * 0.665, Math.cos(a) * r * (1 + 0.05 * back));
+    }
     v.multiplyScalar(1 + lock * 0.018 * low);
     v.y += (0.035 * lock + 0.05 * Math.cos(a * 2)) * low ** 4;
     p.setXYZ(i, v.x, v.y, v.z);

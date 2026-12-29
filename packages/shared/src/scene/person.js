@@ -9,8 +9,8 @@ import { addOutfit } from './person/outfits.js';
 import { addHeadgear } from './person/headgear.js';
 import { addFace } from './person/faces.js';
 
-export const HEAD_Y = 2.37;
-const HEAD_SIZE = 0.9;
+export const HEAD_Y = 2.5;
+const HEAD_SIZE = [0.77, 0.86, 0.88]; // kepala manusia lebih sempit daripada panjangnya
 
 function addEars({ skin, put, both }) {
   both((s) => {
@@ -65,7 +65,7 @@ export function buildPerson(avatar) {
   mergeStill(head, head.userData.lids ?? []);
   g.matrixAutoUpdate = head.matrixAutoUpdate = true;
   head.position.y = HEAD_Y;
-  head.scale.setScalar(HEAD_SIZE);
+  head.scale.set(...HEAD_SIZE);
   g.add(head);
   g.traverse((o) => {
     if (o.isMesh) {

@@ -4,7 +4,7 @@ import { pen } from '../canvas.js';
 import { hairMat, skinMat, ball, PI } from './materials.js';
 import { faceZ } from './head-shape.js';
 
-export const EYE = { x: 0.2, y: 0.055, z: 0.462, r: 0.108 };
+export const EYE = { x: 0.232, y: 0.055, z: 0.437, r: 0.108 };
 const OPEN = -0.4; // putaran kelopak atas saat mata terbuka
 let eyeMaterial = null;
 
@@ -83,7 +83,11 @@ export function setLids(head, k) {
 export function addBrows({ put, both }, m = hairMat()) {
   both((s) => {
     const at = (x, y) => new THREE.Vector3(s * x, y, faceZ(x, y) + 0.004);
-    const curve = new THREE.QuadraticBezierCurve3(at(0.095, 0.195), at(0.21, 0.27), at(0.33, 0.2));
+    const curve = new THREE.QuadraticBezierCurve3(
+      at(0.105, 0.195),
+      at(0.24, 0.265),
+      at(0.375, 0.19)
+    );
     put(new THREE.TubeGeometry(curve, 10, 0.022, 6), m);
   });
 }

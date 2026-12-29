@@ -1,4 +1,4 @@
-// Bentuk kepala: elips yang dipahat menjadi rahang, rongga mata, hidung, bibir, dan dagu, ditambah warna bibir dan pipinya.
+// Bentuk kepala: tengkorak lonjong dengan pelipis, tulang pipi, rahang, dan dagu, lalu rongga mata, hidung, dan bibir, ditambah warna bibir dan pipinya.
 import * as THREE from 'three';
 import { pen } from '../canvas.js';
 
@@ -12,39 +12,54 @@ const smooth = (a, b, v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const jaw = (y) => 1 - 0.07 * smooth(0.12, -0.35, y);
-export const mouthLine = (x) => -0.315 + 1.15 * x * x; // sudut bibir sedikit terangkat
+// Wajah bagian bawah memanjang sampai dagu.
+export const stretch = (y) => (y < 0 ? y * (1 + 0.24 * smooth(0, -0.4, y)) : y);
+// Lebar kepala tiap ketinggian: pelipis masuk sedikit, tulang pipi paling lebar, lalu mengecil ke sudut rahang dan dagu.
+const outline = (y) =>
+  1 - 0.05 * bell(y - 0.2, 0.09) - 0.13 * smooth(-0.12, -0.5, y) - 0.17 * smooth(-0.5, -0.8, y);
+// Lingkar kepala di sudut t dari ubun-ubun. Bagian bawah lebih penuh, supaya wajah turun tegak sampai dagu.
+const girth = (t) => Math.sin(t) ** (t > Math.PI / 2 ? 0.62 : 0.94);
+export const mouthLine = (x) => -0.42 + 0.9 * x * x; // sudut bibir sedikit terangkat
 
 // Tonjolan wajah ke depan di titik (x, y).
 export function relief(x, y) {
   const ax = Math.abs(x);
   const m = mouthLine(x);
   const wide = smooth(0.21, 0.1, ax);
-  let z = -0.075 * bell(ax - 0.205, 0.075) * bell(y - 0.05, 0.062);
-  z += 0.032 * bell(y - 0.18, 0.045) * smooth(0.42, 0.2, ax);
-  z += 0.075 * bell(x, 0.042) * smooth(-0.12, -0.04, y) * smooth(0.2, 0.05, y);
-  z += 0.125 * bell(x, 0.062) * bell(y + 0.095, 0.05);
-  z += 0.055 * bell(ax - 0.075, 0.032) * bell(y + 0.12, 0.033);
-  z += 0.03 * bell(ax - 0.31, 0.1) * bell(y + 0.1, 0.09);
+  let z = -0.085 * bell(ax - 0.232, 0.08) * bell(y - 0.05, 0.062);
+  z += 0.036 * bell(y - 0.18, 0.045) * smooth(0.44, 0.2, ax);
+  z += 0.085 * bell(x, 0.044) * smooth(-0.17, -0.06, y) * smooth(0.2, 0.05, y);
+  z += 0.122 * bell(x, 0.064) * bell(y + 0.15, 0.056);
+  z += 0.06 * bell(ax - 0.08, 0.034) * bell(y + 0.18, 0.036);
+  z += 0.045 * bell(ax - 0.34, 0.085) * bell(y + 0.1, 0.075); // tulang pipi
+  z -= 0.035 * bell(ax - 0.33, 0.08) * bell(y + 0.38, 0.12); // pipi cekung di bawahnya
   z += 0.045 * wide * bell(y - m - 0.034, 0.026) + 0.05 * wide * bell(y - m + 0.042, 0.03);
   z -= 0.03 * wide * bell(y - m, 0.012);
-  z += 0.06 * bell(x, 0.15) * bell(y + 0.5, 0.085);
+  z -= 0.025 * bell(x, 0.12) * bell(y + 0.55, 0.035); // lekuk di atas dagu
+  z += 0.06 * bell(x, 0.13) * bell(y + 0.68, 0.075);
   return z;
 }
 // Kedalaman permukaan wajah di titik (x, y), untuk menempelkan alis, kumis, dan sejenisnya.
 export function faceZ(x, y) {
-  const x0 = x / jaw(y);
-  return WIDTH * Math.sqrt(Math.max(0, 1 - (x0 / WIDTH) ** 2 - (y / HEIGHT) ** 2)) + relief(x, y);
+  let y0 = y;
+  for (let i = 0; i < 6; i++) {
+    y0 -= (stretch(y0) - y) * 0.75;
+  }
+  const r = WIDTH * girth(Math.acos(y0 / HEIGHT));
+  return Math.sqrt(Math.max(0, r * r - (x / outline(y)) ** 2)) + relief(x, y);
 }
 
 function surfacePoint(u, v) {
   const a = (u - 0.25) * Math.PI * 2;
   const turn = a - FRONT * Math.sin(a);
   const t = v * Math.PI;
-  const y = Math.cos(t) * HEIGHT;
-  const x = Math.sin(turn) * Math.sin(t) * WIDTH * jaw(y);
-  const z = Math.cos(turn) * Math.sin(t) * WIDTH;
-  return [x, y, z, smooth(0.05, 0.25, z)];
+  const y = stretch(Math.cos(t) * HEIGHT);
+  const r = girth(t) * WIDTH;
+  const x = Math.sin(turn) * r * outline(y);
+  const z = Math.cos(turn) * r;
+  // tengkorak lebih panjang ke belakang, dan menyempit ke tengkuk
+  const back = 1.09 - 0.3 * smooth(-0.15, -0.7, y);
+  return [x, y, z < 0 ? z * back : z, smooth(0.05, 0.25, z)];
 }
 
 let headGeometry = null;
@@ -90,10 +105,10 @@ function tone(x, y) {
   const lower = smooth(-0.012, 0, y - m + 0.072 * shape) * smooth(0.004, -0.004, y - m);
   const lip = (upper + lower) * shape;
   const cheek =
-    bell(ax - 0.31, 0.09) * bell(y + 0.12, 0.08) * 0.5 + bell(x, 0.05) * bell(y + 0.1, 0.04) * 0.3;
+    bell(ax - 0.33, 0.09) * bell(y + 0.16, 0.08) * 0.5 + bell(x, 0.05) * bell(y + 0.16, 0.04) * 0.3;
   const line = bell(y - m, 0.007) * smooth(0.215, 0.18, ax);
-  const nostril = bell(ax - 0.042, 0.016) * bell(y + 0.152, 0.011);
-  const socket = bell(ax - 0.2, 0.09) * bell(y - 0.06, 0.07) * 0.22;
+  const nostril = bell(ax - 0.042, 0.016) * bell(y + 0.214, 0.011);
+  const socket = bell(ax - 0.232, 0.09) * bell(y - 0.06, 0.07) * 0.22;
   const dark = (1 - line * 0.8) * (1 - nostril * 0.75) * (1 - socket);
   return [
     dark * (1 - lip * 0.1),
