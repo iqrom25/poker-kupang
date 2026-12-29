@@ -84,10 +84,21 @@ export async function createScene(
   world.setArena(arena);
   const table = buildTable();
   const tableShadow = contact(13, 0.62);
-  tableShadow.position.y = -1.66;
   scene.add(table);
   scene.add(tableShadow);
   const opponents = createOpponents(stage);
+  const standOnFloor = () => {
+    table.userData.standOn(stage.arena.floor);
+    tableShadow.position.y = stage.arena.floor + 0.04;
+  };
+  standOnFloor();
+  function setArena(id) {
+    if (id !== stage.arenaId) {
+      world.setArena(id);
+      standOnFloor();
+      opponents.furnish();
+    }
+  }
   const glow = createTurnGlow(stage);
   const rig = createCameraRig(stage);
   const hand = createHand(stage, { onTap, onReorder });
@@ -162,9 +173,9 @@ export async function createScene(
     setCounts: opponents.setCounts,
     setPeople: opponents.setPeople,
     setTurn: glow.setTurn,
-    setArena: world.setArena,
+    setArena,
     portraits: snapshots.portraits,
-    arenaShot: (id, width = 320) => snapshots.arenaShot(id, world, width),
+    arenaShot: (id, width = 320) => snapshots.arenaShot(id, { setArena, draw: world.draw }, width),
     setMenu: (menu) => rig.go(menu),
     onFrame: (callback) => {
       onFrame = callback;

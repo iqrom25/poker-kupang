@@ -64,15 +64,27 @@ function addHand({ put, g }, m, s) {
   put(ball(0.04, 8, 6), m, ...thumb[2], hand);
 }
 
+// Tanpa tempat duduk (foto avatar) badannya diteruskan ke bawah bingkai.
+const HEM = [
+  [0, -0.9],
+  [0.96, -0.9],
+  [0.94, -0.3]
+];
+const SEATED_HEM = [
+  [0, -0.55],
+  [0.72, -0.55],
+  [0.9, -0.46],
+  [0.95, -0.3],
+  [0.93, -0.12]
+];
+
 export function addTorso(parts) {
-  const { outfit, skin, shirt, accent, body, both } = parts;
+  const { outfit, skin, shirt, accent, body, both, seat } = parts;
   const cloth = mat(shirt);
   const chest = body(
     lathe(
       [
-        [0, -0.9],
-        [0.96, -0.9],
-        [0.94, -0.3],
+        ...(seat ? SEATED_HEM : HEM),
         [0.96, 0.2],
         [1.0, 0.6],
         [1.02, 0.95],

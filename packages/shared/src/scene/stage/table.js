@@ -73,6 +73,24 @@ export function buildTable() {
   const rim = mesh(new THREE.TorusGeometry(5.16, 0.17, 10, 72), lacquer, 0, -0.1, 0, T);
   rim.rotation.x = Math.PI / 2;
   rim.castShadow = true;
-  mesh(new THREE.CylinderGeometry(0.6, 1.2, 1.7, 16), wood, 0, -0.95, 0, T);
+  const leg = new THREE.LatheGeometry(
+    [
+      [1.35, 0],
+      [1.3, 0.05],
+      [0.62, 0.16],
+      [0.42, 0.34],
+      [0.5, 0.52],
+      [0.38, 0.72],
+      [0.8, 1]
+    ].map((p) => new THREE.Vector2(...p)),
+    32
+  );
+  const pedestal = mesh(leg, wood, 0, 0, 0, T);
+  pedestal.castShadow = true;
+  // Panjang kaki meja mengikuti tinggi lantai arena.
+  T.userData.standOn = (floor) => {
+    pedestal.position.y = floor;
+    pedestal.scale.y = -0.1 - floor;
+  };
   return T;
 }

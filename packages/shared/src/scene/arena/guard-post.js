@@ -273,6 +273,7 @@ export function buildGuardPost(k) {
   return {
     moving: [floor, rafters, ...flies],
     mirror: { mesh: floor, y: FLOOR },
+    onFloor: true,
     roof: rafters,
     light: {
       sun: [0xffb765, 4.6, [3, 15, 3]],

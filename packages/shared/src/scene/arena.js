@@ -1,6 +1,7 @@
 // Arena: semua yang ada di sekeliling meja. Tiap arena mengisi satu Group dan mengembalikan cahaya serta animasinya.
 // Lantai tempat duduk ada di y = -1,7. Kamera melihat ke arah -z; satu satuan kira-kira 33 cm.
 import * as THREE from 'three';
+import { FLOOR } from './arena/materials.js';
 import { kit } from './arena/kit.js';
 import { mergeStill } from './merge-still.js';
 import { buildBeach } from './arena/beach.js';
@@ -14,6 +15,9 @@ const BUILD = {
   ronda: buildGuardPost,
   teras: buildTerrace
 };
+// Di arena berkursi lantainya diturunkan, supaya ada ruang untuk kaki. Meja dan pemain tetap di tempatnya.
+const CHAIR_DROP = 1.2;
+
 export function buildArena(id) {
   const k = kit();
   const r = (BUILD[id] || buildBeach)(k);
@@ -26,10 +30,15 @@ export function buildArena(id) {
     }
   });
   mergeStill(k.G, r.moving);
+  const drop = r.onFloor ? 0 : CHAIR_DROP;
+  k.G.position.y = -drop;
+  k.G.updateMatrix();
   return {
     group: k.G,
     light: r.light,
-    mirror: r.mirror,
+    mirror: { ...r.mirror, y: r.mirror.y - drop },
+    onFloor: !!r.onFloor, // pemain bersila di lantai
+    floor: FLOOR - drop,
     update(t, eye) {
       move(t);
       if (r.roof) {

@@ -3,10 +3,13 @@ import * as THREE from 'three';
 import { LOCAL } from '../../avatar/avatar.js';
 import { buildPerson, disposePerson, HEAD_Y } from '../person.js';
 import { setLids } from '../person/eyes.js';
+import { buildChair } from '../chairs.js';
 import { contact } from '../gfx.js';
 import { BOARD } from './layout.js';
 
 const FAN_CARDS = 16;
+const SIZE = 1.12;
+const PERSON_Y = -0.9;
 
 export function createOpponents(stage) {
   const { scene, cards } = stage;
@@ -15,6 +18,8 @@ export function createOpponents(stage) {
   const shadows = [null, null, null, null];
   const fans = [null];
   const keys = [];
+  const avatars = [];
+  const chairs = [null, null, null, null];
   const fanAt = () => (stage.boardView ? BOARD.fan * stage.layout.table : stage.layout.fan);
 
   function sit(i) {
@@ -23,8 +28,10 @@ export function createOpponents(stage) {
     const g = people[i];
     const f = fans[i];
     const y = Math.atan2(-dx, -dz);
-    g.position.set(dx * seat, -0.9, dz * seat);
-    g.rotation.y = y;
+    for (const o of [g, chairs[i]]) {
+      o?.position.set(dx * seat, PERSON_Y, dz * seat);
+      o?.rotation.set(0, y, 0);
+    }
     if (f) {
       f.position.set(dx * fanAt(), 0.72, dz * fanAt());
       f.rotation.y = y;
@@ -34,13 +41,16 @@ export function createOpponents(stage) {
       shadows[i] = contact(4.6, 0.6);
       scene.add(shadows[i]);
     }
-    shadows[i].position.set(dx * seat, -1.65, dz * seat);
+    shadows[i].position.set(dx * seat, stage.arena.floor + 0.05, dz * seat);
   }
   // list = avatar untuk letak 1, 2, dan 3
   function setPeople(list) {
+    const { onFloor, floor } = stage.arena;
+    const seat = { style: onFloor ? 'floor' : 'chair', floor: (floor - PERSON_Y) / SIZE };
     list.forEach((av, k) => {
       const i = k + 1;
-      const key = String(av);
+      const key = [av, seat.style].join();
+      avatars[k] = av;
       if (keys[i] === key) {
         return;
       }
@@ -50,12 +60,30 @@ export function createOpponents(stage) {
         scene.remove(people[i]);
         disposePerson(people[i]);
       }
-      const g = buildPerson(av);
-      g.scale.setScalar(1.12);
+      const g = buildPerson(av, seat);
+      g.scale.setScalar(SIZE);
       scene.add(g);
       people[i] = g;
       sit(i);
     });
+  }
+  // Arena berganti: kursinya diganti, dan cara duduknya menyesuaikan.
+  function furnish() {
+    const { onFloor, floor } = stage.arena;
+    for (let i = 1; i < 4; i++) {
+      if (chairs[i]) {
+        scene.remove(chairs[i]);
+        disposePerson(chairs[i]);
+        chairs[i] = null;
+      }
+      if (!onFloor) {
+        chairs[i] = buildChair(stage.arenaId, (floor - PERSON_Y) / SIZE);
+        chairs[i].scale.setScalar(SIZE);
+        scene.add(chairs[i]);
+      }
+    }
+    setPeople([...avatars]);
+    [1, 2, 3].forEach(sit);
   }
   function setCounts(counts, me) {
     for (let r = 1; r < 4; r++) {
@@ -81,7 +109,8 @@ export function createOpponents(stage) {
     }
   }
 
-  setPeople(LOCAL.slice(0, 3));
+  avatars.push(...LOCAL.slice(0, 3));
+  furnish();
   for (let i = 1; i < 4; i++) {
     const f = new THREE.Group();
     scene.add(f);
@@ -93,5 +122,5 @@ export function createOpponents(stage) {
       f.add(c);
     }
   }
-  return { setPeople, setCounts, animate, placeAll: () => [1, 2, 3].forEach(sit) };
+  return { setPeople, furnish, setCounts, animate, placeAll: () => [1, 2, 3].forEach(sit) };
 }

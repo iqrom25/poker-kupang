@@ -5,6 +5,7 @@ import { mergeStill } from './merge-still.js';
 import { flatMat, skinMat, ball, PI } from './person/materials.js';
 import { manShape, womanShape } from './person/head-shape.js';
 import { addTorso } from './person/torso.js';
+import { addLegs } from './person/legs.js';
 import { addOutfit } from './person/outfits.js';
 import { addHeadgear } from './person/headgear.js';
 import { addFace } from './person/faces.js';
@@ -32,7 +33,8 @@ function addEars({ skin, put, both }) {
   });
 }
 
-export function buildPerson(avatar) {
+// seat = cara duduknya, lihat person/legs.js. Tanpa seat, kakinya tidak dibuat.
+export function buildPerson(avatar, seat = null) {
   const [sk, sh, ac, headgear, face, outfit] = cleanAvatar(avatar);
   const skin = SKINS[sk][1];
   const shirt = COLORS[sh][1];
@@ -56,6 +58,7 @@ export function buildPerson(avatar) {
 
   const parts = {
     g: trunk,
+    seat,
     woman,
     shape,
     headgear,
@@ -73,6 +76,9 @@ export function buildPerson(avatar) {
 
   addTorso(parts);
   addOutfit(parts);
+  if (seat) {
+    addLegs(parts, seat);
+  }
 
   // kepala; telinga tidak dibuat kalau tertutup helm atau rambut
   put(shape.geometry(), skinMat(skin, shape.skinTone()));
