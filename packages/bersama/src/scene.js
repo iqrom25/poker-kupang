@@ -23,7 +23,7 @@ const TALL = { pile: { z: 2.45, gap: .26 }, dir: [[0, 1], [-.83, -.56], [0, -1],
 
 // Papan: empat tumpukan menurun, satu tiap gambar. Meja dilihat dari lebih atas. Kartu teratas dan terbawah tiap tumpukan terbaca jelas,
 // karena hanya kedua ujung itu yang bisa disambung; kartu di antaranya dirapatkan. ujung, rapat = jarak antar kartu, tutup = letak kartu yang ditutup.
-const PAPAN = { size: 1.86, kolom: 2, ujung: .62, rapat: .15, z: .12, lean: .16, fan: 4.95, tutup: 4.6, putar: .62, tutupSize: .74 };
+const PAPAN = { size: 1.86, kolom: 2, ujung: .62, rapat: .15, z: .12, lean: .16, fan: 4.95, susun: .035, as: .5, tutup: 4.6, putar: .62, tutupSize: .74 };
 
 export async function createScene(canvas, { onTap, onReorder, arena: firstArena = 'pantai', papan = false, quality }) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -158,15 +158,15 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     const n = Math.max(hand.length, 1), rows = W < 640 && n > 7 && H > 560 ? 2 : 1, per = Math.ceil(n / rows);
     let cw = rows === 2 || W < 640 ? Math.min(W * .19, 88) : Math.min(116, H * .15); cw = Math.min(cw, H * .17);
     const step = Math.min(cw * (rows === 2 ? .82 : .7), (W - 28 - cw) / Math.max(1, per - 1));
-    M = { cw, ch: cw * CARD_H, rows, per, step, rowH: cw * .82 };
-    const need = W < 640 && H > 560 ? 2 : 1; // tinggi tetap selama ronde supaya kamera tidak bergeser
+    const need = W < 640 && H > 560 ? 2 : 1; // tinggi tetap selama ronde supaya kamera tidak bergeser. Kalau tinggal satu baris, kartunya naik ke tengah ruang itu
+    M = { cw, ch: cw * CARD_H, rows, per, step, rowH: cw * .82, need };
     handH = Math.round(M.ch * .92 + (need === 2 ? M.rowH : 0) + cw * .2);
     document.documentElement.style.setProperty('--hand', handH + 'px');
   }
   function slot(i) {
     const n = hand.length, { cw, ch, rows, per, step, rowH } = M, row = rows === 2 && i >= per ? 1 : 0, cnt = rows === 1 ? n : row ? n - per : per, k = (rows === 1 ? i : row ? i - per : i) - (cnt - 1) / 2;
     const bend = rows === 1 ? 1 : .35, c = hand[i], up = sel.has(c) ? cw * .24 : focus === i || hovered === c ? cw * .08 : 0;
-    return { p: V(W / 2 + k * step, ch * .42 + (rows === 2 && !row ? rowH : 0) - k * k * step * .018 * bend + up, i + 1), r: -k * .022 * bend };
+    return { p: V(W / 2 + k * step, ch * .42 + (rows === 2 && !row ? rowH : rows < M.need ? rowH / 2 : 0) - k * k * step * .018 * bend + up, i + 1), r: -k * .022 * bend };
   }
   const Z = V(0, 0, 1);
   function layoutHand(snap) {
@@ -211,20 +211,22 @@ export async function createScene(canvas, { onTap, onReorder, arena: firstArena 
     });
   }
   // Papan: kolom = 4 daftar kartu terbuka, dari yang teratas. hantu = kartu yang ditunggu di kolom kosong, digambar samar.
+  // selesai = kolom yang sudah ditutup A: kartunya dibalik dan dirapikan, hanya A (kartu terakhir) yang terbuka di atasnya.
   // tutup = jumlah kartu yang ditutup tiap kursi, ditumpuk tertutup di dekat pemainnya. by = kursi yang baru melangkah.
   const samar = cards.hud.clone(); Object.assign(samar, { transparent: true, opacity: .3, depthWrite: false });
-  function setPapan(kolom, hantu, tutup, by, me) {
+  const balik = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI);
+  function setPapan(kolom, hantu, selesai, tutup, by, me) {
     const q = PAPAN, rel = (by - me + 4) % 4, want = new Set();
     const dari = (r, c) => { const a = r === 0 && fromHand(c), [dx, dz] = L.dir[r]; return a || { p: V(dx * L.fan, .9, dz * L.fan), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(dx, dz), 0)), s: .7 }; };
-    const pasang = (key, buat, to, asal) => {
+    const pasang = (key, buat, to, asal, tunda = 0) => {
       want.add(key); let o = onTable.get(key);
-      if (o) { if (!o.userData.to?.equals(to.p)) { o.userData.to = to.p.clone(); tween(o, to, 300); } return; }
-      o = buat(); o.userData.to = to.p.clone(); const a = asal || to; o.position.copy(a.p); o.quaternion.copy(a.q); o.scale.setScalar(a.s); S.add(o); onTable.set(key, o); if (asal) tween(o, to, 460, { arc: .7 });
+      if (o) { if (!o.userData.to?.p.equals(to.p) || !o.userData.to.q.equals(to.q)) { o.userData.to = to; tween(o, to, tunda ? 420 : 300, { delay: tunda, arc: tunda ? 1.1 : 0 }); } return; }
+      o = buat(); o.userData.to = to; const a = asal || to; o.position.copy(a.p); o.quaternion.copy(a.q); o.scale.setScalar(a.s); S.add(o); onTable.set(key, o); if (asal) tween(o, to, 460, { arc: .7 });
     };
     kolom.forEach((list, k) => {
-      const x = (k - 1.5) * q.kolom * L.table, s = q.size * L.table, panjang = list.length > 1 ? q.ujung + (list.length - 2) * q.rapat : 0;
+      const x = (k - 1.5) * q.kolom * L.table, s = q.size * L.table, tamat = selesai[k], n = list.length - 1, panjang = tamat ? q.as + (n - 1) * q.susun : n > 0 ? q.ujung + (n - 1) * q.rapat : 0;
       if (!list.length) pasang('h' + hantu[k], () => new THREE.Mesh(cards.geos[hantu[k]], samar), { p: V(x, .03, q.z * L.table), q: flat(0), s });
-      list.forEach((c, i) => { const z = q.z - panjang / 2 + (i ? q.ujung + (i - 1) * q.rapat : 0); pasang(c, () => cards.table(c), { p: V(x, .06 + s * CARD_H / 2 * Math.sin(q.lean) + i * .016, z * L.table), q: flat(0, q.lean), s }, by >= 0 && dari(rel, c)); });
+      list.forEach((c, i) => { const z = q.z - panjang / 2 + (tamat ? (i < n ? i * q.susun : panjang) : i ? q.ujung + (i - 1) * q.rapat : 0), rata = flat(0, q.lean), tutupi = tamat && i < n; pasang(c, () => cards.table(c), { p: V(x, .06 + s * CARD_H / 2 * Math.sin(q.lean) + i * .016, z * L.table), q: tutupi ? rata.multiply(balik) : rata, s }, by >= 0 && dari(rel, c), tutupi ? 380 + (n - i) * 22 : 0); });
     });
     tutup.forEach((n, seat) => {
       const r = (seat - me + 4) % 4, a = Math.atan2(L.dir[r][1], L.dir[r][0]) - q.putar, x = Math.cos(a) * q.tutup * L.table, z = Math.sin(a) * q.tutup * L.table;

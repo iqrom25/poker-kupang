@@ -54,7 +54,7 @@ export class Game extends Permainan<Cfg, View> {
     scene.setPeople([1, 2, 3].map(r => cleanAvatar(v.seats[(v.me + r) % 4].av)));
     if (fresh) {
       const gambar = [0, 1, 2, 3].sort((a, b) => URUT[a] - URUT[b]);
-      scene.setPapan(gambar.map(s => E.susunan(v.meja, s)), gambar.map(s => E.kartu(7, s)), v.tertutup, v.last ? v.last.by : -1, v.me);
+      scene.setPapan(gambar.map(s => E.susunan(v.meja, s)), gambar.map(s => E.kartu(7, s)), gambar.map(s => !!v.meja.baris[s]?.as), v.tertutup, v.last ? v.last.by : -1, v.me);
     }
     scene.setHand(this.sorted, this.giliran && !this.menutup ? new Set(this.bisa) : null, this.sel, this.focus); scene.setCounts(v.counts, v.me); scene.setTurn(v.phase === 'play' ? (v.turn - v.me + 4) % 4 : -1);
   }
