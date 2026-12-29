@@ -34,7 +34,8 @@ export const TALL = {
 };
 
 // Papan: empat tumpukan menurun, satu tiap gambar. Meja dilihat dari lebih atas. Kartu teratas dan terbawah tiap tumpukan terbaca jelas,
-// karena hanya kedua ujung itu yang bisa disambung; kartu di antaranya dirapatkan. endGap, tightGap = jarak antar kartu, closedRadius = letak kartu yang ditutup.
+// karena hanya kedua ujung itu yang bisa disambung; kartu di antaranya dirapatkan. endGap, tightGap = jarak antar kartu, lift = selisih tinggi antar kartu,
+// closedRadius = letak kartu yang ditutup.
 export const BOARD = {
   size: 1.86,
   columnGap: 2,
@@ -44,6 +45,7 @@ export const BOARD = {
   lean: 0.16,
   fan: 4.95,
   stackGap: 0.035,
+  lift: 0.016,
   as: 0.5,
   closedRadius: 4.6,
   closedAngle: 0.62,

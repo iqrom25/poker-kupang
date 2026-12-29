@@ -143,7 +143,7 @@ export function deal(S) {
   S.phase = 'play';
   S.seq++;
 }
-// Kartu satu gambar yang sudah turun, dari yang tertinggi. A selalu terakhir, jadi di meja ia paling depan dan menandai gambar yang sudah selesai.
+// Kartu satu gambar yang sudah turun, dari yang tertinggi. A selalu terakhir, di sisi mana pun ia menutup.
 export function suitCards(board, s) {
   const b = board.rows[s];
   if (!b) {

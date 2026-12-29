@@ -148,7 +148,7 @@ export class Game extends GameController<Cfg, View> {
       scene.setBoard(
         suits.map((s) => E.suitCards(v.board, s)),
         suits.map((s) => E.cardOf(7, s)),
-        suits.map((s) => !!v.board.rows[s]?.ace),
+        suits.map((s) => v.board.rows[s]?.ace),
         v.closedCounts,
         v.last ? v.last.by : -1,
         v.me

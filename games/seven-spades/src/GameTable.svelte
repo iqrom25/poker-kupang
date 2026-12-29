@@ -36,11 +36,14 @@
           {v.hand.length} kartu{game.scored ? ` · ${v.scores[v.me]} poin` : ''}
         </small>{/if}
     </div>
-    {#if v?.myClosed.length}<p id="my-closed">
-        Kamu tutup {#each v.myClosed as c (c)}<b class={{ red: E.isRed(c) }}>
-            {E.cardLabel(c)}
-          </b>{/each} nilai {game.myPenalty}
-      </p>{/if}
+    <div id="round-notes">
+      {#if v?.board.aceSide}<p id="ace-side">A tutup {E.SIDE_NAMES[v.board.aceSide]}</p>{/if}
+      {#if v?.myClosed.length}<p id="my-closed">
+          Kamu tutup {#each v.myClosed as c (c)}<b class={{ red: E.isRed(c) }}>
+              {E.cardLabel(c)}
+            </b>{/each} nilai {game.myPenalty}
+        </p>{/if}
+    </div>
     <TurnStatus {game} />
     <div class="row">
       <button id="sort" class="quiet" onclick={() => game.toggleSort()}>

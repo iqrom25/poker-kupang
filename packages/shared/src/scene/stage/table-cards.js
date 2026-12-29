@@ -21,16 +21,29 @@ const putAt = (o, { p, q, s }) => {
 };
 const relativeTo = (me) => (seat) => (seat - me + 4) % 4;
 
-// Letak tiap kartu di satu kolom papan. finished = kartunya dirapatkan, hanya A yang terpisah.
-function columnOffsets(count, finished) {
-  const { as, stackGap, endGap, tightGap } = BOARD;
-  const last = count - 1;
-  if (finished) {
-    const span = as + (last - 1) * stackGap;
-    return { span, offset: (i) => (i < last ? i * stackGap : span) };
+// Letak tiap kartu di satu kolom papan. offset = jarak dari ujung atas kolom, lift = tinggi tambahan di atas meja.
+function openColumn(last) {
+  const { endGap, tightGap, lift } = BOARD;
+  return {
+    span: last > 0 ? endGap + (last - 1) * tightGap : 0,
+    offset: (i) => (i ? endGap + (i - 1) * tightGap : 0),
+    lift: (i) => i * lift
+  };
+}
+// Kolom yang sudah ditutup A: kartunya dirapatkan, dan A menindihnya di ujung atas ('high') atau ujung bawah ('low').
+function finishedColumn(last, aceSide) {
+  const { as, stackGap, lean, lift } = BOARD;
+  const span = as + (last - 1) * stackGap;
+  if (aceSide === 'low') {
+    return { span, offset: (i) => (i < last ? i * stackGap : span), lift: (i) => i * lift };
   }
-  const span = last > 0 ? endGap + (last - 1) * tightGap : 0;
-  return { span, offset: (i) => (i ? endGap + (i - 1) * tightGap : 0) };
+  // Kartu miring ke arahku, jadi A di ujung atas harus diangkat supaya tidak tertembus tumpukan di depannya.
+  const aceLift = last * lift + span * Math.tan(lean);
+  return {
+    span,
+    offset: (i) => (i < last ? as + i * stackGap : 0),
+    lift: (i) => (i < last ? i * lift : aceLift)
+  };
 }
 
 export function createTableCards(stage, hand) {
@@ -139,7 +152,7 @@ export function createTableCards(stage, hand) {
       tweens.start(o, to, 460, { arc: 0.7 });
     }
   }
-  function placeColumn(list, k, { ghost, finished, from, want }) {
+  function placeColumn(list, k, { ghost, aceSide, from, want }) {
     const { table } = stage.layout;
     const x = (k - 1.5) * BOARD.columnGap * table;
     const s = BOARD.size * table;
@@ -154,12 +167,12 @@ export function createTableCards(stage, hand) {
       return;
     }
     const last = list.length - 1;
-    const { span, offset } = columnOffsets(list.length, finished);
+    const { span, offset, lift } = aceSide ? finishedColumn(last, aceSide) : openColumn(last);
     list.forEach((c, i) => {
       const z = BOARD.z - span / 2 + offset(i);
-      const y = 0.06 + ((s * CARD_H) / 2) * Math.sin(BOARD.lean) + i * 0.016;
+      const y = 0.06 + ((s * CARD_H) / 2) * Math.sin(BOARD.lean) + lift(i);
       const q = flat(0, BOARD.lean);
-      const faceDown = finished && i < last;
+      const faceDown = aceSide && i < last;
       want.add(c);
       place(
         c,
@@ -192,14 +205,15 @@ export function createTableCards(stage, hand) {
     }
   }
   // Papan: columns = 4 daftar kartu terbuka, dari yang teratas. ghosts = kartu yang ditunggu di kolom kosong, digambar samar.
-  // finished = kolom yang sudah ditutup A: kartunya dibalik dan dirapikan, hanya A (kartu terakhir) yang terbuka di atasnya.
+  // aceSides = sisi A di tiap kolom, 'high' atau 'low', kosong kalau belum ditutup. Kolom yang ditutup dibalik dan dirapikan,
+  // hanya A (kartu terakhir) yang terbuka di atasnya.
   // closedCounts = jumlah kartu yang ditutup tiap kursi, ditumpuk tertutup di dekat pemainnya. by = kursi yang baru melangkah.
-  function setBoard(columns, ghosts, finished, closedCounts, by, me) {
+  function setBoard(columns, ghosts, aceSides, closedCounts, by, me) {
     const want = new Set();
     const relOf = relativeTo(me);
     const from = (c) => by >= 0 && startOf(relOf(by), c);
     columns.forEach((list, k) =>
-      placeColumn(list, k, { ghost: ghosts[k], finished: finished[k], from, want })
+      placeColumn(list, k, { ghost: ghosts[k], aceSide: aceSides[k], from, want })
     );
     closedCounts.forEach((n, seat) => {
       const r = relOf(seat);

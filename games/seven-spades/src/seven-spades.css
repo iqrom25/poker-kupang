@@ -1,4 +1,22 @@
 /* Tambahan untuk 7 Sekop di atas gaya bersama (packages/shared/src/ui/game.css). */
+#round-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+#round-notes:empty {
+  display: none;
+}
+#ace-side {
+  background: var(--ink);
+  color: #fff6e6;
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
 #my-closed {
   background: var(--paper);
   border-radius: 999px;
