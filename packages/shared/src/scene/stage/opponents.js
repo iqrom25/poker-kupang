@@ -1,7 +1,8 @@
 // Tiga lawan di seberang meja, bayangannya, dan kipas kartu tertutup di depan mereka.
 import * as THREE from 'three';
 import { LOCAL } from '../../avatar/avatar.js';
-import { buildPerson, disposePerson } from '../person.js';
+import { buildPerson, disposePerson, HEAD_Y } from '../person.js';
+import { setLids } from '../person/eyes.js';
 import { contact } from '../gfx.js';
 import { BOARD } from './layout.js';
 
@@ -75,7 +76,8 @@ export function createOpponents(stage) {
       const h = people[i].userData.head;
       const on = turnRel === i;
       h.rotation.y = Math.sin(t * (on ? 1.6 : 0.5) + i * 2) * (on ? 0.16 : 0.3);
-      h.position.y = 2.4 + (on ? Math.abs(Math.sin(t * 3)) * 0.07 : 0);
+      setLids(h, (t * 0.23 + i * 0.37) % 1 < 0.035 ? 1 : 0); // berkedip
+      h.position.y = HEAD_Y + (on ? Math.abs(Math.sin(t * 3)) * 0.04 : 0);
     }
   }
 

@@ -1,4 +1,4 @@
-// Bahan dan bayangan: noise prosedural, normal map, laut, dan bayangan lembut. Pantulan dan ambient occlusion ada di effects.js.
+// Bahan dan bayangan: noise prosedural, normal map, dan bayangan lembut. Pantulan dan ambient occlusion ada di effects.js, laut di water.js.
 import * as THREE from 'three';
 
 const N = 256;
@@ -71,7 +71,7 @@ export const shared = {
 };
 
 // Menambah noise dan pantulan ke bahan yang sudah ada tanpa mengganti gayanya.
-// scale = kerapatan tiap sumbu, bump = kuat tonjolan, tint = variasi warna, own = pola ikut benda (untuk tokoh), mirror = kuat pantulan, clouds = [warna, kuat].
+// scale = kerapatan tiap sumbu, bump = kuat tonjolan, tint = variasi warna, own = pola ikut benda (untuk tokoh), mirror = kuat pantulan, skin = cahaya kemerahan yang menembus tepi kulit.
 export function surface(
   m,
   {
@@ -81,20 +81,14 @@ export function surface(
     own = false,
     mirror = 0,
     blur = 2,
-    clouds = null
+    skin = false
   } = {}
 ) {
   // Angkanya dikirim sebagai uniform, jadi semua bahan memakai program GPU yang sama. Merakit program baru itu lambat sekali di HP.
-  const key = ['gfx', own, !!mirror, !!clouds].join();
+  const key = ['gfx', own, !!mirror, skin].join();
   const mine = {
     gfxScale: { value: new THREE.Vector3(...scale) },
-    gfxFx: { value: new THREE.Vector4(bump * 2, tint * 2, mirror, blur) },
-    gfxCloud: {
-      value: new THREE.Vector4(
-        ...(clouds ? new THREE.Color(clouds[0]).toArray() : [0, 0, 0]),
-        clouds?.[1] ?? 0
-      )
-    }
+    gfxFx: { value: new THREE.Vector4(bump * 2, tint * 2, mirror, blur) }
   };
   m.customProgramCacheKey = () => key;
   m.onBeforeCompile = (s) => {
@@ -113,7 +107,7 @@ export function surface(
     let fs = s.fragmentShader.replace(
       '#include <common>',
       `#include <common>
-      varying vec3 vGfxP; varying vec3 vGfxN; varying vec4 vGfxM; uniform sampler2D gfxNoise; uniform sampler2D gfxMirror; uniform float gfxTime; uniform float gfxMirrorOn; uniform vec3 gfxScale; uniform vec4 gfxFx, gfxCloud; // gfxFx = tonjolan, variasi warna, pantulan, kabur
+      varying vec3 vGfxP; varying vec3 vGfxN; varying vec4 vGfxM; uniform sampler2D gfxNoise; uniform sampler2D gfxMirror; uniform float gfxTime; uniform float gfxMirrorOn; uniform vec3 gfxScale; uniform vec4 gfxFx; // gfxFx = tonjolan, variasi warna, pantulan, kabur
       ${own ? 'uniform mat3 normalMatrix;' : ''}
       vec3 gfxSlope; float gfxH;
       void gfxSample() {
@@ -128,30 +122,32 @@ export function surface(
         }
       }`
     );
-    if (clouds) {
-      fs = fs.replace(
+    fs = fs
+      .replace(
         '#include <color_fragment>',
-        `#include <color_fragment>
-      vec3 dir = normalize(vGfxP); vec2 cu = dir.xz / (max(dir.y, 0.0) + .22) * .11; float ch = texture2D(gfxNoise, cu + gfxTime * .0012).b * .62 + texture2D(gfxNoise, cu * 2.9 - gfxTime * .002).b * .38;
-      diffuseColor.rgb = mix(diffuseColor.rgb, gfxCloud.rgb, smoothstep(.5, .74, ch) * smoothstep(.01, .16, dir.y) * gfxCloud.a);`
+        `#include <color_fragment>\ngfxSample(); diffuseColor.rgb *= 1.0 + (gfxH - .5) * gfxFx.y;`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (gfxH - .5) * .3, .05, 1.0);`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>\nnormal = normalize(normal - ${own ? 'normalMatrix' : 'mat3(viewMatrix)'} * gfxSlope * gfxFx.x${own ? ' * faceDirection' : ''});`
       );
-    } else {
-      fs = fs
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>\ngfxSample(); diffuseColor.rgb *= 1.0 + (gfxH - .5) * gfxFx.y;`
-        )
-        .replace(
-          '#include <normal_fragment_maps>',
-          `#include <normal_fragment_maps>\nnormal = normalize(normal - ${own ? 'normalMatrix' : 'mat3(viewMatrix)'} * gfxSlope * gfxFx.x${own ? ' * faceDirection' : ''});`
-        );
+    if (skin) {
+      fs = fs.replace(
+        '#include <opaque_fragment>',
+        `float edge = 1.0 - clamp(dot(normalize(vViewPosition), nonPerturbedNormal), 0.0, 1.0);
+        outgoingLight += diffuseColor.rgb * vec3(.42, .13, .08) * (.05 + edge * edge * .5) * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse);\n#include <opaque_fragment>`
+      );
     }
     if (mirror) {
       fs = fs.replace(
         '#include <opaque_fragment>',
         `if (gfxMirrorOn > .5) {
         vec2 mu = vGfxM.xy / vGfxM.w + gfxSlope.xz * .009; float fr = 1.0 - clamp(dot(normalize(vViewPosition), nonPerturbedNormal), 0.0, 1.0);
-        outgoingLight = mix(outgoingLight, texture2D(gfxMirror, mu, gfxFx.w).rgb, gfxFx.z * (.3 + .7 * fr * fr) * (.85 + .3 * gfxH));
+        outgoingLight = mix(outgoingLight, min(texture2D(gfxMirror, mu, gfxFx.w).rgb, vec3(1.6)), gfxFx.z * (.3 + .7 * fr * fr) * (.85 + .3 * gfxH));
       }\n#include <opaque_fragment>`
       );
     }
@@ -201,40 +197,6 @@ export function relief(m, strength = 1, size = 256) {
   t.needsUpdate = true;
   m.normalMap = t;
   return m;
-}
-
-// Laut: dua lapis gelombang noise, pantulan, dan kilau matahari.
-export function water({
-  deep = 0x0a6f80,
-  shallow = 0x2fb0ae,
-  sky = 0xffb070,
-  sun = [14, 8, -135],
-  shore = -19
-} = {}) {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      ...shared,
-      deep: { value: new THREE.Color(deep) },
-      shallow: { value: new THREE.Color(shallow) },
-      sky: { value: new THREE.Color(sky) },
-      sun: { value: new THREE.Vector3(...sun).normalize() },
-      shore: { value: shore }
-    },
-    vertexShader: `varying vec3 vP; varying vec4 vM; uniform mat4 gfxMirrorMat; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vM = gfxMirrorMat * w; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec3 vP; varying vec4 vM; uniform sampler2D gfxNoise, gfxMirror; uniform float gfxTime, gfxMirrorOn, shore; uniform vec3 deep, shallow, sky, sun;
-      void main() {
-        vec2 p = vP.xz; vec4 a = texture2D(gfxNoise, p * vec2(.035, .06) + vec2(.006, .011) * gfxTime), b = texture2D(gfxNoise, p * vec2(.09, .17) + vec2(-.012, .017) * gfxTime);
-        vec2 s = a.rg + b.rg * .7 - .85; float dist = length(vP - cameraPosition), calm = 1.0 / (1.0 + dist * .012);
-        vec3 V = normalize(cameraPosition - vP), n = normalize(vec3(-s.x * .9 * calm, 1.0, -s.y * .9 * calm)); float fr = pow(1.0 - max(dot(n, V), 0.0), 2.5);
-        vec3 base = mix(deep, shallow, smoothstep(-70.0, 0.0, p.y - shore) * .75 + (a.b - .5) * .7);
-        vec3 r = gfxMirrorOn > .5 ? texture2D(gfxMirror, vM.xy / vM.w + s * vec2(.035, .09) * calm, .5).rgb : sky;
-        vec3 c = mix(base, r, clamp(.06 + fr * .8, 0.0, .8) * mix(.28, 1.0, smoothstep(.44, .6, a.b * .5 + b.b * .5))); // pantulan mengisi punggung ombak, lembahnya tetap toska
-        c += vec3(1.0, .72, .38) * pow(max(dot(reflect(-V, n), sun), 0.0), 90.0) * 1.1;
-        c = mix(c, vec3(1.0, .86, .62), smoothstep(.64, .7, a.b * .45 + b.b * .55) * .22);
-        gl_FragColor = vec4(c, 1.0);
-        #include <colorspace_fragment>
-      }`
-  });
 }
 
 // Bayangan lembut: makin jauh penghalang dari bidang, makin kabur tepinya (contact hardening). Radius > 1.5 menandai mutu tinggi.

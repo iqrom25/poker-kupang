@@ -5,27 +5,29 @@ import { FLOOR, PI, GRASS, tiles } from './materials.js';
 
 // teras rumah di siang hari
 function addGardenFloor(k) {
-  k.sky(
-    [
-      [0, '#3f9ed6'],
-      [0.7, '#a9dcec'],
-      [1, '#eef8ee']
-    ],
-    [0xffffff, 0.85]
-  );
+  k.sky({
+    zenith: [0x2f5fa0, 0.75],
+    middle: [0x9fb4c8, 0.9],
+    horizon: [0xffc88a, 1.15],
+    halo: [0xffb060, 0.8],
+    cloudLit: [0xffdcb4, 1.45],
+    cloudDark: [0x7a7f98, 0.75],
+    sun: [-60, 30, -60],
+    cover: 0.46
+  });
   k.hills([
-    [-70, 60, 17, 0x7fae8c],
-    [72, 60, 20, 0x74a684]
+    [-70, 60, 17, 0x7c8f7c],
+    [72, 60, 20, 0x70866f]
   ]);
-  k.ground(300, 200, k.mat(0x86ab58, {}, GRASS), -2.6, -40);
+  k.ground(300, 200, k.mat(0x5f7d38, { roughness: 1 }, GRASS), -2.6, -40);
   k.box(28, 0.9, 30, 0xd8cbb4, 0, FLOOR - 0.47, 3.5);
   const floor = k.ground(
     28,
     30,
     k.mat(
       0xffffff,
-      { map: k.tex(512, 512, tiles('#c8643f', '#d9774e', '#a34e30'), [3.5, 3.75]) },
-      { bump: 0.12, tint: 0.16, mirror: 0.42, blur: 1.8 },
+      { map: k.tex(512, 512, tiles('#a8512f', '#b9623b', '#5e2c1a'), [3.5, 3.75]) },
+      { bump: 0.12, tint: 0.16, mirror: 0.4, blur: 2.2 },
       1.8
     ),
     FLOOR + 0.01,
@@ -37,7 +39,11 @@ function addGardenFloor(k) {
 // tembok rumah dan langit-langit
 function addHouseWall(k) {
   const Z = -11.4;
-  const wall = 0xf7e3b4;
+  const wall = k.mat(
+    0xe3c48c,
+    { roughness: 0.95 },
+    { scale: [0.13, 0.13, 0.13], bump: 0.28, tint: 0.3 }
+  );
   k.box(28, 12, 0.4, wall, 0, 4.3, Z);
   k.box(28.1, 1.2, 0.5, 0xa34e30, 0, FLOOR + 0.6, Z + 0.03);
   k.ceiling(30, 24, k.mat(0xfff8e8), 10, 0.5);
@@ -211,24 +217,7 @@ function addFenceAndGarden(k) {
     [-18, -2, 0xd6417f],
     [18.4, -3, 0xe0662b]
   ]) {
-    for (let i = 0; i < 9; i++) {
-      k.ball(
-        1.1,
-        0x4d8a3c,
-        x + Math.cos(i * 2.4) * 1.4,
-        -1.6 + (i % 3) * 0.9,
-        z + Math.sin(i * 2.4) * 1.4
-      );
-      for (let j = 0; j < 3; j++) {
-        k.ball(
-          0.28,
-          c,
-          x + Math.cos(i * 2.4 + j) * 2.3,
-          -0.9 + ((i + j) % 4) * 0.7,
-          z + Math.sin(i * 2.4 + j) * 2.3
-        );
-      }
-    }
+    k.bush(x, -0.6, z, 2.3, c);
   }
 }
 
@@ -245,7 +234,14 @@ export function buildTerrace(k) {
     moving: [floor, eaves, cage],
     mirror: { mesh: floor, y: FLOOR + 0.01 },
     roof: eaves,
-    light: [0xf4fbff, 0xb9835a, 2.4, 0xfff0cc, 2.2, [-9, 16, 7]],
+    light: {
+      sun: [0xffb06a, 5.2, [-15, 11, 8]],
+      fill: [0xffdcb8, 0.7],
+      around: [0x8aa4c8, 0xe8bd8e, 0x8a5638],
+      ambient: 0.8,
+      haze: [0xe8c49a, 0.0035],
+      exposure: 0.95
+    },
     update: (t) => {
       cage.rotation.z = Math.sin(t * 1.1) * 0.04;
       bird.position.y = Math.abs(Math.sin(t * 2.3)) > 0.96 ? 0.16 : 0;

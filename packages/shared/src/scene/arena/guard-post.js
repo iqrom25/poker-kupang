@@ -5,32 +5,29 @@ import { FLOOR, PI, FONT, GRAIN, GRASS } from './materials.js';
 
 // malam di pos ronda
 function addNightField(k) {
-  k.sky(
-    [
-      [0, '#0b1638'],
-      [0.6, '#1d2f63'],
-      [1, '#4b5f95']
-    ],
-    [0x5b6da3, 0.45]
-  );
-  const stars = new Float32Array(420);
-  for (let i = 0; i < 140; i++) {
-    stars.set(
-      [(Math.random() - 0.5) * 230, 8 + Math.random() * 90, -118 - Math.random() * 8],
-      i * 3
-    );
-  }
-  addPoints(k, stars);
-  k.add(new THREE.CircleGeometry(6, 40), k.glow(0xfff4d2), 26, 27, -115);
+  k.sky({
+    zenith: [0x0c1a44, 0.32],
+    middle: [0x2a3f7c, 0.42],
+    horizon: [0xc06a50, 0.5],
+    halo: [0x9fb4e8, 0.2],
+    cloudLit: [0x8f9cc8, 0.5],
+    cloudDark: [0x1c2444, 0.35],
+    disc: [0xfff2d2],
+    sun: [26, 27, -115],
+    cover: 0.5,
+    stars: 1.6,
+    discSize: 0.9991,
+    discPower: 6
+  });
   k.hills([
-    [-55, 50, 13, 0x1a2a55],
-    [40, 60, 16, 0x16244b]
+    [-55, 50, 13, 0x1b2140],
+    [40, 60, 16, 0x161b36]
   ]);
-  k.ground(300, 220, k.mat(0x3f5a48, {}, GRASS), -3.3, -60);
+  k.ground(300, 220, k.mat(0x33472f, { roughness: 1 }, GRASS), -3.3, -60);
   k.ground(
     300,
     9,
-    k.mat(0x565c72, {}, { scale: [0.8, 0.8, 0.8], bump: 0.4, tint: 0.18 }),
+    k.mat(0x3c3e46, { roughness: 0.6 }, { scale: [0.8, 0.8, 0.8], bump: 0.4, tint: 0.18 }),
     -3.27,
     -25
   );
@@ -47,7 +44,7 @@ function addStageFloor(k) {
     512,
     (x, w, h) => {
       for (let i = 0; i < 20; i++) {
-        x.fillStyle = ['#d2ab62', '#c79d55', '#dcb870', '#bf934c'][(i * 7) % 4];
+        x.fillStyle = ['#a98546', '#9c7a3e', '#b59050', '#8f6d36'][(i * 7) % 4];
         x.fillRect(0, (i * h) / 20, w, h / 20);
         x.fillStyle = 'rgba(70,40,10,.5)';
         x.fillRect(0, (i * h) / 20, w, 3);
@@ -186,7 +183,7 @@ function addLampsAndTray(k) {
     [5.4, -7.6]
   ]) {
     k.pole(0.03, 1.8, 0x20150f, x, 8.5, z);
-    k.ball(0.36, k.glow(0xffeeb0), x, 7.4, z);
+    k.ball(0.3, k.glow(0xffc46a, {}, 14), x, 7.4, z);
     k.add(
       new THREE.ConeGeometry(0.95, 0.55, 20, 1, true),
       k.mat(0x2f6b52, { side: 2 }),
@@ -196,7 +193,7 @@ function addLampsAndTray(k) {
     );
     k.ball(
       0.75,
-      k.glow(0xffdf8a, { transparent: true, opacity: 0.2, depthWrite: false }),
+      k.glow(0xffb050, { transparent: true, opacity: 0.12, depthWrite: false }, 2),
       x,
       7.4,
       z
@@ -239,7 +236,7 @@ function addNeighbourhood(k) {
     k.box(2, 4.6, 0.1, 0x3a2a24, 0, 2.3, 4.05, g);
     lit.forEach((a) => {
       k.box(2.7, 2.3, 0.1, 0x2a2430, a, 4, 4.03, g);
-      k.box(2.3, 1.9, 0.1, k.glow(0xffd77a), a, 4, 4.08, g);
+      k.box(2.3, 1.9, 0.1, k.glow(0xffa84a, {}, 3), a, 4, 4.08, g);
     });
   };
   house(-21, -38, 0x6c7894, [-4, 4]);
@@ -251,7 +248,7 @@ function addNeighbourhood(k) {
   const lampPost = k.group(12, -3.3, -19.5);
   k.pole(0.16, 12, 0x3b4256, 0, 6, 0, lampPost);
   k.box(2.4, 0.16, 0.16, 0x3b4256, -1.1, 12, 0, lampPost);
-  k.ball(0.42, k.glow(0xfff0b8), -2.2, 11.7, 0, lampPost);
+  k.ball(0.42, k.glow(0xffd08a, {}, 14), -2.2, 11.7, 0, lampPost);
   const pool = k.add(
     new THREE.CircleGeometry(5, 32),
     k.glow(0xffe29a, { transparent: true, opacity: 0.16, depthWrite: false }),
@@ -271,13 +268,20 @@ export function buildGuardPost(k) {
   addLampsAndTray(k);
   addNeighbourhood(k);
   const flies = Array.from({ length: 12 }, (_, i) =>
-    k.ball(0.09, k.glow(0xe6ff8a), -16 + i * 2.9, 0, -14 - (i % 4) * 2)
+    k.ball(0.09, k.glow(0xd6ff5a, {}, 7), -16 + i * 2.9, 0, -14 - (i % 4) * 2)
   );
   return {
     moving: [floor, rafters, ...flies],
     mirror: { mesh: floor, y: FLOOR },
     roof: rafters,
-    light: [0xb9c6ff, 0x8a5a3a, 1.75, 0xffd08a, 2.3, [3, 15, 3]],
+    light: {
+      sun: [0xffb765, 4.6, [3, 15, 3]],
+      fill: [0x9db2ff, 0.35],
+      around: [0x3a4f8c, 0x6f5a68, 0x6b4426],
+      ambient: 0.6,
+      haze: [0x34406e, 0.009],
+      exposure: 1
+    },
     update: (t) =>
       flies.forEach((f, i) => {
         f.position.y = 1 + Math.sin(t * 0.8 + i * 2) * 1.6;
@@ -285,15 +289,4 @@ export function buildGuardPost(k) {
         f.scale.setScalar(0.6 + Math.abs(Math.sin(t * 2 + i * 1.3)) * 0.8);
       })
   };
-}
-
-function addPoints(k, pos) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  k.G.add(
-    new THREE.Points(
-      g,
-      new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false })
-    )
-  );
 }

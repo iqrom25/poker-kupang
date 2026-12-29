@@ -1,85 +1,110 @@
 // Wajah, kacamata, topeng, dan janggut tokoh.
 import * as THREE from 'three';
-import { mat, flatMat, ball, PI, HAIR } from './materials.js';
+import { mat, flatMat, hairMat, metal, gloss, ball, PI, HAIR } from './materials.js';
+import { relief, faceZ } from './head-shape.js';
+import { addEyes, addBrows } from './eyes.js';
 
 // wajah polos
-function plainFace({ dark, eyes, smile }) {
-  eyes(dark);
-  smile();
+function plainFace({ eyes }) {
+  eyes();
 }
 
 // kacamata hitam
-function glasses({ put, both, dark, smile }) {
-  smile();
+function glasses(parts) {
+  const { put, both } = parts;
+  const dark = gloss(0x0b0908);
+  addBrows(parts);
   both((s) => {
-    const l = put(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 18), dark, s * 0.21, 0.07, 0.57);
+    const l = put(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 18), dark, s * 0.21, 0.06, 0.6);
     l.rotation.set(PI / 2, 0, -s * 0.2);
   });
-  put(new THREE.BoxGeometry(0.16, 0.04, 0.05), dark, 0, 0.1, 0.6);
+  put(new THREE.BoxGeometry(0.16, 0.04, 0.05), dark, 0, 0.1, 0.66);
   both((s) => {
-    const b = put(new THREE.BoxGeometry(0.03, 0.04, 0.5), dark, s * 0.5, 0.1, 0.32);
-    b.rotation.y = s * 0.35;
+    const b = put(new THREE.BoxGeometry(0.025, 0.04, 0.62), dark, s * 0.5, 0.1, 0.32);
+    b.rotation.y = -s * 0.4;
   });
 }
 
 // topeng mata
-function eyeMask({ accent, put, both, smile, strip }) {
+function eyeMask({ accent, put, both, strip }) {
   strip(mat(accent, { side: 2 }), 1.22, 0.46, 0.64);
   both((s) => {
-    const e = put(ball(0.1, 12, 8), flatMat(0xffffff), s * 0.21, 0.06, 0.57);
+    const e = put(ball(0.1, 12, 8), flatMat(0xffffff), s * 0.21, 0.06, 0.6);
     e.scale.set(1.25, 0.75, 0.5);
     e.rotation.z = s * 0.25;
   });
-  smile();
 }
 
 // masker ninja
-function ninjaMask({ shirt, dark, eyes, strip }) {
-  eyes(dark);
+function ninjaMask({ shirt, eyes, strip }) {
+  eyes();
   strip(mat(shirt, { side: 2 }), 1.6, 1.1, 0.65);
 }
 
 // visor
-function visor({ headgear, accent, smile, strip }) {
+function visor({ headgear, accent, strip }) {
   strip(mat(0x2b2830, { side: 2 }), 1.2, 0.5, 0.645);
-  strip(flatMat(0x7fe3f0, { side: 2 }), 1.36, 0.17, 0.66);
-  if (headgear !== 5) {
-    smile();
-  } else {
-    strip(mat(accent, { side: 2 }), 1.75, 0.8, 0.64);
+  strip(flatMat(0x7fe3f0, { side: 2, bright: 3 }), 1.36, 0.17, 0.66);
+  if (headgear === 5) {
+    strip(metal(accent, { side: 2 }), 1.75, 0.8, 0.64);
   }
 }
 
-// janggut
-function beard({ headgear, put, both, dark, eyes }) {
-  eyes(dark);
-  const w = mat(headgear === 0 ? HAIR : 0xe8e3d8);
-  const b = put(ball(0.42, 16, 12), w, 0, -0.42, 0.3);
-  b.scale.set(1, headgear === 7 ? 1.6 : 0.95, 0.75);
+// Kumis: dua sapuan rambut dari bawah hidung ke sudut bibir.
+function addMoustache({ put, both }, m) {
   both((s) => {
-    const m = put(new THREE.CapsuleGeometry(0.065, 0.2, 4, 8), w, s * 0.13, -0.13, 0.6);
-    m.rotation.z = s * 1.15;
+    const at = (x, y, out) => new THREE.Vector3(s * x, y, faceZ(x, y) + out);
+    const curve = new THREE.QuadraticBezierCurve3(
+      at(0.012, -0.205, 0.012),
+      at(0.13, -0.2, 0.02),
+      at(0.235, -0.285, 0.012)
+    );
+    put(new THREE.TubeGeometry(curve, 12, 0.042, 8), m);
   });
+}
+
+// Janggut mengikuti bentuk rahang, dengan ujung berombak seperti rambut.
+function beardShape(length) {
+  const geo = new THREE.SphereGeometry(1, 48, 24, PI, PI, PI * 0.5, PI * 0.5);
+  geo.rotateY(PI);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) * 0.53;
+    const y = p.getY(i);
+    const z = p.getZ(i);
+    const mouth = Math.exp(-((x / 0.17) ** 2)) * Math.exp(-(((y + 0.18) / 0.2) ** 2));
+    const wave = 1 + 0.05 * Math.sin(x * 46) * -y;
+    p.setXYZ(
+      i,
+      x * (1 + 0.12 * y),
+      -0.16 + y * length * wave - 0.1 * Math.exp(-((x / 0.19) ** 2)) * (1 + y),
+      z * 0.6 * (1 - mouth * 0.14) + 0.06 * -y
+    );
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+function beard(parts) {
+  const { headgear, put, eyes } = parts;
+  const m = hairMat(headgear === 0 ? HAIR : 0xd9d3c6);
+  eyes(m);
+  put(beardShape(headgear === 7 ? 1.15 : 0.66), m);
+  addMoustache(parts, m);
 }
 
 // penutup sebelah mata
-function eyePatch({ put, dark, smile }) {
-  put(ball(0.075, 12, 10), dark, 0.21, 0.06, 0.56);
-  const l = put(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 16), dark, -0.21, 0.06, 0.57);
+function eyePatch({ put, dark, eyes }) {
+  eyes();
+  const l = put(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 16), dark, -0.21, 0.06, 0.585);
   l.rotation.set(PI / 2, 0, 0.2);
   const t = put(new THREE.TorusGeometry(0.63, 0.025, 6, 36), dark, 0, 0.1, 0);
   t.rotation.set(PI / 2, 0.16, 0);
-  smile();
 }
 
 // kumis
-function moustache({ put, both, dark, eyes, smile }) {
-  eyes(dark);
-  smile();
-  both((s) => {
-    const m = put(new THREE.CapsuleGeometry(0.06, 0.22, 4, 8), mat(HAIR), s * 0.14, -0.1, 0.6);
-    m.rotation.z = s * 1.2;
-  });
+function moustache(parts) {
+  parts.eyes();
+  addMoustache(parts, hairMat());
 }
 
 // topeng selam: pelat dengan dua kaca bundar dan celah napas
@@ -112,27 +137,37 @@ function diveMask({ shirt, accent, put, both, dark, strip }) {
 // Urutannya sama dengan pilihan 'Wajah' di avatar/avatar.js.
 const FACES = [plainFace, glasses, eyeMask, ninjaMask, visor, beard, eyePatch, moustache, diveMask];
 
+// Mata alien: besar, hitam, dan mengilap.
+function addAlienEyes({ put, both }) {
+  both((s) => {
+    const e = put(ball(0.17, 18, 14), gloss(0x050608), s * 0.215, 0.05, 0.44);
+    e.scale.set(0.95, 1.2, 0.8);
+    e.rotation.z = -s * 0.45;
+  });
+}
+
 export function addFace(parts) {
-  const { headgear, face, dark, put, both } = parts;
-  const eyes = (m) =>
-    both((s) =>
-      put(
-        ball(headgear === 12 ? 0.15 : 0.075, 12, 10),
-        m,
-        s * 0.21,
-        0.06,
-        headgear === 12 ? 0.5 : 0.56
-      )
-    );
-  const smile = () => {
-    put(new THREE.TorusGeometry(0.17, 0.028, 6, 14, 2.3), dark, 0, -0.14, 0.54).rotation.z =
-      PI + 0.42;
+  const { headgear, face, put } = parts;
+  const eyes = (brows) => {
+    if (headgear === 12) {
+      addAlienEyes(parts);
+      return;
+    }
+    addEyes(parts);
+    addBrows(parts, brows);
   };
-  // potongan bola menempel di depan wajah
+  // Lembaran yang menempel di depan wajah dan mengikuti tonjolan hidung.
   const strip = (m, from, h, r = 0.625) => {
-    const o = put(ball(r, 26, 8, PI * 0.5 - 1.15, 2.3, from, h), m);
+    const geo = ball(r, 48, 14, PI * 0.5 - 1.15, 2.3, from, h);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const bump = Math.max(0, relief(p.getX(i) * 0.97, p.getY(i) * 1.07));
+      p.setZ(i, p.getZ(i) + bump * 1.05);
+    }
+    geo.computeVertexNormals();
+    const o = put(geo, m);
     o.scale.set(0.97, 1.07, 0.97);
     return o;
   };
-  FACES[face]({ ...parts, eyes, smile, strip });
+  FACES[face]({ ...parts, eyes, strip });
 }

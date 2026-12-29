@@ -1,6 +1,6 @@
 // Pakaian tokoh di atas baju polosnya.
 import * as THREE from 'three';
-import { mat, flatMat, sashMat, V2, lathe, ball, PI, GOLD } from './materials.js';
+import { mat, flatMat, metal, sashMat, V2, lathe, ball, PI, GOLD } from './materials.js';
 
 // selempang tenun
 function sash({ shirt, accent, body }) {
@@ -36,13 +36,13 @@ function cape({ accent, body, both }) {
     -0.06
   );
   o.scale.z = 0.85;
-  both((s) => body(ball(0.12, 12, 8), mat(GOLD), s * 0.42, 1.52, 0.42));
+  both((s) => body(ball(0.12, 12, 8), metal(GOLD), s * 0.42, 1.52, 0.42));
 }
 
 // zirah dengan pelindung bahu
 function armour({ accent, body, both }) {
   both((s) => {
-    body(ball(0.42, 18, 10, 0, 7, 0, 1.6), mat(accent), s * 0.92, 1.12, 0.08);
+    body(ball(0.42, 18, 10, 0, 7, 0, 1.6), metal(accent), s * 0.92, 1.12, 0.08);
   });
   const o = body(
     lathe(
@@ -56,13 +56,19 @@ function armour({ accent, body, both }) {
       -1.05,
       2.1
     ),
-    mat(accent, { side: 2 }),
+    metal(accent, { side: 2 }),
     0,
     0,
     0.03
   );
   o.scale.z = 0.78;
-  const d = body(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 6), flatMat(0xffe9a8), 0, 1.02, 0.87);
+  const d = body(
+    new THREE.CylinderGeometry(0.17, 0.17, 0.1, 6),
+    flatMat(0xffe9a8, { bright: 2 }),
+    0,
+    1.02,
+    0.87
+  );
   d.rotation.x = PI / 2 - 0.2;
 }
 
@@ -93,8 +99,8 @@ function suit({ shirt, accent, body }) {
     0.78
   );
   a.rotation.x = b.rotation.x = -0.3;
-  a.position.z = 1.0;
-  b.position.z = 1.03;
+  a.position.z = 1.05;
+  b.position.z = 1.08;
 }
 
 // baju silat: kerah menyilang, ikat pinggang tenun dengan ujung menjuntai
@@ -123,7 +129,7 @@ function shellArmour({ shirt, accent, body, both }) {
     [0, 1, 2].forEach((i) => {
       const o = body(
         ball(0.47 - i * 0.04, 18, 8, 0, 7, 0, 1.25),
-        mat(i % 2 ? shirt : accent),
+        metal(i % 2 ? shirt : accent),
         s * (0.86 + i * 0.13),
         1.2 - i * 0.2,
         0.06
@@ -143,7 +149,7 @@ function shellArmour({ shirt, accent, body, both }) {
       -1.2,
       2.4
     ),
-    mat(accent, { side: 2 }),
+    metal(accent, { side: 2 }),
     0,
     0,
     0.03
@@ -157,7 +163,7 @@ function shellArmour({ shirt, accent, body, both }) {
     0.05
   );
   t.scale.z = 0.8;
-  body(new THREE.TorusGeometry(0.46, 0.13, 8, 22), mat(shirt), 0, 1.68, 0).rotation.x = PI / 2;
+  body(new THREE.TorusGeometry(0.46, 0.13, 8, 22), metal(shirt), 0, 1.68, 0).rotation.x = PI / 2;
 }
 
 // Urutannya sama dengan pilihan 'Pakaian' di avatar/avatar.js. null = polos.

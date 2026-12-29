@@ -21,6 +21,7 @@ function createRenderer(canvas) {
     powerPreference: 'high-performance'
   });
   renderer.autoClear = false;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   return renderer;
@@ -163,7 +164,7 @@ export async function createScene(
     setTurn: glow.setTurn,
     setArena: world.setArena,
     portraits: snapshots.portraits,
-    arenaShot: (id) => snapshots.arenaShot(id, world),
+    arenaShot: (id, width = 320) => snapshots.arenaShot(id, world, width),
     setMenu: (menu) => rig.go(menu),
     onFrame: (callback) => {
       onFrame = callback;

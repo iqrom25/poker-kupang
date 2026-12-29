@@ -130,35 +130,40 @@ function addDesks(k) {
 function addWindows(k, wall, low) {
   for (const s of [-1, 1]) {
     const X = s * 17;
-    k.flat(46, 13, k.mat(wall), X, 4.7, 7, (-s * PI) / 2);
+    k.flat(46, 13, wall, X, 4.7, 7, (-s * PI) / 2);
     k.box(0.12, 4, 46, low, X - s * 0.06, 0.3, 7);
     for (const z of [-9.5, -2.5, 4.5]) {
       k.box(0.3, 4.8, 5.2, 0xffffff, X - s * 0.1, 5.7, z);
-      k.flat(4.7, 4.3, k.glow(0xbfe6f2), X - s * 0.28, 5.7, z, (-s * PI) / 2);
+      k.flat(4.7, 4.3, k.glow(0xffc888, {}, 2.6), X - s * 0.28, 5.7, z, (-s * PI) / 2);
       k.box(0.36, 4.4, 0.18, 0xffffff, X - s * 0.16, 5.7, z);
       k.box(0.36, 0.18, 4.8, 0xffffff, X - s * 0.16, 5.7, z);
     }
   }
   for (const x of [-7, 7]) {
     for (const z of [-6, 5]) {
-      k.box(0.7, 0.12, 5, k.glow(0xffffff), x, 10.9, z);
+      k.box(0.7, 0.12, 5, k.glow(0xfff0d8, {}, 4), x, 10.9, z);
     }
   }
 }
 
 export function buildSchool(k) {
   // ruang kelas
-  k.sky([
-    [0, '#4aa3d8'],
-    [1, '#dff3f7']
-  ]);
+  k.sky({
+    zenith: [0x3a66a0, 0.8],
+    middle: [0xc0b8b8, 0.95],
+    horizon: [0xffc080, 1.2],
+    halo: [0xffb060, 0.8],
+    cloudLit: [0xffdcb4, 1.4],
+    cloudDark: [0x80839a, 0.8],
+    sun: [-60, 30, 10]
+  });
   const floor = k.ground(
     34,
     46,
     k.mat(
       0xffffff,
-      { map: k.tex(512, 512, tiles('#d9c7a2', '#c9b48b', '#ab9670'), [4.5, 6]) },
-      { bump: 0.1, tint: 0.1, mirror: 0.5, blur: 1.6 },
+      { map: k.tex(512, 512, tiles('#b8a27c', '#a38d68', '#5f4f39'), [4.5, 6]) },
+      { bump: 0.1, tint: 0.1, mirror: 0.45, blur: 2 },
       1.4
     ),
     FLOOR,
@@ -167,9 +172,10 @@ export function buildSchool(k) {
   k.ceiling(34, 46, k.mat(0xf7f2e6), 11, 7);
   // tembok sekolah: atas krem, bawah hijau
   const Z = -14.5;
-  const wall = 0xf6edd6;
-  const low = 0x5aa08c;
-  k.flat(34, 13, k.mat(wall), 0, 4.7, Z);
+  const plaster = { scale: [0.13, 0.13, 0.13], bump: 0.25, tint: 0.28 };
+  const wall = k.mat(0xd9c8a4, { roughness: 0.95 }, plaster);
+  const low = k.mat(0x3f7d6b, { roughness: 0.5 }, plaster);
+  k.flat(34, 13, wall, 0, 4.7, Z);
   k.box(34, 4, 0.12, low, 0, 0.3, Z + 0.06);
   k.box(34, 0.16, 0.2, 0x3d7a69, 0, 2.35, Z + 0.1);
   k.corner(34, 0, Z + 0.13);
@@ -184,6 +190,13 @@ export function buildSchool(k) {
   return {
     moving: [floor],
     mirror: { mesh: floor, y: FLOOR },
-    light: [0xffffff, 0xc9b48f, 2.1, 0xfff3d6, 1.6, [-8, 15, 4]]
+    light: {
+      sun: [0xffb56e, 4.4, [-14, 12, 5]],
+      fill: [0xffe6c8, 0.8],
+      around: [0xd8cdb8, 0xe0bf92, 0x7a684c],
+      ambient: 0.72,
+      haze: [0xd8b88c, 0.003],
+      exposure: 0.95
+    }
   };
 }

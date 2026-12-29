@@ -1,6 +1,7 @@
 // Foto kecil untuk menu, dirender di kanvas utama lalu langsung disalin.
 import * as THREE from 'three';
 import { pen } from '../canvas.js';
+import { createEnvironment } from './lighting.js';
 import { buildPerson, disposePerson } from '../person.js';
 
 const FRAMING = { full: [29, 2.3], head: [19.5, 2.98], face: [12.5, 2.4], body: [18.5, 1.25] }; // [bukaan lensa, tinggi titik tengah]
@@ -32,11 +33,19 @@ export function createSnapshots(stage, { frame }) {
   const lens = new THREE.PerspectiveCamera(29, 1, 0.1, 50);
   const shots = new Map();
   lens.position.set(0, 2.75, 9.2);
-  studio.background = new THREE.Color(0xffcf8c);
-  studio.add(new THREE.HemisphereLight(0xfff0dc, 0x9a6a58, 2.4));
-  const key = new THREE.DirectionalLight(0xffe6c0, 2.2);
-  key.position.set(-4, 6, 7);
+  studio.background = new THREE.Color(0xd9925a);
+  const key = new THREE.DirectionalLight(0xffc690, 4);
+  key.position.set(-5, 5, 6);
   studio.add(key);
+  const rim = new THREE.DirectionalLight(0xff9a50, 4);
+  rim.position.set(6, 5, -5);
+  studio.add(rim);
+  studio.environment = createEnvironment(
+    renderer,
+    [0x8a9cc8, 0xe8b088, 0x6b4a36],
+    0xffb070,
+    [6, 5, -5]
+  ).texture;
 
   function shoot(avatar, size) {
     const px = size * renderer.getPixelRatio();
@@ -74,26 +83,26 @@ export function createSnapshots(stage, { frame }) {
     return list.map((a) => shots.get(view + a));
   }
 
-  // Gambar kecil arena untuk Pengaturan. Hanya dipakai saat membuat ulang file assets/arena-*.webp, karena terlalu berat untuk HP.
+  // Gambar arena untuk Pengaturan dan halaman depan. Hanya dipakai saat membuat ulang file arena-*.webp dan place-*.webp, karena terlalu berat untuk HP.
   const wide = new THREE.PerspectiveCamera(50, 1.6, 0.1, 300);
   wide.layers.enable(1);
   wide.position.set(2.4, 3.6, 13.5);
   wide.lookAt(-0.4, 1.9, -3);
-  function arenaShot(id, { setArena, draw }) {
-    const w = Math.min(320, stage.width);
+  function arenaShot(id, { setArena, draw }, width) {
+    const w = Math.min(width, stage.width);
     const h = w / 1.6;
     const q = renderer.getPixelRatio();
     const was = stage.arenaId;
-    const c = smallCanvas(320, 200);
+    const c = smallCanvas(w * q, h * q);
     setArena(id);
     stage.arena.update(1, wide.position);
     inCorner(w, h, () => {
       draw(wide);
-      pen(c).drawImage(canvas, 0, canvas.height - h * q, w * q, h * q, 0, 0, 320, 200);
+      pen(c).drawImage(canvas, 0, canvas.height - h * q, w * q, h * q, 0, 0, c.width, c.height);
     });
     setArena(was);
     frame();
-    return c.toDataURL('image/jpeg', 0.88);
+    return c.toDataURL('image/png');
   }
   return { portraits, arenaShot };
 }

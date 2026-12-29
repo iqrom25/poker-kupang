@@ -1,36 +1,31 @@
-// Membangun tokoh 3D setengah badan dari data avatar. Tokoh menghadap +z, kepala berjari-jari sekitar 0,62.
+// Membangun tokoh 3D setengah badan dari data avatar. Tokoh menghadap +z, kepala berjari-jari sekitar 0,62 sebelum HEAD_SIZE.
 import * as THREE from 'three';
 import { COLORS, SKINS, cleanAvatar } from '../avatar/avatar.js';
-import { mat, flatMat, lathe, ball } from './person/materials.js';
+import { mergeStill } from './merge-still.js';
+import { flatMat, skinMat, ball, PI } from './person/materials.js';
+import { headShape, skinTone } from './person/head-shape.js';
+import { addTorso } from './person/torso.js';
 import { addOutfit } from './person/outfits.js';
 import { addHeadgear } from './person/headgear.js';
 import { addFace } from './person/faces.js';
 
-// badan, tangan, leher
-function addTorso({ outfit, skin, shirt, accent, body, both }) {
-  body(
-    lathe([
-      [0, -0.9],
-      [1.05, -0.9],
-      [1.1, 0.1],
-      [1.02, 0.8],
-      [0.82, 1.35],
-      [0.4, 1.68],
-      [0, 1.72]
-    ]),
-    mat(shirt)
-  ).scale.z = 0.72;
-  body(new THREE.CylinderGeometry(0.24, 0.28, 0.4, 12), mat(skin), 0, 1.8, 0);
+export const HEAD_Y = 2.37;
+const HEAD_SIZE = 0.9;
+
+function addEars({ skin, put, both }) {
   both((s) => {
-    const a = body(new THREE.CapsuleGeometry(0.2, 0.95, 4, 10), mat(shirt), s * 0.98, 0.72, 0.5);
-    a.rotation.set(-1.05, 0, s * 0.32);
-    body(
-      ball(0.23, 12, 10),
-      mat(outfit === 2 || outfit === 6 ? accent : skin),
-      s * 0.72,
-      0.98,
-      1.12
+    const ear = put(ball(0.13, 14, 12), skinMat(skin), s * 0.585, 0, -0.02);
+    ear.scale.set(0.36, 1.05, 0.72);
+    ear.rotation.y = s * 0.35;
+    const rim = put(
+      new THREE.TorusGeometry(0.105, 0.026, 8, 20),
+      skinMat(skin),
+      s * 0.625,
+      0.015,
+      -0.03
     );
+    rim.rotation.y = PI / 2 - s * 0.35;
+    rim.scale.y = 1.25;
   });
 }
 
@@ -41,8 +36,6 @@ export function buildPerson(avatar) {
   const accent = COLORS[ac][1];
   const g = new THREE.Group();
   const head = new THREE.Group();
-  head.position.y = 2.4;
-  g.add(head);
   g.userData.head = head;
   const put = (geo, m, x = 0, y = 0, z = 0, p = head) => {
     const o = new THREE.Mesh(geo, m);
@@ -54,19 +47,26 @@ export function buildPerson(avatar) {
   const both = (f) => [-1, 1].forEach(f);
   const dark = flatMat(0x160d08);
 
-  const parts = { headgear, face, outfit, skin, shirt, accent, dark, head, put, body, both };
+  const parts = { g, headgear, face, outfit, skin, shirt, accent, dark, head, put, body, both };
 
   addTorso(parts);
   addOutfit(parts);
 
   // kepala
-  put(ball(0.62, 24, 18), mat(skin)).scale.set(0.95, 1.06, 0.95);
+  put(headShape(), skinMat(skin, skinTone()));
   if (![5, 9, 11, 12, 15].includes(headgear)) {
-    both((s) => put(ball(0.13, 10, 8), mat(skin), s * 0.6, 0, 0));
+    addEars(parts);
   }
   addHeadgear(parts);
 
   addFace(parts);
+  // Bagian yang bahannya sama disatukan, supaya HP tidak menggambar puluhan benda kecil untuk tiap tokoh.
+  mergeStill(g, []);
+  mergeStill(head, head.userData.lids ?? []);
+  g.matrixAutoUpdate = head.matrixAutoUpdate = true;
+  head.position.y = HEAD_Y;
+  head.scale.setScalar(HEAD_SIZE);
+  g.add(head);
   g.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = !o.material.transparent;

@@ -44,16 +44,21 @@ export function buildTable() {
   const T = new THREE.Group();
   const cloth = buildCloth();
   const wood = surface(mat(0x5b3520), { scale: [1.2, 0.2, 1.2], tint: 0.25 });
-  const lacquer = surface(
-    new THREE.MeshPhongMaterial({ color: 0x8c5230, specular: 0x553a28, shininess: 45 }),
-    { scale: [0.5, 2.5, 0.5], bump: 0.2, tint: 0.25 }
-  );
+  const lacquer = surface(new THREE.MeshStandardMaterial({ color: 0x6b3518, roughness: 0.24 }), {
+    scale: [0.5, 2.5, 0.5],
+    bump: 0.2,
+    tint: 0.25
+  });
   const table = mesh(
     new THREE.CylinderGeometry(5.1, 5.1, 0.1, 72),
     [
       mat(0x5e0f19),
       relief(
-        surface(mat(0xffffff, { map: cloth }), { scale: [1.6, 1.6, 1.6], bump: 0.16, tint: 0.07 }),
+        surface(mat(0xffffff, { map: cloth, roughness: 0.95 }), {
+          scale: [1.6, 1.6, 1.6],
+          bump: 0.16,
+          tint: 0.07
+        }),
         0.9,
         512
       ),

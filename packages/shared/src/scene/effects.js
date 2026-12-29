@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { shared } from './gfx.js';
 
 // Pantulan dan SSAO per frame. Lapisan 1 = benda tembus pandang dan langit, tidak ikut dihitung SSAO.
-export function createEffects(R) {
+// hdr = pantulan menyimpan cahaya yang lebih terang dari putih.
+export function createEffects(R, hdr) {
   const mirror = new THREE.WebGLRenderTarget(4, 4, {
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
-    colorSpace: THREE.SRGBColorSpace
+    ...(hdr ? { type: THREE.HalfFloatType } : { colorSpace: THREE.SRGBColorSpace })
   });
   const mcam = new THREE.PerspectiveCamera();
   mcam.layers.enable(1);
@@ -91,6 +92,7 @@ export function createEffects(R) {
   const up = new THREE.Vector3(0, 1, 0);
   const BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   return {
+    depthTexture: depth.depthTexture,
     size(w, h, ratio, level) {
       const s = level > 1 ? Math.min(1, 760 / w) : Math.min(0.75, 360 / Math.max(w, h));
       mirror.setSize(Math.max(4, (w * s) | 0), Math.max(4, (h * s) | 0));
@@ -150,10 +152,10 @@ export function createEffects(R) {
       shared.gfxMirrorOn.value = on;
       shared.gfxMirror.value = mirror.texture;
     },
-    occlude(S, cam, fresh) {
-      // fresh = false: pakai lagi hitungan sebelumnya
+    occlude(S, cam, fresh, to) {
+      // fresh = false: pakai lagi hitungan sebelumnya. to = gambar yang digelapkan, null berarti layar.
       if (!fresh) {
-        pass(blend, null);
+        pass(blend, to);
         return;
       }
       const mask = cam.layers.mask;
@@ -172,7 +174,7 @@ export function createEffects(R) {
       nf.value.set(cam.near, cam.far);
       pass(calc, ao);
       pass(blur, soft);
-      pass(blend, null);
+      pass(blend, to);
     }
   };
 }

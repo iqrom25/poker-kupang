@@ -1,6 +1,6 @@
 // Arena pinggir pantai saat matahari terbenam.
 import * as THREE from 'three';
-import { water } from '../gfx.js';
+import { water } from '../water.js';
 import { PI, GRAIN, planks } from './materials.js';
 
 // perahu layar di laut
@@ -18,7 +18,7 @@ function addBoat(k) {
   const tri = (a, c) =>
     k.add(
       new THREE.ShapeGeometry(new THREE.Shape(a.map((p) => new THREE.Vector2(...p)))),
-      k.glow(c, { side: 2 }),
+      k.mat(c, { side: 2 }),
       0,
       0,
       0,
@@ -51,7 +51,7 @@ function addDeck(k) {
       k.mat(0x6b3d24),
       k.mat(
         0xffffff,
-        { map: k.tex(1024, 1024, planks(['#b9794a', '#ad6d40', '#c08352', '#a8683c'], '#7a4727')) },
+        { map: k.tex(1024, 1024, planks(['#8a6146', '#7d553b', '#96694a', '#755037'], '#2a160c')) },
         GRAIN,
         1.6
       ),
@@ -85,39 +85,45 @@ function addDeck(k) {
 }
 
 export function buildBeach(k) {
-  k.sky(
-    [
-      [0, '#2f8fa3'],
-      [0.5, '#7cc0b8'],
-      [0.78, '#ffd38a'],
-      [0.93, '#ff9a5c'],
-      [1, '#f7704a']
-    ],
-    [0xffe3c0, 0.6]
-  );
-  k.add(new THREE.CircleGeometry(9, 48), k.glow(0xfff1c4), 14, 8, -135);
-  const sea = k.ground(300, 130, water(), -2.2, -79);
+  const sun = [30, 13, -135];
+  k.sky({
+    zenith: [0x24427a, 0.55],
+    middle: [0xd08a86, 0.8],
+    horizon: [0xff9a4e, 1.25],
+    halo: [0xff8a3c, 1.1],
+    cloudLit: [0xffb583, 1.5],
+    cloudDark: [0x5b4a6e, 0.62],
+    sun,
+    cover: 0.45,
+    discSize: 0.9991
+  });
+  const sea = k.ground(300, 130, water({ sun }), -2.2, -79);
   k.ground(
     300,
     60,
-    k.mat(0xf0cf95, {}, { scale: [0.22, 0.22, 0.42], bump: 0.55, tint: 0.16 }),
+    k.mat(0xcfa877, { roughness: 0.95 }, { scale: [0.16, 0.22, 0.3], bump: 0.9, tint: 0.4 }),
     -2.1,
     11
   );
-  const foam = k.ground(300, 1, k.glow(0xfff6e4, { transparent: true, opacity: 0.85 }), -2.05, -19);
   k.hills([
-    [-62, 40, 9, 0x3f7f86],
-    [-28, 26, 5, 0x5a9594],
-    [62, 48, 11, 0x3a767f]
+    [-62, 40, 9, 0x8d5a62],
+    [-28, 26, 5, 0xa86a62],
+    [62, 48, 11, 0x7d5262]
   ]);
   const boat = addBoat(k);
   addDeck(k);
   return {
-    light: [0xfff0dc, 0x9a6a58, 2.1, 0xffd9a0, 2.3, [-9, 15, -5]],
-    moving: [sea, foam, boat],
+    light: {
+      sun: [0xffa25a, 5, [13, 11, -11]],
+      fill: [0xffd6b8, 1.5],
+      around: [0x5a6fa0, 0xf0a070, 0x6b4a36],
+      ambient: 0.85,
+      haze: [0xe39a6c, 0.0045],
+      exposure: 1.05
+    },
+    moving: [sea, boat],
     mirror: { mesh: sea, y: -2.2 },
     update: (t) => {
-      foam.position.z = -19 + Math.sin(t * 0.7) * 0.5;
       boat.rotation.z = Math.sin(t * 0.9) * 0.05;
       boat.position.x = -13 + Math.sin(t * 0.05) * 5;
     }

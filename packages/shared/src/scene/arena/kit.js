@@ -1,7 +1,8 @@
-// Alat bantu arena: bahan dan bentuk dasar, ditambah benda dari props.js.
+// Alat bantu arena: bahan dan bentuk dasar, ditambah benda dari props.js dan plants.js.
 import * as THREE from 'three';
 import { pen } from '../canvas.js';
 import { surface, relief } from '../gfx.js';
+import * as plants from './plants.js';
 import * as props from './props.js';
 import { PI } from './materials.js';
 
@@ -17,15 +18,18 @@ export function kit() {
   const mat = (color, o = {}, fx = {}, dent = 0) => {
     const k = color + id(o) + JSON.stringify(fx);
     if (!mats.has(k)) {
-      const m = surface(new THREE.MeshLambertMaterial({ color, ...o }), fx);
+      const m = surface(new THREE.MeshStandardMaterial({ color, roughness: 0.82, ...o }), fx);
       mats.set(k, dent ? relief(m, dent) : m);
     }
     return mats.get(k);
   };
-  const glow = (color, o = {}) => {
-    const k = 'g' + color + id(o);
+  // Benda yang bersinar sendiri. power di atas 1 membuatnya berpendar.
+  const glow = (color, o = {}, power = 1) => {
+    const k = 'g' + color + id(o) + power;
     if (!mats.has(k)) {
-      mats.set(k, new THREE.MeshBasicMaterial({ color, ...o }));
+      const m = new THREE.MeshBasicMaterial({ color, ...o });
+      m.color.multiplyScalar(power);
+      mats.set(k, m);
     }
     return mats.get(k);
   };
@@ -83,8 +87,8 @@ export function kit() {
     return g;
   };
   const tools = { G, mat, glow, tex, add, box, pole, ball, flat, ground, ceiling, group };
-  for (const name in props) {
-    tools[name] = (...args) => props[name](tools, ...args);
+  for (const [name, build] of Object.entries({ ...props, ...plants })) {
+    tools[name] = (...args) => build(tools, ...args);
   }
   return tools;
 }

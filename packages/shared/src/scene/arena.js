@@ -2,7 +2,7 @@
 // Lantai tempat duduk ada di y = -1,7. Kamera melihat ke arah -z; satu satuan kira-kira 33 cm.
 import * as THREE from 'three';
 import { kit } from './arena/kit.js';
-import { mergeStill } from './arena/merge-still.js';
+import { mergeStill } from './merge-still.js';
 import { buildBeach } from './arena/beach.js';
 import { buildSchool } from './arena/school.js';
 import { buildGuardPost } from './arena/guard-post.js';

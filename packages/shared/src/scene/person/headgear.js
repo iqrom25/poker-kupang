@@ -1,7 +1,22 @@
 // Rambut dan penutup kepala tokoh.
 import * as THREE from 'three';
-import { mat, flatMat, sashMat, lathe, ball, PI, GOLD, HAIR, STEEL } from './materials.js';
+import {
+  mat,
+  flatMat,
+  sashMat,
+  hairMat,
+  skinMat,
+  strawMat,
+  metal,
+  lathe,
+  ball,
+  PI,
+  GOLD,
+  HAIR,
+  STEEL
+} from './materials.js';
 import { flameHair } from './flame-hair.js';
+import { hairCap, longHairShape } from './hair.js';
 
 // rambut pendek
 function hairOnly({ hair }) {
@@ -23,7 +38,7 @@ function strawHat({ head, put }) {
       [1.3, -0.1],
       [0.6, -0.02]
     ]),
-    mat(0xdca640, { side: 2 }),
+    strawMat(),
     0,
     0,
     0,
@@ -40,7 +55,7 @@ function strawHat({ head, put }) {
       0.08,
       7
     ),
-    mat(GOLD),
+    strawMat(),
     0,
     0,
     0,
@@ -51,9 +66,9 @@ function strawHat({ head, put }) {
 // bula molik: sanggul dengan hiasan kepala emas
 function bulaMolik({ put, both, hair }) {
   hair(1.45);
-  put(ball(0.3, 14, 12), mat(HAIR), 0, 0.78, -0.18);
-  put(new THREE.TorusGeometry(0.46, 0.06, 8, 24, PI), mat(GOLD), 0, 0.86, 0.36).rotation.z = PI;
-  both((s) => put(ball(0.09, 8, 8), mat(GOLD), s * 0.64, -0.2, 0.08));
+  put(ball(0.3, 14, 12), hairMat(), 0, 0.78, -0.18);
+  put(new THREE.TorusGeometry(0.46, 0.06, 8, 24, PI), metal(GOLD), 0, 0.86, 0.36).rotation.z = PI;
+  both((s) => put(ball(0.09, 8, 8), metal(GOLD), s * 0.64, -0.2, 0.08));
 }
 
 // destar: ikat kepala tenun
@@ -65,21 +80,27 @@ function destar({ shirt, accent, put, hair, band }) {
 
 // helm zirah
 function armourHelmet({ shirt, accent, put, both }) {
-  put(ball(0.73, 26, 16, 0, 7, 0, 1.3), mat(accent), 0, 0.04, 0);
-  put(ball(0.74, 26, 12, PI * 0.86, PI * 1.28, 1.2, 1.15), mat(accent, { side: 2 }), 0, 0.04, 0);
-  const c = put(new THREE.BoxGeometry(0.13, 0.3, 1.15), mat(shirt), 0, 0.7, -0.05);
+  put(ball(0.73, 26, 16, 0, 7, 0, 1.3), metal(accent), 0, 0.04, 0);
+  put(ball(0.74, 26, 12, PI * 0.86, PI * 1.28, 1.2, 1.15), metal(accent, { side: 2 }), 0, 0.04, 0);
+  const c = put(new THREE.BoxGeometry(0.13, 0.3, 1.15), metal(shirt), 0, 0.7, -0.05);
   c.rotation.x = -0.12;
   both((s) => {
-    const e = put(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 16), mat(shirt), s * 0.73, 0.02, 0);
+    const e = put(
+      new THREE.CylinderGeometry(0.19, 0.19, 0.12, 16),
+      metal(shirt),
+      s * 0.73,
+      0.02,
+      0
+    );
     e.rotation.z = PI / 2;
   });
 }
 
 // helm bertanduk
 function hornedHelmet({ put, both, band }) {
-  put(ball(0.71, 26, 14, 0, 7, 0, 1.32), mat(STEEL), 0, 0.05, -0.02);
-  band(0.72, 0.14, 0.2, mat(GOLD));
-  put(new THREE.BoxGeometry(0.1, 0.34, 0.08), mat(GOLD), 0, 0.08, 0.67);
+  put(ball(0.71, 26, 14, 0, 7, 0, 1.32), metal(STEEL), 0, 0.05, -0.02);
+  band(0.72, 0.14, 0.2, metal(GOLD));
+  put(new THREE.BoxGeometry(0.1, 0.34, 0.08), metal(GOLD), 0, 0.08, 0.67);
   both((s) =>
     put(
       new THREE.TubeGeometry(
@@ -172,13 +193,13 @@ function hood({ accent, put }) {
 // mahkota
 function crown({ accent, put, band, longHair }) {
   longHair();
-  const c = band(0.5, 0.22, 0.66, mat(GOLD, { side: 2 }));
+  const c = band(0.5, 0.22, 0.66, metal(GOLD, { side: 2 }));
   c.position.z = -0.02;
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * PI * 2;
     put(
       new THREE.ConeGeometry(0.13, 0.34, 4),
-      mat(GOLD),
+      metal(GOLD),
       Math.sin(a) * 0.5,
       0.9,
       Math.cos(a) * 0.5 - 0.02
@@ -207,7 +228,7 @@ function spaceHelmet({ accent, put, both, hair }) {
 // antena
 function antennae({ skin, accent, put, both }) {
   both((s) => {
-    const a = put(new THREE.CylinderGeometry(0.035, 0.05, 0.6, 8), mat(skin), s * 0.3, 0.82, 0);
+    const a = put(new THREE.CylinderGeometry(0.035, 0.05, 0.6, 8), skinMat(skin), s * 0.3, 0.82, 0);
     a.rotation.z = -s * 0.3;
     put(ball(0.13, 12, 10), mat(accent), s * 0.4, 1.14, 0);
   });
@@ -219,9 +240,9 @@ function bald() {}
 // ikat pendekar: rambut dikuncir rendah, ikat kepala tenun bersimpul di samping
 function fighterBand({ shirt, accent, put, hair, band }) {
   hair(1.42);
-  const q = put(new THREE.CapsuleGeometry(0.15, 0.75, 5, 12), mat(HAIR), 0.42, -0.55, -0.38);
+  const q = put(new THREE.CapsuleGeometry(0.15, 0.75, 5, 12), hairMat(), 0.42, -0.55, -0.38);
   q.rotation.set(0.15, 0, 0.3);
-  put(new THREE.TorusGeometry(0.15, 0.05, 8, 16), mat(GOLD), 0.34, -0.22, -0.42).rotation.x =
+  put(new THREE.TorusGeometry(0.15, 0.05, 8, 16), metal(GOLD), 0.34, -0.22, -0.42).rotation.x =
     PI / 2;
   const cloth = sashMat(accent, shirt);
   const b = band(0.67, 0.2, 0.3, cloth);
@@ -241,10 +262,10 @@ function fighterBand({ shirt, accent, put, hair, band }) {
 
 // helm layar: kubah dengan sirip seperti ikan layar dan kerang di telinga
 function sailHelmet({ shirt, accent, put, both, band }) {
-  put(ball(0.73, 28, 18, 0, 7, 0, 1.36), mat(accent), 0, 0.04, -0.02);
+  put(ball(0.73, 28, 18, 0, 7, 0, 1.36), metal(accent), 0, 0.04, -0.02);
   put(
     ball(0.735, 26, 12, PI * 0.92, PI * 1.16, 1.3, 1.05),
-    mat(accent, { side: 2 }),
+    metal(accent, { side: 2 }),
     0,
     0.04,
     -0.02
@@ -260,7 +281,7 @@ function sailHelmet({ shirt, accent, put, both, band }) {
   s.closePath();
   put(
     new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false }),
-    mat(shirt),
+    metal(shirt),
     -0.035,
     0,
     0
@@ -269,7 +290,7 @@ function sailHelmet({ shirt, accent, put, both, band }) {
     [-1, 0, 1].forEach((i) => {
       const e = put(
         new THREE.ConeGeometry(0.13, 0.52, 8),
-        mat(i ? shirt : accent),
+        metal(i ? shirt : accent),
         q * 0.82,
         0.06 + i * 0.17,
         -0.12
@@ -304,19 +325,12 @@ const HEADGEAR = [
 export function addHeadgear(parts) {
   const { headgear, face, put } = parts;
   const hair = (len = 1.35) =>
-    put(
-      ball(0.67, 22, 16, 0, 7, 0, len),
-      mat(face === 5 && headgear !== 0 ? 0xe8e3d8 : HAIR),
-      0,
-      0.04,
-      -0.05
-    );
+    put(hairCap(len), hairMat(face === 5 && headgear !== 0 ? 0xd9d3c6 : HAIR), 0, 0.03, -0.045);
   const band = (r, h, y, m) =>
     put(new THREE.CylinderGeometry(r, r + 0.02, h, 26, 1, true), m, 0, y, 0);
   const longHair = () => {
     hair(1.45);
-    const o = put(new THREE.CapsuleGeometry(0.48, 0.75, 6, 14), mat(HAIR), 0, -0.35, -0.34);
-    o.scale.z = 0.55;
+    put(longHairShape(), hairMat(), 0, -0.3, -0.3);
   };
   HEADGEAR[headgear]({ ...parts, hair, band, longHair });
 }

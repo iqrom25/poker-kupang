@@ -14,7 +14,8 @@ export function mergeStill(G, moving) {
       !o.isInstancedMesh &&
       !Array.isArray(o.material) &&
       !o.material.transparent &&
-      o.geometry.attributes.uv
+      o.geometry.attributes.uv &&
+      !o.geometry.attributes.color
     ) {
       const k = [o.material.uuid, o.castShadow, o.receiveShadow, o.layers.mask].join();
       if (!bins.has(k)) {

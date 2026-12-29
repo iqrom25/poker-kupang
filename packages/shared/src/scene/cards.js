@@ -80,9 +80,15 @@ export async function makeCards(maxAniso) {
     }
     return g;
   });
-  const lit = new THREE.MeshLambertMaterial({ map: tex });
-  const hud = new THREE.MeshBasicMaterial({ map: tex });
-  const dim = new THREE.MeshBasicMaterial({ map: tex, color: 0xb0a8a2 });
+  const lit = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.6,
+    emissive: 0xffffff, // sedikit menyala sendiri, supaya angkanya terbaca juga di tempat teduh
+    emissiveMap: tex,
+    emissiveIntensity: 0.42
+  });
+  const hud = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+  const dim = new THREE.MeshBasicMaterial({ map: tex, color: 0xb0a8a2, toneMapped: false });
   return {
     hud,
     dim,
