@@ -71,13 +71,14 @@ function kit() {
     o.rotation.x = -PI / 2;
     return o;
   };
+  // satu sisi: tidak terlihat dari atas
   const ceiling = (w, d, m, y, z = 0) => {
     const o = flat(w, d, m, 0, y, z);
     o.rotation.x = PI / 2;
     o.receiveShadow = false;
     o.layers.set(1);
     return o;
-  }; // satu sisi: tidak terlihat dari atas
+  };
   const group = (x, y, z, ry = 0) => {
     const g = new THREE.Group();
     g.position.set(x, y, z);
@@ -250,8 +251,10 @@ function kit() {
   };
 }
 
+// serat kayu memanjang
 const GRAIN = { scale: [0.1, 0.5, 1.1], bump: 0.22, tint: 0.16 };
-const GRASS = { scale: [0.5, 0.5, 0.5], bump: 0.7, tint: 0.3 }; // serat kayu memanjang; rumput
+// rumput
+const GRASS = { scale: [0.5, 0.5, 0.5], bump: 0.7, tint: 0.3 };
 const tiles =
   (a, b, line, n = 8) =>
   (x, w) => {
@@ -410,9 +413,10 @@ function sekolah(k) {
     7
   );
   k.ceiling(34, 46, k.mat(0xf7f2e6), 11, 7);
+  // tembok sekolah: atas krem, bawah hijau
   const Z = -14.5;
   const wall = 0xf6edd6;
-  const low = 0x5aa08c; // tembok sekolah: atas krem, bawah hijau
+  const low = 0x5aa08c;
   k.flat(34, 13, k.mat(wall), 0, 4.7, Z);
   k.box(34, 4, 0.12, low, 0, 0.3, Z + 0.06);
   k.box(34, 0.16, 0.2, 0x3d7a69, 0, 2.35, Z + 0.1);
@@ -1106,6 +1110,7 @@ function mergeStill(G, moving) {
     }
     G.add(m);
   }
+  // matriksnya tidak akan berubah lagi
   G.traverse((o) => {
     if (
       ![...skip].some((s) => {
@@ -1119,7 +1124,7 @@ function mergeStill(G, moving) {
     ) {
       o.matrixAutoUpdate = false;
     }
-  }); // matriksnya tidak akan berubah lagi
+  });
 }
 
 const BUILD = { pantai, sekolah, ronda, teras };

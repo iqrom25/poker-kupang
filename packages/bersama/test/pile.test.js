@@ -13,9 +13,10 @@ for (const o of [undefined, { z: 2.45, gap: 0.26 }]) {
           o
         ).flat();
         n++;
+        // jarak aman supaya tidak berkedip
         for (let i = 1; i < all.length; i++) {
           assert(depth(all[i]) > depth(all[i - 1]) + 0.01);
-        } // jarak aman supaya tidak berkedip
+        }
       }
     }
   }

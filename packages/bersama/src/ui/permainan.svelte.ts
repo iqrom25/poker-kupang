@@ -284,17 +284,19 @@ export abstract class Permainan<
       this.bunyi('tick');
     }
   }
+  // hitung mundur ditampilkan
   protected adaBatas(v: V): boolean {
     return !!v.limit;
-  } // hitung mundur ditampilkan
+  }
 
   // ---------- pengaturan dan avatar ----------
   setCfg(k: string, val: unknown) {
     this.cfg = this.info.cleanCfg({ ...this.cfg, [k]: val }) as C;
     clearTimeout(this.#arenaT);
+    // arena baru dipasang setelah pilihannya diam sebentar, supaya tombolnya langsung menanggapi
     if (k === 'arena') {
       this.#arenaT = setTimeout(() => this.scene!.setArena(this.cfg.arena), 160);
-    } // arena baru dipasang setelah pilihannya diam sebentar, supaya tombolnya langsung menanggapi
+    }
     this.#tulis('cfg', this.cfg);
   }
   kirimCfg() {
@@ -302,10 +304,11 @@ export abstract class Permainan<
       this.link?.send({ a: 'cfg', cfg: this.cfg });
     }
   }
+  // pemilik baru melanjutkan pengaturan ruang, bukan pengaturannya sendiri
   pengaturanRuang() {
     this.cfg = this.info.cleanCfg(this.v!.cfg) as C;
     this.bukaCfg = true;
-  } // pemilik baru melanjutkan pengaturan ruang, bukan pengaturannya sendiri
+  }
   setAvatar(a: number[]) {
     this.avatar = cleanAvatar(a);
     simpan.set('avatar', this.avatar);
@@ -357,10 +360,11 @@ export abstract class Permainan<
       this.homemsg = '';
     } catch (err) {
       const e = err as Error & { gone?: boolean; game?: string };
+      // kodenya milik permainan lain: buka halamannya
       if (e.game) {
         location.href = `./${halaman(e.game)}#${normCode(this.kode)}`;
         return;
-      } // kodenya milik permainan lain: buka halamannya
+      }
       if (e.gone) {
         this.#tulis('net', null);
       }
@@ -516,9 +520,10 @@ export abstract class Permainan<
       );
     }
     if (v.phase === 'lobby') {
+      // ruang direset
       if (old && old.phase !== 'lobby') {
         this.#kosongkan();
-      } // ruang direset
+      }
       if (this.screen !== 'lobby') {
         this.layar('lobby');
       }

@@ -157,6 +157,7 @@ const siap = (hands, x = {}) => {
     tutup: [[], kk('3♦'), [], []]
   });
   E.play(seri, 0, { c: k('8♠') });
+  // seri: juara dan poinnya sama
   assert.deepEqual(
     [seri.akhir.nilai, seri.akhir.juara, seri.akhir.dapat],
     [
@@ -164,7 +165,7 @@ const siap = (hands, x = {}) => {
       [1, 2, 2, 4],
       [5, 3, 3, 0]
     ]
-  ); // seri: juara dan poinnya sama
+  );
 }
 assert.deepEqual(E.cleanCfg({ end: 'x', rounds: 0, target: 1.5, bot: 'hard' }), {
   ...E.DEFAULT_CFG,
@@ -196,9 +197,10 @@ let langsung = 0;
 let sisa7 = 0;
 let tanpaA = 0;
 for (let g = 0; g < N; g++) {
+  // beberapa ronde pertama memakai bot hard yang penuh
   if (g === 8) {
     HARD.ulang = 40;
-  } // beberapa ronde pertama memakai bot hard yang penuh
+  }
   const S = E.newMatch({ end: 'endless' }, seats);
   const level = ['hard', 'medium', 'easy', 'medium'].map((_, i, a) => a[(i + g) % 4]);
   E.deal(S);
@@ -260,6 +262,7 @@ const juara1 = (l) => Math.round((100 * menang[l]) / main[l]) + '%';
 console.log(
   `OK: ${N} ronde, ${langsung} berakhir langsung, ${sisa7} dengan 7 tersisa, ${tanpaA} tanpa A turun. Juara 1 dan rata-rata nilai kartu: ${['easy', 'medium', 'hard'].map((l) => `${l} ${juara1(l)}, ${rata(l)}`).join(' | ')}. Langkah bot terlama ${Math.round(lama)} ms.`
 );
+// selisih medium dan hard kecil, baru terlihat di ribuan ronde
 if (N >= 100) {
   assert(rata('medium') < rata('easy') && rata('hard') < rata('easy'), 'easy harus paling lemah');
-} // selisih medium dan hard kecil, baru terlihat di ribuan ronde
+}

@@ -5,8 +5,9 @@ import { buatRuang, isAuto, cleanName, AWAY_MS } from '@dudumain/bersama/ruang.j
 export { cleanName, AWAY_MS };
 
 export const STUCK_MS = 1800; // jeda sebelum auto skip, supaya pemain sempat membaca alasannya
+// waktu memutuskan kocok ulang, dan lama kartu peminta ditunjukkan
 export const ASK_MS = 10000;
-export const SHOWN_MS = 5000; // waktu memutuskan kocok ulang, dan lama kartu peminta ditunjukkan
+export const SHOWN_MS = 5000;
 
 function jeda(room, now, limit) {
   const { S } = room;
@@ -31,9 +32,9 @@ function jeda(room, now, limit) {
     S.cfg.autoSkip &&
     !E.legalPlays(turnInfo(S), S.hands[S.turn]).length
   ) {
+    // tidak ada kartu yang bisa melawan: skip sendiri
     ms = STUCK_MS;
-  } // tidak ada kartu yang bisa melawan: skip sendiri
-  else if ((S.phase === 'play' || S.phase === 'gift') && limit) {
+  } else if ((S.phase === 'play' || S.phase === 'gift') && limit) {
     ms = limit;
     room.limit = true;
   }

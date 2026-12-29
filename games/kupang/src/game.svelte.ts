@@ -214,8 +214,9 @@ export class Game extends Permainan<Cfg, View> {
     if (sel.delete(c)) {
       return this.pilih(sel);
     }
+    // joker hanya kalah oleh 4 daun: sekali ketuk, keempatnya terpilih
     const single = v.pile?.type === 'single' && this.myTurn;
-    const four = single && v.pile!.rank === 16 && this.playable!.has(c); // joker hanya kalah oleh 4 daun: sekali ketuk, keempatnya terpilih
+    const four = single && v.pile!.rank === 16 && this.playable!.has(c);
     if (single) {
       sel.clear();
     }

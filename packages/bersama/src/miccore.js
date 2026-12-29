@@ -1,20 +1,24 @@
 // Penyaring mic, bekerja per 10 ms pada 48 kHz: RNNoise membuang bising, lalu gerbang menutup mic saat tidak ada yang bicara.
 // Suara teman dipakai sebagai acuan: selagi ia terdengar, mic hanya terbuka untuk suara yang jauh lebih keras dari gemanya.
 export const FRAME = 480;
+// dalam frame: tunda 40 ms supaya awal kata utuh, tahan 220 ms, gema dianggap masih ada 300 ms
 const LOOK = 4;
 const HOLD = 22;
-const ECHO = 30; // dalam frame: tunda 40 ms supaya awal kata utuh, tahan 220 ms, gema dianggap masih ada 300 ms
+const ECHO = 30;
+// batas kekerasan (RMS): mutlak, terhadap suara pemain sendiri, dan terhadap gema yang terukur
 const FLOOR = 0.0006;
 const FAR = 0.12;
 const NEAR = 0.3;
-const MARGIN = 2.4; // batas kekerasan (RMS): mutlak, terhadap suara pemain sendiri, dan terhadap gema yang terukur
+const MARGIN = 2.4;
+// desis dan kipas kerasnya rata, suara orang naik turun: harus menonjol dari bagian tersenyap 3 detik terakhir
 const RISE = 1.7;
 const SPAN = 50;
-const SPANS = 6; // desis dan kipas kerasnya rata, suara orang naik turun: harus menonjol dari bagian tersenyap 3 detik terakhir
+const SPANS = 6;
+// keyakinan bahwa itu suara orang; kekerasan yang dituju dan penguatan terbesar
 const SURE = 0.6;
 const SURE_NEAR = 0.85;
 const TARGET = 0.09;
-const BOOST = 16; // keyakinan bahwa itu suara orang; kekerasan yang dituju dan penguatan terbesar
+const BOOST = 16;
 const rms = (a) => {
   let s = 0;
   for (const x of a) {
@@ -62,8 +66,9 @@ export function createGate(denoise) {
   let open = false;
   const low = [Infinity];
   let n = 0; // lantai bising: kerasnya bagian tersenyap tiap setengah detik
+  // kekerasan suara pemain ini, dipelajari selama ia bicara; boost bekerja sesudah gerbang supaya gema dan bising tidak ikut dikuatkan
   let own = 0.02;
-  let boost = 2; // kekerasan suara pemain ini, dipelajari selama ia bicara; boost bekerja sesudah gerbang supaya gema dan bising tidak ikut dikuatkan
+  let boost = 2;
   let leak = Math.log(0.24); // seberapa besar suara teman masuk lagi ke mic (log rasio, persentil 90). Dengan headset hampir nol, dengan speaker HP besar
   return {
     force: false, // true selama tombol mic ditahan: gerbang selalu terbuka
@@ -111,13 +116,14 @@ export function createGate(denoise) {
           )
         );
       }
+      // pemain menjauh dari mic
       if (open && talk && !busy) {
         own += (level - own) * (level > own ? 0.05 : 0.02);
       } else if (open && talk && level > own) {
         own += (level - own) * 0.02;
       } else if (!busy && v > SURE && raw > floor * RISE) {
         own = Math.max(0.001, own * 0.9985);
-      } // pemain menjauh dari mic
+      }
       boost += (Math.min(BOOST, Math.max(1, TARGET / own)) - boost) * 0.03;
       const out = line[at];
       const goal = open ? 1 : 0;

@@ -8,12 +8,13 @@
   const { game }: { game: Game } = $props();
   const v = $derived(game.v?.phase === 'lobby' ? null : game.v);
   const giliran = $derived(game.myTurn || game.myGift);
+  // r: letak dari sudut pandangku, i: nomor kursi
   const lawan = $derived(
     [1, 2, 3].map((r) => {
       const i = v ? (v.me + r) % 4 : 0;
       return { r, i, juara: !!v && v.order.includes(i) };
     })
-  ); // r: letak dari sudut pandangku, i: nomor kursi
+  );
   const poin = (v: View, i: number) => (game.scored ? ` · ${pt(v.scores[i])} poin` : '');
   const isi = (v: View, i: number, kartu: number) => {
     const pos = v.order.indexOf(i);

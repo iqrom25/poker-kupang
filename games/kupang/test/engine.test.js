@@ -350,10 +350,10 @@ for (let rep = 0; rep < 4; rep++) {
               };
               let m;
               if (s % 2) {
+                // kursi ganjil: pemain acak
                 const L = E.legalPlays(t, S.hands[s]);
                 m = L.length ? L[Math.floor(Math.random() * L.length)] : null;
-              } // kursi ganjil: pemain acak
-              else {
+              } else {
                 const a = performance.now();
                 m = chooseMove(t, S.hands[s]);
                 slow = Math.max(slow, performance.now() - a);

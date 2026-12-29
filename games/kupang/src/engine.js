@@ -116,9 +116,10 @@ export function classify(cards, cfg) {
 
 const suitRed = (m) => m === 1 || m === 4;
 export function beats(p, pile) {
+  // joker hanya kalah oleh 4 daun; sesudahnya meja menjadi 4 daun biasa
   if (pile.rank === 16) {
     return p.type === 'quad';
-  } // joker hanya kalah oleh 4 daun; sesudahnya meja menjadi 4 daun biasa
+  }
   if (p.type !== pile.type || p.len !== pile.len || p.rank <= pile.rank) {
     return false;
   }

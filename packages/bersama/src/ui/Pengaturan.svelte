@@ -62,10 +62,11 @@
       game.setCfg(k, Math.round(n));
     }
   }
+  // angka di luar rentang kembali ke nilai sah terakhir
   function rapikan(k: string) {
     angka[k].value = String(nilai[k]);
     game.kirimCfg();
-  } // angka di luar rentang kembali ke nilai sah terakhir
+  }
 </script>
 
 <Dialog id="cfg" judul="Pengaturan" bind:buka={game.bukaCfg}>

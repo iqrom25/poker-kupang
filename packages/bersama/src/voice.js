@@ -14,17 +14,19 @@ const QUIET_MS = 7000;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Mic yang sudah disaring: { track, hear(stream), close() }. hear memberi acuan suara teman supaya gemanya dikenali.
+// penguat otomatis browser ikut mengeraskan gema, jadi diganti penguat di miccore.js
 const CAPTURE = {
   audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 }
-}; // penguat otomatis browser ikut mengeraskan gema, jadi diganti penguat di miccore.js
+};
 async function openMic(onTalk, device) {
   let ctx = null;
+  // dibuat selagi ada ketukan
   try {
     ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
     ctx.resume().catch(() => {});
   } catch {
     /* tanpa penyaring */
-  } // dibuat selagi ada ketukan
+  }
   let raw;
   try {
     raw = await navigator.mediaDevices.getUserMedia({
@@ -73,11 +75,12 @@ async function openMic(onTalk, device) {
     const dest = new MediaStreamAudioDestinationNode(ctx, { channelCount: 1 });
     ctx.createMediaStreamSource(raw).connect(low).connect(node, 0, 0);
     node.connect(dest);
+    // kabar pertama berarti audionya benar-benar mengalir
     await new Promise((ok, no) => {
       node.port.onmessage = ok;
       node.onprocessorerror = no;
       setTimeout(no, 3000, Error('penyaring mic tidak berjalan'));
-    }); // kabar pertama berarti audionya benar-benar mengalir
+    });
     node.port.onmessage = (e) => onTalk(e.data);
     const wake = () =>
       ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume().catch(() => {});
@@ -147,18 +150,20 @@ export function createVoice({ send, servers, onChange, onNote, onQuiet, onBlocke
   let quietT;
   let spare = null;
   let spareT; // mic hasil tahan-untuk-bicara disimpan sebentar supaya tahanan berikutnya langsung terdengar
+  // suara yang sedang diputar untuk tiap kursi, dan acuannya di penyaring mic
   const heardFrom = [null, null, null, null];
-  const unhear = [null, null, null, null]; // suara yang sedang diputar untuk tiap kursi, dan acuannya di penyaring mic
+  const unhear = [null, null, null, null];
   const hear = (s) => {
     unhear[s]?.();
     unhear[s] = mic && heardFrom[s] ? mic.hear(els[s].srcObject) : null;
   };
+  // suara teman dikecilkan selagi kita bicara
   const duck = (talk) => {
     talking = talk && !!mic;
     for (const a of els) {
       a.volume = talking ? 0.35 : 1;
     }
-  }; // suara teman dikecilkan selagi kita bicara
+  };
   const meter = (m) => {
     level = m.peak;
     if (m.open) {
@@ -411,10 +416,11 @@ export function createVoice({ send, servers, onChange, onNote, onQuiet, onBlocke
     on = true;
     id = crypto.randomUUID().slice(0, 8);
     const j = ++job;
+    // dibuka selagi ada ketukan, syarat di iPhone
     for (const a of els) {
       a.srcObject = new MediaStream();
       a.play()?.catch(() => {});
-    } // dibuka selagi ada ketukan, syarat di iPhone
+    }
     onChange();
     try {
       ice = await servers();
@@ -525,9 +531,10 @@ export function createVoice({ send, servers, onChange, onNote, onQuiet, onBlocke
       if (sigs.length) {
         heard = sigs.at(-1).i;
       }
+      // misalnya sesudah halaman dimuat ulang
       if (!busy && (seats[me]?.id || null) !== (on && ice ? id : null) && !(on && !ice)) {
         tell();
-      } // misalnya sesudah halaman dimuat ulang
+      }
       if (on && ice && seats[me]?.id === id) {
         for (const s of [...peers.keys()]) {
           if (!seats[s] || seats[s].id !== peers.get(s).pid) {

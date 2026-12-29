@@ -52,11 +52,12 @@ function nilaiLangkah(t, hand, m) {
   const antri = dibelakang(meja, m.c);
   const punyaku = antri.filter((c) => hand.includes(c));
   const lawan = antri.length - punyaku.length;
+  // menutup kartu mematikan semua kartu di belakangnya
   if (m.tutup) {
     return (
       -beban(m.c, meja.arah) - punyaku.reduce((a, c) => a + beban(c, meja.arah), 0) + lawan * 0.8
     );
-  } // menutup kartu mematikan semua kartu di belakangnya
+  }
   if (n === A) {
     // A mematikan sisa kartu gambar itu, dan sisinya menentukan nilai A lain yang mungkin mati di tanganku
     const b = meja.baris[suit(m.c)];
@@ -192,6 +193,7 @@ const hi = [0, 0, 0, 0];
 const as = [0, 0, 0, 0];
 const jatuh = [0, 0, 0, 0];
 const isi = [0, 0, 0, 0];
+// A dihitung 1, selisihnya ditambahkan di akhir
 const nilaiBit = (m) => {
   let x = 0;
   while (m) {
@@ -200,7 +202,7 @@ const nilaiBit = (m) => {
     m &= ~(1 << n);
   }
   return x;
-}; // A dihitung 1, selisihnya ditambahkan di akhir
+};
 let arah = 0; // 0 belum, 1 bawah, 2 atas
 function khayal(t, awal, m) {
   // hasilnya untukku, makin kecil makin baik: nilai kartuku yang mati, ditambah untuk tiap lawan yang nilainya di bawahku karena yang dihitung adalah urutan juara
@@ -271,8 +273,9 @@ function jalan(p, s, n, sisi) {
     lo[s] = n;
   }
 }
+// kartu bernilai di atas n sampai K, dan di bawah n sampai 2
 const atas = (n) => (1 << A) - (2 << n);
-const bawah = (n) => (1 << n) - 4; // kartu bernilai di atas n sampai K, dan di bawah n sampai 2
+const bawah = (n) => (1 << n) - 4;
 // Pertimbangan yang sama dengan medium, ditambah sedikit acak.
 function pilihCepat(p) {
   let best = -Infinity;

@@ -58,9 +58,10 @@ export class Obrolan {
     }
     this.#last = fresh.at(-1)!.i;
     this.log = [...this.log, ...fresh].slice(-KEEP);
+    // riwayat saat kembali ke ruang tidak dimunculkan sebagai balon
     if (first && fresh.length > 1) {
       return;
-    } // riwayat saat kembali ke ruang tidak dimunculkan sebagai balon
+    }
     const others = fresh.filter((m) => m.s !== seat);
     fresh.forEach((m) => this.#munculkan(m));
     if (others.length) {

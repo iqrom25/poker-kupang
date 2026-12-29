@@ -50,9 +50,10 @@ function medium(t, hand) {
       (danger ? 0.4 : 1) *
       (has3 ? 1.3 : 1) *
       (rest.length < 5 ? 0.5 : 1);
+    // jangan sampai joker mati di tangan
     if (p.some(isJoker) && deadFine(t.cfg, p)) {
       s -= danger ? HURRY : 4;
-    } // jangan sampai joker mati di tangan
+    }
     if (s < score) {
       score = s;
       best = p;
@@ -125,11 +126,12 @@ function hard(t, hand) {
     });
   }
   let best = 0;
+  // pilihan medium dipakai kecuali ada yang jelas lebih baik
   sum.forEach((x, k) => {
     if (x > sum[best] + (best === 0 ? n * 0.06 : 0)) {
       best = k;
     }
-  }); // pilihan medium dipakai kecuali ada yang jelas lebih baik
+  });
   return moves[best];
 }
 // Satu ronde khayalan dengan pemain cepat. have[kursi][kartu] = 1 kalau dipegang. Hasilnya poinku di akhir ronde.
@@ -272,9 +274,10 @@ function lead(h, n, cfg) {
     threes += h[c];
   }
   jokers = h[52] + h[53];
+  // joker hampir pasti merebut meja
   if (jokers && n <= jokers + 1) {
     return [h[52] ? 52 : 53];
-  } // joker hampir pasti merebut meja
+  }
   const skip3 = cfg.law3 && threes && threes < n;
   for (let c = skip3 ? 4 : 0; c < 52; c++) {
     if (h[c]) {
@@ -299,6 +302,7 @@ function lead(h, n, cfg) {
       best = run;
     }
   }
+  // seri penutup yang memuat 3
   if (skip3) {
     for (let s = 0; s < 4; s++) {
       if (h[s]) {
@@ -311,7 +315,7 @@ function lead(h, n, cfg) {
         }
       }
     }
-  } // seri penutup yang memuat 3
+  }
   return best;
 }
 // t = { cfg, pile, round, opening, counts, me }, untuk hard ditambah { passed, order, gone }. Mengembalikan daftar kartu, atau null untuk skip.

@@ -37,6 +37,7 @@ assert(run(0.03, 0)[9] > 0.02);
 assert(Math.max(...run(0.9, 0)) < 1);
 assert(run(0.0025, 0, 400).at(-1) > 0.02);
 assert.equal(Math.max(...run(0.0003, 0)), 0); // mic laptop yang sangat pelan tetap terkirim dan dikuatkan
+// tombol ditahan: selalu terkirim
 {
   const g = createGate(() => 0.95);
   g.force = true;
@@ -46,5 +47,5 @@ assert.equal(Math.max(...run(0.0003, 0)), 0); // mic laptop yang sangat pelan te
     g.frame(f, new Float32Array(FRAME).fill(0.1));
   }
   assert(rms(f) > 0);
-} // tombol ditahan: selalu terkirim
+}
 console.log('OK: penyaring mic menahan bising dan gema.');

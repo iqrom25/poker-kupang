@@ -49,22 +49,24 @@ const a = await call({
 });
 const code = a.code;
 assert.equal(a.state.seats[0].av.length, 6); // avatar bawaan
+// bergabung bersamaan
 const [b, c] = await Promise.all([
   call({ a: 'join', code: code.toLowerCase(), name: 'Beni<b>' }),
   call({ a: 'join', code, name: 'Caca', av: [6, 4, 7, 12, 0, 4] })
-]); // bergabung bersamaan
+]);
 assert.notEqual(b.state.me, c.state.me);
 assert.equal((await call({ a: 'join', code: 'ZZZZZ' })).status, 404);
 const d = await call({ a: 'join', code, name: 'Dedi' });
 assert.equal((await call({ a: 'join', code, name: 'Kelima' })).status, 409);
 assert.deepEqual(d.state.seats[c.state.me].av, [6, 4, 7, 12, 0, 4]);
+// isian rusak ditolak
 for (const av of [[99, 0, 0, 0, 0, 0], '<img>', [1, 2], null, [0, 0, 0, 0, 0, 1.5]]) {
   assert.deepEqual(
     (await call({ a: 'act', code, token: d.token, m: { a: 'avatar', av } })).state.seats[d.state.me]
       .av,
     a.state.seats[0].av
   );
-} // isian rusak ditolak
+}
 const P = [a, b, c, d].map((p) => ({ token: p.token, me: p.state.me }));
 assert((await call({ a: 'act', code, token: P[1].token, m: { a: 'next' } })).err); // hanya pembuat ruang yang memulai
 {
@@ -278,11 +280,12 @@ assert.equal(s.host, 1);
     assert(!R.tick(room, t + 29999));
     assert(R.tick(room, t + 30000));
   };
+  // punya 6♣, tetap skip
   go({
     turn: 1,
     pile: { type: 'single', rank: 5, len: 1, suits: 2, by: 0 },
     hands: [[9, 20], [13, 40], [21], [22]]
-  }); // punya 6♣, tetap skip
+  });
   assert.deepEqual([room.S.hands[1].length, room.S.passed[1], room.S.turn], [2, true, 2]);
   go({ turn: 1, pile: null, hands: [[9, 20], [40, 17, 12], [21], [22]] });
   assert.deepEqual([room.S.hands[1], room.S.turn], [[40, 17], 2]);

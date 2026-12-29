@@ -9,7 +9,7 @@
     el.style.animation = 'none';
     void el.offsetWidth;
     el.style.animation = '';
-  }); // balon baru mengulang animasinya
+  });
 </script>
 
 <p class={['say', { emo: isi?.emo }]} {id} bind:this={el} hidden={!isi}>{isi?.teks ?? ''}</p>

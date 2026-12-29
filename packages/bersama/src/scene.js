@@ -426,10 +426,11 @@ export async function createScene(
     const k = H / 2 / Math.tan((f * Math.PI) / 360);
     const sn = Math.sin(pitch);
     const cs = Math.cos(pitch);
+    // titik (y, z) di layar
     const at = (d, y, z) => {
       const depth = d - y * sn - z * cs;
       return { y: H / 2 - ((y * cs - z * sn) / depth) * k, depth };
-    }; // titik (y, z) di layar
+    };
     const fits = (d) =>
       narrow
         ? (5.9 / at(d, 1, L.dir[1][1] * L.seat).depth) * k <= W / 2 &&
@@ -931,10 +932,11 @@ export async function createScene(
   function labelPos(rel) {
     // tempat papan nama di layar
     const [dx, dz] = L.dir[rel];
+    // layar sempit: di atas kepala
     if (narrow) {
       tmp.set(dx * L.seat, 3.05, dz * L.seat).project(cam);
       return [((tmp.x + 1) / 2) * W, ((1 - tmp.y) / 2) * H - 46];
-    } // layar sempit: di atas kepala
+    }
     tmp
       .set(rel === 2 ? 1.15 : dx * 6.6, rel === 2 ? 1.5 : rel === 1 ? 3.1 : 2.75, dz * 6.7)
       .project(cam);

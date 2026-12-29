@@ -83,6 +83,7 @@ function voice(room, seat, m, now) {
       : null;
   } else {
     const { to, d } = m;
+    // lawan bicara sudah pergi
     if (
       !room.voice[seat] ||
       room.voice[seat].id !== m.id ||
@@ -92,7 +93,7 @@ function voice(room, seat, m, now) {
       room.voice[to].id !== m.pid
     ) {
       return { ok: true };
-    } // lawan bicara sudah pergi
+    }
     if (
       !['offer', 'answer'].includes(d?.k) ||
       !Number.isInteger(d.n) ||
@@ -201,11 +202,12 @@ export function buatRuang({ game, E, jeda, otomatis, langkah }) {
     return false;
   }
   function act(room, seat, m, now) {
+    // tanpa menyentuh batas waktu
     if (m?.a === 'avatar') {
       room.S.seats[seat].av = cleanAvatar(m.av);
       room.v++;
       return { ok: true };
-    } // tanpa menyentuh batas waktu
+    }
     if (m?.a === 'say') {
       return say(room, seat, m, now);
     }
@@ -223,12 +225,13 @@ export function buatRuang({ game, E, jeda, otomatis, langkah }) {
     } else if (m?.a === 'next' && host && (S.phase === 'lobby' || S.phase === 'end')) {
       E.deal(S);
     } else if (m?.a === 'again' && host && S.phase === 'over') {
+      // kembali ke lobby, semua pemain tetap di kursinya
       room.S = E.newMatch(S.cfg, S.seats);
       E.deal(room.S);
     } else if (m?.a === 'reset' && host && S.phase !== 'lobby') {
+      // kembali ke lobby, semua pemain tetap di kursinya
       room.S = E.newMatch(S.cfg, S.seats);
-    } // kembali ke lobby, semua pemain tetap di kursinya
-    else {
+    } else {
       r = { err: 'Tidak bisa sekarang.' };
     }
     if (r.ok) {

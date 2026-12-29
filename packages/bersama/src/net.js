@@ -74,9 +74,10 @@ function session(code, token, first, { onState, onLost, onError, onNet }) {
           : mine
             ? 2000
             : 900;
+    // suara sedang menyambung
     if (fast()) {
       ms = Math.min(ms, 700);
-    } // suara sedang menyambung
+    }
     if (last.wait != null) {
       ms = Math.min(ms, Math.max(200, last.wait + 60));
     }

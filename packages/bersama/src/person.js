@@ -606,6 +606,7 @@ export function buildPerson(avatar) {
           o.rotation.set(-0.15, 0, -a);
         }
       });
+      // poni
       [
         [-0.3, 0.5],
         [-0.02, 0.56],
@@ -616,7 +617,7 @@ export function buildPerson(avatar) {
           0,
           -0.25 - i * 0.12
         )
-      ); // poni
+      );
     }
   ][headgear]();
 
@@ -635,11 +636,12 @@ export function buildPerson(avatar) {
     put(new THREE.TorusGeometry(0.17, 0.028, 6, 14, 2.3), dark, 0, -0.14, 0.54).rotation.z =
       PI + 0.42;
   };
+  // potongan bola menempel di depan wajah
   const strip = (m, from, h, r = 0.625) => {
     const o = put(ball(r, 26, 8, PI * 0.5 - 1.15, 2.3, from, h), m);
     o.scale.set(0.97, 1.07, 0.97);
     return o;
-  }; // potongan bola menempel di depan wajah
+  };
   [
     () => {
       eyes(dark);

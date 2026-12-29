@@ -44,11 +44,12 @@ export class Game extends Permainan<Cfg, View> {
     );
   });
   pilihan = $derived([...this.sel][0]);
+  // A yang bisa ditutup di dua sisi
   sisiA = $derived(
     this.giliran && this.pilihan !== undefined && !this.menutup
       ? E.letak(this.v!.meja, this.pilihan).length > 1
       : false
-  ); // A yang bisa ditutup di dua sisi
+  );
   nilaiku = $derived(this.v ? E.jumlah(this.v.tutupku, this.v.meja.arah) : 0);
   status = $derived.by((): { teks: string; cls: string } => {
     const v = this.v;

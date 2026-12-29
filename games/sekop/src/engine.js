@@ -199,9 +199,10 @@ export function play(S, seat, m) {
     S.pembuka = false;
     S.last = { by: seat, c, sisi: r.sisi };
   }
+  // habis tanpa pernah menutup: permainan langsung berakhir
   if (!S.hands[seat].length && !S.tutup[seat].length) {
     return selesai(S, seat);
-  } // habis tanpa pernah menutup: permainan langsung berakhir
+  }
   for (let k = 1; k <= 4; k++) {
     const s = (seat + k) % 4;
     if (S.hands[s].length) {

@@ -425,6 +425,7 @@ function drawn() {
 
 export async function makeCards(maxAniso) {
   const art = picture().catch(() => null);
+  // dipakai juga oleh papan tulis dan papan nama di arena
   try {
     await Promise.race([
       document.fonts.load('900 68px "Lilita One"'),
@@ -432,7 +433,7 @@ export async function makeCards(maxAniso) {
     ]);
   } catch {
     /* pakai huruf cadangan */
-  } // dipakai juga oleh papan tulis dan papan nama di arena
+  }
   const tex = (await art) || drawn();
   tex.needsUpdate = true;
   tex.colorSpace = THREE.SRGBColorSpace;
