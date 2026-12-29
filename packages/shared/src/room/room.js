@@ -7,6 +7,7 @@
 // autoDelay = (room, now, limit) -> milidetik sampai langkah otomatis berikutnya, atau null. limit = batas waktu giliran dalam milidetik, false kalau tidak berlaku. Isi room.limit = true kalau hasilnya batas waktu pemain.
 // autoPlay = room -> menjalankan satu langkah otomatis
 // gameMove = (S, seat, m) -> { ok } atau { err }, atau undefined kalau bukan langkah permainan ini
+// upgrade  = room -> ruang tersimpan yang field-nya sudah diterjemahkan ke nama terbaru. Boleh kosong kalau belum pernah berubah.
 import { shuffle } from '../cards/shuffle.js';
 import { cleanAvatar, LOCAL } from '../avatar/avatar.js';
 import { say, withChat } from './room-chat.js';
@@ -34,7 +35,14 @@ export const hostSeat = (room) => {
 };
 export const empty = (room) => room.S.seats.every((s) => s.bot); // tidak ada manusia lagi: ruang dihapus
 
-export function createRoomModule({ game, E, autoDelay, autoPlay, gameMove }) {
+export function createRoomModule({
+  game,
+  E,
+  autoDelay,
+  autoPlay,
+  gameMove,
+  upgrade = (room) => room
+}) {
   function createRoom({ cfg, name, av, token = null, code = null, now }) {
     const bots = shuffle([...BOTS]).slice(0, 3);
     const looks = LOCAL.filter((a) => String(a) !== String(cleanAvatar(av))); // bot tidak kembar dengan pembuat ruang
@@ -212,5 +220,5 @@ export function createRoomModule({ game, E, autoDelay, autoPlay, gameMove }) {
     };
   }
 
-  return { createRoom, tick, touch, act, join, leave, view, hostSeat, empty, cleanName };
+  return { createRoom, tick, touch, act, join, leave, view, hostSeat, empty, cleanName, upgrade };
 }

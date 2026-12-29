@@ -5,6 +5,8 @@
 // defaultGame = permainan untuk ruang dan klien lama yang belum menyebut nama permainannya
 // store = { get(k), add(k, v), cas(k, lama, baru), del(k, lama) }, lihat store.js
 // ice   = fungsi yang mengembalikan daftar server STUN/TURN untuk obrolan suara
+import { DATA_FORMAT } from '../../shared/src/room/data-format.js';
+
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => ABC[b % 32]).join('');
@@ -48,11 +50,16 @@ function command(R, room, q, now) {
   }
   return { response: fail('Perintah tidak dikenal.') };
 }
+// Halaman lama yang masih terbuka menerima nama field yang ia kenal.
+function viewFor(R, q, room, seat, now) {
+  const view = R.view(room, seat, now, +q.heard || 0, +q.sig || 0);
+  const isOldPage = !(q.f >= DATA_FORMAT);
+  return isOldPage && R.legacyView ? R.legacyView(view) : view;
+}
 // Keadaan ruang hanya dikirim kalau pemain belum punya versi terbarunya.
 function answer(R, room, q, { seat, err, code, token, now }) {
   if (q.v !== room.v) {
-    const state = R.view(room, seat, now, +q.heard || 0, +q.sig || 0);
-    return { err, code, token, state };
+    return { err, code, token, state: viewFor(R, q, room, seat, now) };
   }
   return { err, code, token, wait: room.due && Math.max(0, room.due - now) };
 }
@@ -69,7 +76,7 @@ export function createRoomService({ games, defaultGame, store, ice, prefix }) {
       const now = Date.now();
       const room = R.createRoom({ cfg: q.cfg, name: q.name, av: q.av, token, code, now });
       if (await store.add(prefix + code, JSON.stringify(room))) {
-        return reply({ code, token, state: R.view(room, 0, now) });
+        return reply({ code, token, state: viewFor(R, q, room, 0, now) });
       }
     }
     return fail('Gagal membuat ruang, coba lagi.', 500);
@@ -94,10 +101,11 @@ export function createRoomService({ games, defaultGame, store, ice, prefix }) {
       if (!raw) {
         return fail('Ruang dengan kode itu tidak ditemukan atau sudah berakhir.', 404);
       }
-      const room = JSON.parse(raw);
+      const saved = JSON.parse(raw);
       const now = Date.now();
-      const game = room.game ?? defaultGame;
+      const game = saved.game ?? defaultGame;
       const R = games[game];
+      const room = R.upgrade(saved);
       if (q.a === 'cek') {
         return reply({ game });
       }

@@ -6,7 +6,7 @@
     "./*": "./src/*"
   },
   "scripts": {
-    "test": "bun test/engine.test.js && bun test/room.test.js"
+    "test": "bun test/engine.test.js && bun test/room.test.js && bun test/legacy.test.js"
   },
   "dependencies": {
     "@dudumain/shared": "workspace:*"

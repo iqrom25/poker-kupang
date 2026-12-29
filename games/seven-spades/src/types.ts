@@ -1,7 +1,7 @@
 // Bentuk data yang dikirim Room.view() ke tiap pemain.
 import type { BaseView } from '@dudumain/shared/ui/game-types.ts';
 
-export type AceSide = 'atas' | 'bawah';
+export type AceSide = 'high' | 'low';
 export type Cfg = {
   arena: string;
   hint: boolean;
@@ -13,21 +13,21 @@ export type Cfg = {
   timer: number;
 };
 export type Board = {
-  baris: ({ lo: number; hi: number; as: AceSide | null } | null)[];
-  arah: AceSide | null;
+  rows: ({ lo: number; hi: number; ace: AceSide | null } | null)[];
+  aceSide: AceSide | null;
 };
 export type View = BaseView<Cfg> & {
-  meja: Board;
-  pembuka: boolean;
-  last: { by: number; c?: number; sisi?: string; tutup?: boolean } | null;
-  tertutup: number[];
-  tutupku: number[];
-  akhir: {
-    bersih: number | null;
-    nilai: number[];
-    juara: number[];
-    dapat: number[];
-    tutup: number[][];
-    sisa: number[][];
+  board: Board;
+  opening: boolean;
+  last: { by: number; c?: number; side?: AceSide; closed?: boolean } | null;
+  closedCounts: number[];
+  myClosed: number[];
+  result: {
+    cleanSeat: number | null;
+    penalties: number[];
+    places: number[];
+    earned: number[];
+    closed: number[][];
+    left: number[][];
   } | null;
 };

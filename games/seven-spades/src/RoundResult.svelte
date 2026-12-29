@@ -5,20 +5,20 @@
   import type { Game } from './game.svelte.ts';
 
   const { game }: { game: Game } = $props();
-  const v = $derived(game.v?.akhir ? game.v : null);
-  const a = $derived(v?.akhir);
+  const v = $derived(game.v?.result ? game.v : null);
+  const a = $derived(v?.result);
   const over = $derived(v?.phase === 'over');
   const ranking = $derived(v && game.resultOpen ? game.resultOrder() : []);
   const places = $derived(v ? game.placings() : []);
   const closedCards = (s: number) =>
-    [...a!.tutup[s], ...a!.sisa[s]].sort(
-      (x, y) => E.penalty(y, v!.meja.arah) - E.penalty(x, v!.meja.arah)
+    [...a!.closed[s], ...a!.left[s]].sort(
+      (x, y) => E.penalty(y, v!.board.aceSide) - E.penalty(x, v!.board.aceSide)
     );
   const note = $derived.by(() => {
     const parts = [];
-    if (a && a.bersih !== null) {
+    if (a && a.cleanSeat !== null) {
       parts.push(
-        `${game.names(a.bersih)} habis tanpa menutup kartu, jadi ronde langsung berakhir.`
+        `${game.names(a.cleanSeat)} habis tanpa menutup kartu, jadi ronde langsung berakhir.`
       );
     }
     if (over) {
@@ -36,7 +36,7 @@
           <img alt="" src={game.portraits([v.seats[s].av])[0]} />
           <p>
             {game.names(s)}<small class="closed">
-              <span>Nilai {a.nilai[s]}</span>{#each closedCards(s) as c (c)}<i
+              <span>Nilai {a.penalties[s]}</span>{#each closedCards(s) as c (c)}<i
                   class={{ red: E.isRed(c) }}
                 >
                   {E.cardLabel(c)}
@@ -46,7 +46,7 @@
         </div>
         <strong>
           {#if game.scored}{v.scores[s]} poin<small>
-              {over ? `${v.wins[s]}x juara 1` : `+${a.dapat[s]}`}
+              {over ? `${v.wins[s]}x juara 1` : `+${a.earned[s]}`}
             </small>{:else}{v.wins[s]}x<small>juara 1</small>{/if}
         </strong>
       </li>

@@ -10,12 +10,12 @@ const countBits = (m) => {
   }
   return n;
 };
-const P = Array.from({ length: 15 }, (_, n) => (n < 2 ? 0 : penalty(cardOf(n, 0), 'bawah')));
+const P = Array.from({ length: 15 }, (_, n) => (n < 2 ? 0 : penalty(cardOf(n, 0), 'low')));
 const AS = 1 << A;
 const CLOSED = 0;
 const BELOW = 1;
 const ABOVE = 2;
-const SIDE_BITS = { bawah: BELOW, atas: ABOVE };
+const SIDE_BITS = { low: BELOW, high: ABOVE };
 const T = new Int32Array(16);
 const D = new Int32Array(16);
 const lo = [0, 0, 0, 0];
@@ -37,21 +37,21 @@ let aceSide = 0; // 0 = belum ada A yang turun
 function loadRound(t, startHands) {
   T.fill(0);
   D.fill(0);
-  aceSide = SIDE_BITS[t.meja.arah] ?? 0;
-  t.meja.baris.forEach((b, s) => {
+  aceSide = SIDE_BITS[t.board.aceSide] ?? 0;
+  t.board.rows.forEach((b, s) => {
     lo[s] = b?.lo ?? 0;
     hi[s] = b?.hi ?? 0;
-    as[s] = b?.as ? 1 : 0;
+    as[s] = b?.ace ? 1 : 0;
   });
   startHands.forEach((h, p) => {
-    const closed = p === t.me ? 0 : t.tertutup[p];
+    const closed = p === t.me ? 0 : t.closedCounts[p];
     handCount[p] = h.length - closed;
-    closedCount[p] = t.tertutup[p];
+    closedCount[p] = t.closedCounts[p];
     h.forEach((c, i) => {
       (i < closed ? D : T)[p * 4 + suit(c)] |= 1 << cardValue(c);
     });
   });
-  for (const c of t.tutupku) {
+  for (const c of t.myClosed) {
     D[t.me * 4 + suit(c)] |= 1 << cardValue(c);
   }
 }
@@ -76,7 +76,7 @@ function finalPenalty(p) {
 export function simulate(t, startHands, m) {
   const { me } = t;
   loadRound(t, startHands);
-  applyMove(me, suit(m.c), cardValue(m.c), m.tutup ? CLOSED : (SIDE_BITS[m.sisi] ?? BELOW));
+  applyMove(me, suit(m.c), cardValue(m.c), m.closed ? CLOSED : (SIDE_BITS[m.side] ?? BELOW));
   // yang habis tanpa menutup langsung mengakhiri ronde
   for (let p = me; handCount[p] || closedCount[p];) {
     p = nextSeat(p);

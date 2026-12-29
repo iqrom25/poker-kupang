@@ -288,7 +288,7 @@ export abstract class GameController<
     if (n) {
       this.#online('Menyambung…', () => resumeOnline(n.code, n.token, this.#hooks));
     } else if (s) {
-      this.#startSolo(s).show();
+      this.#startSolo(this.info.Room.upgrade(s)).show();
     }
   }
   createRoom() {

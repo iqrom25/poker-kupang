@@ -16,14 +16,14 @@ function cardsBehind(board, c) {
   const n = cardValue(c);
   const s = suit(c);
   const out = [];
-  if (n === A || board.baris[s]?.as) {
+  if (n === A || board.rows[s]?.ace) {
     return out;
   }
   if (n >= 7) {
     for (let k = n + 1; k <= 13; k++) {
       out.push(cardOf(k, s));
     }
-    if (board.arah === 'atas') {
+    if (board.aceSide === 'high') {
       out.push(cardOf(A, s));
     }
   }
@@ -31,7 +31,7 @@ function cardsBehind(board, c) {
     for (let k = n - 1; k >= 2; k--) {
       out.push(cardOf(k, s));
     }
-    if (board.arah !== 'atas') {
+    if (board.aceSide !== 'high') {
       out.push(cardOf(A, s));
     }
   }
@@ -41,48 +41,50 @@ function cardsBehind(board, c) {
 export function legalMoves(t, hand) {
   const p = playableCards(t, hand);
   return p.length
-    ? p.flatMap((c) => placements(t.meja, c).map((side) => ({ c, sisi: side })))
-    : hand.map((c) => ({ c, tutup: true }));
+    ? p.flatMap((c) => placements(t.board, c).map((side) => ({ c, side })))
+    : hand.map((c) => ({ c, closed: true }));
 }
 const randomItem = (a) => a[Math.floor(Math.random() * a.length)];
 
 // Easy: pemula. Menurunkan sembarang kartu, dan menutup kartu bernilai kecil tanpa memikirkan akibatnya.
 function easy(t, hand) {
   const m = legalMoves(t, hand);
-  if (!m[0].tutup || Math.random() < 0.3) {
+  if (!m[0].closed || Math.random() < 0.3) {
     return randomItem(m);
   }
-  return m.reduce((a, b) => (penalty(b.c, t.meja.arah) < penalty(a.c, t.meja.arah) ? b : a));
+  return m.reduce((a, b) =>
+    penalty(b.c, t.board.aceSide) < penalty(a.c, t.board.aceSide) ? b : a
+  );
 }
 
 // A mematikan sisa kartu gambar itu, dan sisinya menentukan nilai A lain yang mungkin mati di tanganku.
 function scoreAce(board, hand, m) {
-  const b = board.baris[suit(m.c)];
+  const b = board.rows[suit(m.c)];
   const dead = hand.filter((c) => c !== m.c && suit(c) === suit(m.c));
   const otherAces = hand.filter((c) => cardValue(c) === A && c !== m.c).length;
   let sideScore = 0;
-  if (!board.arah) {
-    sideScore = m.sisi === 'bawah' ? otherAces * 2 : -otherAces * 6;
+  if (!board.aceSide) {
+    sideScore = m.side === 'low' ? otherAces * 2 : -otherAces * 6;
   }
   return (
     4 -
-    dead.reduce((a, c) => a + penalty(c, board.arah), 0) +
+    dead.reduce((a, c) => a + penalty(c, board.aceSide), 0) +
     (12 - (b.hi - b.lo + 1) - dead.length) * 1.5 +
     sideScore
   );
 }
 // Medium: dahulukan kartu yang membuka jalan untuk kartunya sendiri, dan tahan kartu yang hanya membuka jalan untuk lawan.
 function scoreMove(t, hand, m) {
-  const { meja: board } = t;
+  const { board } = t;
   const n = cardValue(m.c);
   const behind = cardsBehind(board, m.c);
   const mine = behind.filter((c) => hand.includes(c));
   const rivalCards = behind.length - mine.length;
   // menutup kartu mematikan semua kartu di belakangnya
-  if (m.tutup) {
+  if (m.closed) {
     return (
-      -penalty(m.c, board.arah) -
-      mine.reduce((a, c) => a + penalty(c, board.arah), 0) +
+      -penalty(m.c, board.aceSide) -
+      mine.reduce((a, c) => a + penalty(c, board.aceSide), 0) +
       rivalCards * 0.8
     );
   }
@@ -93,7 +95,7 @@ function scoreMove(t, hand, m) {
     (a, c) =>
       Math.max(
         a,
-        Math.abs((cardValue(c) === A && n <= 7 && board.arah !== 'atas' ? 1 : cardValue(c)) - n)
+        Math.abs((cardValue(c) === A && n <= 7 && board.aceSide !== 'high' ? 1 : cardValue(c)) - n)
       ),
     0
   );
@@ -101,7 +103,7 @@ function scoreMove(t, hand, m) {
   if (n === 7) {
     v += mine.some((c) => [6, 8].includes(cardValue(c))) ? 6 : -4;
   }
-  return v + penalty(m.c, board.arah) / 25; // 6, 7, dan 8 mahal kalau mati di tangan
+  return v + penalty(m.c, board.aceSide) / 25; // 6, 7, dan 8 mahal kalau mati di tangan
 }
 function medium(t, hand) {
   return legalMoves(t, hand)
@@ -116,14 +118,14 @@ function hard(t, hand) {
   const fallback = medium(t, hand);
   const options = [
     fallback,
-    ...legalMoves(t, hand).filter((m) => m.c !== fallback.c || m.sisi !== fallback.sisi)
+    ...legalMoves(t, hand).filter((m) => m.c !== fallback.c || m.side !== fallback.side)
   ];
   if (options.length === 1) {
     return fallback;
   }
-  const seen = new Set([...hand, ...t.tutupku, ...openCards(t.meja)]);
+  const seen = new Set([...hand, ...t.myClosed, ...openCards(t.board)]);
   const unseen = Array.from({ length: 52 }, (_, c) => c).filter((c) => !seen.has(c));
-  const needed = t.counts.map((n, i) => (i === t.me ? 0 : n + t.tertutup[i]));
+  const needed = t.counts.map((n, i) => (i === t.me ? 0 : n + t.closedCounts[i]));
   if (unseen.length !== needed.reduce((a, b) => a + b, 0)) {
     return fallback;
   }
@@ -162,7 +164,7 @@ function hard(t, hand) {
 function guessHands(unseen, needed, t) {
   const ordered = unseen
     .map((c) => {
-      const allowed = [0, 1, 2, 3].filter((s) => needed[s] && !t.tanpa[s].includes(c));
+      const allowed = [0, 1, 2, 3].filter((s) => needed[s] && !t.missing[s].includes(c));
       return { c, allowed, u: allowed.length + Math.random() * 0.9 };
     })
     .sort((a, b) => a.u - b.u);
@@ -187,9 +189,9 @@ function guessHands(unseen, needed, t) {
   }
   // Dari kartu yang tidak terlihat, yang ditutup lebih mungkin kartu bernilai kecil.
   return h.map((x, s) =>
-    t.tertutup[s]
+    t.closedCounts[s]
       ? x
-          .map((c) => [penalty(c, t.meja.arah) * (0.5 + Math.random()), c])
+          .map((c) => [penalty(c, t.board.aceSide) * (0.5 + Math.random()), c])
           .sort((a, b) => a[0] - b[0])
           .map((y) => y[1])
       : x

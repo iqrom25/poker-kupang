@@ -37,5 +37,6 @@ Situs sudah live. Nama-nama ini tersimpan di browser pemain, di Redis, atau di l
 - Alamat `/kupang`, `/7-sekop`, `/api/room`, link undangan `#KODE`, dan pengalihan `/#KODE`.
 - Kunci simpanan browser `pk.*` dan `pk.7sekop.*`, serta awalan Redis `pk:`.
 - Nilai `kupang`, `sekop`, dan id arena `pantai`, `sekolah`, `ronda`, `teras`.
-- Field keadaan ruang (`S`), tampilan pemain (`View`), dan perintah ke server (`a`, `cek`, `tutup`, dan seterusnya).
+- Field keadaan ruang (`S`), tampilan pemain (`View`), dan perintah ke server (`a`, `cek`, `close`, dan seterusnya).
+- Kalau field perlu diganti: naikkan `DATA_FORMAT` di `packages/shared/src/room/data-format.js`, lalu tambahkan penerjemahnya seperti `games/seven-spades/src/legacy.js`.
 - Id bagian di halaman depan tidak boleh 5 huruf, supaya tidak dikira kode undangan.

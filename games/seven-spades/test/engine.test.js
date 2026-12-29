@@ -40,25 +40,25 @@ const placeable = (m, s) => E.placements(m, k(s));
   const m = boardOf(
     fullSuit('♠') + ' ' + fullSuit('♥') + ' 7♦ 6♦ 5♦ 4♦ 3♦ 2♦ 7♣ 8♣ 9♣ 10♣ J♣ Q♣ K♣'
   );
-  assert.deepEqual(placeable(m, 'A♠'), ['bawah', 'atas']);
-  assert.deepEqual(placeable(m, 'A♦'), ['bawah']);
-  assert.deepEqual(placeable(m, 'A♣'), ['atas']);
-  const t = { meja: m, pembuka: false };
+  assert.deepEqual(placeable(m, 'A♠'), ['low', 'high']);
+  assert.deepEqual(placeable(m, 'A♦'), ['low']);
+  assert.deepEqual(placeable(m, 'A♣'), ['high']);
+  const t = { board: m, opening: false };
   assert(E.check(t, kk('A♠'), { c: k('A♠') }).choices);
-  assert.equal(E.check(t, kk('A♠'), { c: k('A♠'), sisi: 'atas' }).sisi, 'atas');
-  assert(E.check(t, kk('A♠'), { c: k('A♠'), sisi: 'x' }).err);
-  E.placeCard(m, k('A♠'), 'bawah');
-  assert.equal(m.arah, 'bawah');
+  assert.equal(E.check(t, kk('A♠'), { c: k('A♠'), side: 'high' }).side, 'high');
+  assert(E.check(t, kk('A♠'), { c: k('A♠'), side: 'x' }).err);
+  E.placeCard(m, k('A♠'), 'low');
+  assert.equal(m.aceSide, 'low');
   assert.deepEqual(placeable(m, 'A♠'), []);
-  assert.deepEqual(placeable(m, 'A♥'), ['bawah']);
-  assert.deepEqual(placeable(m, 'A♦'), ['bawah']);
+  assert.deepEqual(placeable(m, 'A♥'), ['low']);
+  assert.deepEqual(placeable(m, 'A♦'), ['low']);
   assert.deepEqual(placeable(m, 'A♣'), []);
-  assert.deepEqual(placeable(m, '8♦'), ['atas']);
-  E.placeCard(m, k('A♦'), 'bawah');
+  assert.deepEqual(placeable(m, '8♦'), ['high']);
+  E.placeCard(m, k('A♦'), 'low');
   assert.deepEqual(placeable(m, '8♦'), []); // A mematikan gambar itu, termasuk sisi seberangnya
-  const deadSuit = { meja: m, pembuka: false };
+  const deadSuit = { board: m, opening: false };
   assert(/sudah ditutup A/.test(E.check(deadSuit, kk('8♦'), { c: k('8♦') }).err));
-  assert.equal(E.check(deadSuit, kk('8♦ K♦'), { c: k('8♦'), tutup: true }).sisi, 'tutup');
+  assert.equal(E.check(deadSuit, kk('8♦ K♦'), { c: k('8♦'), closed: true }).side, 'closed');
   assert.equal(E.suitCards(m, 0).at(-1), k('A♦'));
 }
 {
@@ -68,54 +68,54 @@ const placeable = (m, s) => E.placements(m, k(s));
     [2, 5, 9, 10, 11, 12, 13, 60, 100, 80]
   );
   assert.deepEqual(
-    ['atas', 'bawah', null].map((a) => E.penalty(k('A♠'), a)),
+    ['high', 'low', null].map((a) => E.penalty(k('A♠'), a)),
     [15, 1, 1]
   );
   assert.deepEqual(E.placings([5, 0, 5, 30]), [2, 1, 2, 4]);
 }
 const setup = (hands, x = {}) => {
   const S = E.newMatch({ rounds: 1, ...x.cfg }, seats);
-  return Object.assign(S, { phase: 'play', round: 1, pembuka: false, hands: hands.map(kk) }, x, {
+  return Object.assign(S, { phase: 'play', round: 1, opening: false, hands: hands.map(kk) }, x, {
     cfg: S.cfg
   });
 };
 {
   // pembuka wajib 7♠, giliran searah jarum jam, dan menutup hanya kalau tidak punya pilihan
-  const S = setup(['7♠ 7♥ 2♣', '8♠ K♦', '3♦ 4♦', '9♠ 5♣'], { pembuka: true, turn: 0 });
+  const S = setup(['7♠ 7♥ 2♣', '8♠ K♦', '3♦ 4♦', '9♠ 5♣'], { opening: true, turn: 0 });
   assert(E.play(S, 0, { c: k('7♥') }).err);
-  assert(E.play(S, 0, { c: k('7♠'), tutup: true }).err);
+  assert(E.play(S, 0, { c: k('7♠'), closed: true }).err);
   assert(E.play(S, 1, { c: k('8♠') }).err);
   assert(E.play(S, 0, { c: k('7♠') }).ok);
   assert.equal(S.turn, 1);
-  assert(E.play(S, 1, { c: k('K♦'), tutup: true }).err);
+  assert(E.play(S, 1, { c: k('K♦'), closed: true }).err);
   assert(E.play(S, 1, { c: k('K♦') }).err);
   assert(E.play(S, 1, { c: k('8♠') }).ok);
   assert(E.play(S, 2, { c: k('3♦') }).err);
-  assert(E.play(S, 2, { c: k('3♦'), tutup: true }).ok);
-  assert.deepEqual(S.tutup[2], kk('3♦'));
+  assert(E.play(S, 2, { c: k('3♦'), closed: true }).ok);
+  assert.deepEqual(S.closed[2], kk('3♦'));
   assert.equal(S.turn, 3);
-  assert.deepEqual(new Set(S.tanpa[2]), new Set(kk('9♠ 6♠ 7♦ 7♣ 7♥')));
+  assert.deepEqual(new Set(S.missing[2]), new Set(kk('9♠ 6♠ 7♦ 7♣ 7♥')));
   for (const s of [0, 1, 3]) {
-    assert(!JSON.stringify({ ...E.publicView(S), ...E.privateView(S, s) }).includes('"tutup":['));
+    assert(!JSON.stringify({ ...E.publicView(S), ...E.privateView(S, s) }).includes('"closed":['));
   }
-  assert.deepEqual(E.publicView(S).tertutup, [0, 0, 1, 0]);
-  assert.deepEqual(E.privateView(S, 2).tutupku, kk('3♦'));
+  assert.deepEqual(E.publicView(S).closedCounts, [0, 0, 1, 0]);
+  assert.deepEqual(E.privateView(S, 2).myClosed, kk('3♦'));
   assert.equal(E.publicView(S).last.c, undefined);
 }
 {
   // habis tanpa menutup: langsung berakhir, sisa kartu lain mati dan dihitung bersama yang ditutup
   const S = setup(['8♠', 'K♦ 7♦', '6♠ A♣', '9♠'], {
     turn: 0,
-    meja: boardOf('7♠'),
-    tutup: [[], [], kk('Q♥'), kk('5♥')]
+    board: boardOf('7♠'),
+    closed: [[], [], kk('Q♥'), kk('5♥')]
   });
   E.play(S, 0, { c: k('8♠') });
   assert.equal(S.phase, 'over');
-  assert.deepEqual(S.akhir, {
-    bersih: 0,
-    nilai: [0, 113, 73, 14],
-    juara: [1, 4, 3, 2],
-    dapat: [5, 0, 1, 3]
+  assert.deepEqual(S.result, {
+    cleanSeat: 0,
+    penalties: [0, 113, 73, 14],
+    places: [1, 4, 3, 2],
+    earned: [5, 0, 1, 3]
   });
   assert.deepEqual(S.scores, [5, 0, 1, 3]);
   assert.deepEqual(S.wins, [1, 0, 0, 0]);
@@ -124,26 +124,26 @@ const setup = (hands, x = {}) => {
   // habis tetapi pernah menutup: yang lain tetap bermain sampai kartunya habis
   const S = setup(['8♠', '9♠', '10♠', 'K♦'], {
     turn: 0,
-    meja: boardOf('7♠'),
-    tutup: [kk('2♥'), kk('3♥'), kk('4♥'), []]
+    board: boardOf('7♠'),
+    closed: [kk('2♥'), kk('3♥'), kk('4♥'), []]
   });
   E.play(S, 0, { c: k('8♠') });
   assert.equal(S.phase, 'play');
   E.play(S, 1, { c: k('9♠') });
   E.play(S, 2, { c: k('10♠') });
   assert.equal(S.turn, 3);
-  E.play(S, 3, { c: k('K♦'), tutup: true });
-  assert.deepEqual(S.akhir, {
-    bersih: null,
-    nilai: [2, 3, 4, 13],
-    juara: [1, 2, 3, 4],
-    dapat: [5, 3, 1, 0]
+  E.play(S, 3, { c: k('K♦'), closed: true });
+  assert.deepEqual(S.result, {
+    cleanSeat: null,
+    penalties: [2, 3, 4, 13],
+    places: [1, 2, 3, 4],
+    earned: [5, 3, 1, 0]
   });
 }
 {
   // tiga cara permainan berakhir
   const finishWith = (cfg) => {
-    const S = setup(['8♠', '9♠', '10♠', '6♥'], { cfg, turn: 0, meja: boardOf('7♠') });
+    const S = setup(['8♠', '9♠', '10♠', '6♥'], { cfg, turn: 0, board: boardOf('7♠') });
     E.play(S, 0, { c: k('8♠') });
     return [S.phase, S.scores];
   };
@@ -155,13 +155,13 @@ const setup = (hands, x = {}) => {
   assert.deepEqual(finishWith({ points: 'win' })[1], [1, 0, 0, 0]);
   const tie = setup(['8♠', '9♠', '10♠ 2♥', '2♦ K♠'], {
     turn: 0,
-    meja: boardOf('7♠'),
-    tutup: [[], kk('3♦'), [], []]
+    board: boardOf('7♠'),
+    closed: [[], kk('3♦'), [], []]
   });
   E.play(tie, 0, { c: k('8♠') });
   // seri: juara dan poinnya sama
   assert.deepEqual(
-    [tie.akhir.nilai, tie.akhir.juara, tie.akhir.dapat],
+    [tie.result.penalties, tie.result.places, tie.result.earned],
     [
       [0, 12, 12, 15],
       [1, 2, 2, 4],
@@ -186,7 +186,7 @@ function isLegal(played, aceSide, c) {
     return false;
   }
   if (n === 14) {
-    return (has(13) && aceSide !== 'bawah') || (has(2) && aceSide !== 'atas');
+    return (has(13) && aceSide !== 'low') || (has(2) && aceSide !== 'high');
   }
   return n === 7 || (n > 7 ? has(n - 1) : has(n + 1));
 }
@@ -220,24 +220,24 @@ for (let g = 0; g < N; g++) {
     const h = [...S.hands[s]];
     const playable = h.filter((c) => isLegal(played, aceSide, c));
     assert.deepEqual(new Set(E.playableCards(S, h)), new Set(playable));
-    S.tanpa.forEach((t, i) => assert(!t.some((c) => S.hands[i].includes(c)))); // kesimpulan bot tentang lawan selalu benar
+    S.missing.forEach((t, i) => assert(!t.some((c) => S.hands[i].includes(c)))); // kesimpulan bot tentang lawan selalu benar
     const t0 = performance.now();
     const m = chooseMove(turnInfo(S), h, level[s]);
     slowest = Math.max(slowest, performance.now() - t0);
-    assert(legalMoves(S, h).some((x) => x.c === m.c && !!x.tutup === !!m.tutup));
-    assert.equal(!!m.tutup, !playable.length);
+    assert(legalMoves(S, h).some((x) => x.c === m.c && !!x.closed === !!m.closed));
+    assert.equal(!!m.closed, !playable.length);
     assert(E.play(S, s, m).ok);
-    if (!m.tutup) {
+    if (!m.closed) {
       played.add(m.c);
       if (E.cardValue(m.c) === 14) {
-        aceSide ??= m.sisi;
+        aceSide ??= m.side;
       }
     }
-    assert(played.size + S.tutup.flat().length <= 52);
+    assert(played.size + S.closed.flat().length <= 52);
   }
-  const { nilai: totals, juara: places, bersih: cleanSeat } = S.akhir;
-  assert.equal(played.size + S.hands.flat().length + S.tutup.flat().length, 52);
-  assert.deepEqual(new Set(E.openCards(S.meja)), played);
+  const { penalties: totals, places, cleanSeat } = S.result;
+  assert.equal(played.size + S.hands.flat().length + S.closed.flat().length, 52);
+  assert.deepEqual(new Set(E.openCards(S.board)), played);
   if (cleanSeat !== null) {
     instantEnds++;
     assert.equal(totals[cleanSeat], 0);
@@ -248,7 +248,7 @@ for (let g = 0; g < N; g++) {
   if ([...S.hands.flat()].some((c) => E.cardValue(c) === 7)) {
     leftSevens++;
   }
-  if (!S.meja.arah) {
+  if (!S.board.aceSide) {
     withoutAce++;
   }
   level.forEach((l, i) => {

@@ -50,6 +50,7 @@ export type Info = {
 // Modul ruang sebuah permainan, hasil createRoomModule() di room/room.js.
 export type RoomModule = {
   createRoom(options: object): unknown;
+  upgrade(room: RoomState): RoomState;
   view(room: RoomState, seat: number, now: number): unknown;
   tick(room: RoomState, now: number): boolean;
   act(room: RoomState, seat: number, m: Move, now: number): { err?: string; ok?: boolean };

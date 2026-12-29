@@ -1,4 +1,6 @@
 // Klien main bersama: mengirim langkah ke /api/room dan mengambil keadaan terbaru secara berkala.
+import { DATA_FORMAT } from '../room/data-format.js';
+
 export const normCode = (s) =>
   String(s || '')
     .toUpperCase()
@@ -12,7 +14,7 @@ async function call(body) {
     r = await fetch('/api/room', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ f: DATA_FORMAT, ...body }),
       signal: AbortSignal.timeout(12000)
     });
     j = await r.json();

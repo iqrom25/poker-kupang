@@ -12,52 +12,55 @@ export const cardOf = (n, s) => (n === 2 ? 12 : n - 3) * 4 + s;
 export const S7 = cardOf(7, 3); // 7 sekop, pembuka permainan
 export const A = 14;
 
+// Sebutan sisi A untuk pemain.
+export const SIDE_NAMES = { high: 'atas', low: 'bawah' };
+
 // Nilai kartu yang ditutup atau mati di tangan. Jumlah terkecil menjadi juara 1. Kartu lain bernilai sesuai angkanya.
 export const CARD_PENALTY = { 6: 60, 7: 100, 8: 80, 11: 11, 12: 12, 13: 13 };
-export const ACE_PENALTY = { atas: 15, bawah: 1, belum: 1 }; // belum: tidak ada A yang turun sampai ronde selesai
+export const ACE_PENALTY = { high: 15, low: 1, none: 1 }; // none: tidak ada A yang turun sampai ronde selesai
 export const penalty = (c, aceSide) =>
   cardValue(c) === A
-    ? ACE_PENALTY[aceSide ?? 'belum']
+    ? ACE_PENALTY[aceSide ?? 'none']
     : (CARD_PENALTY[cardValue(c)] ?? cardValue(c));
 export const totalPenalty = (cards, aceSide) => cards.reduce((n, c) => n + penalty(c, aceSide), 0);
 
 // Meja: baris[gambar] = null (belum dibuka) atau { lo, hi, as }: kartu terendah dan tertinggi yang sudah turun, dan letak A ('atas', 'bawah', atau null).
 // arah = letak A pertama yang turun. A gambar lain wajib mengikutinya.
 // Begitu A turun, gambar itu selesai: sisi seberangnya juga tidak bisa disambung lagi, dan sisa kartunya hanya bisa ditutup.
-export const emptyBoard = () => ({ baris: [null, null, null, null], arah: null });
+export const emptyBoard = () => ({ rows: [null, null, null, null], aceSide: null });
 
-export const copyBoard = (m) => ({ baris: m.baris.map((b) => b && { ...b }), arah: m.arah });
+export const copyBoard = (m) => ({ rows: m.rows.map((b) => b && { ...b }), aceSide: m.aceSide });
 
 // Di mana kartu c boleh turun: [] tidak bisa, ['atas', 'bawah'] kalau A bisa di dua sisi dan pemain harus memilih.
 export function placements(board, c) {
   const n = cardValue(c);
-  const b = board.baris[suit(c)];
+  const b = board.rows[suit(c)];
   if (n === 7) {
-    return b ? [] : ['buka'];
+    return b ? [] : ['open'];
   }
-  if (!b || b.as) {
+  if (!b || b.ace) {
     return [];
   }
   if (n === A) {
-    return ['bawah', 'atas'].filter(
-      (a) => (a === 'atas' ? b.hi === 13 : b.lo === 2) && (!board.arah || board.arah === a)
+    return ['low', 'high'].filter(
+      (a) => (a === 'high' ? b.hi === 13 : b.lo === 2) && (!board.aceSide || board.aceSide === a)
     );
   }
   if (n === b.hi + 1) {
-    return ['atas'];
+    return ['high'];
   }
-  return n === b.lo - 1 ? ['bawah'] : [];
+  return n === b.lo - 1 ? ['low'] : [];
 }
 // Menaruh kartu di meja tanpa memeriksa aturan. Dipakai juga oleh bot untuk mencoba-coba.
 export function placeCard(board, c, side) {
   const s = suit(c);
   const n = cardValue(c);
-  const b = board.baris[s];
+  const b = board.rows[s];
   if (n === 7) {
-    board.baris[s] = { lo: 7, hi: 7, as: null };
+    board.rows[s] = { lo: 7, hi: 7, ace: null };
   } else if (n === A) {
-    b.as = side;
-    board.arah ??= side;
+    b.ace = side;
+    board.aceSide ??= side;
   } else if (n > 7) {
     b.hi = n;
   } else {
@@ -66,45 +69,45 @@ export function placeCard(board, c, side) {
 }
 // t = { meja, pembuka }. pembuka = belum ada kartu turun, jadi hanya 7 sekop yang boleh.
 export const playableCards = (t, hand) =>
-  t.pembuka ? hand.filter((c) => c === S7) : hand.filter((c) => placements(t.meja, c).length);
+  t.opening ? hand.filter((c) => c === S7) : hand.filter((c) => placements(t.board, c).length);
 // Alasan kartu c tidak bisa turun.
 function placementError(board, c) {
   const s = SUITS[suit(c)];
-  const row = board.baris[suit(c)];
+  const row = board.rows[suit(c)];
   if (!row) {
     return `7${s} belum dibuka.`;
   }
-  if (row.as) {
+  if (row.ace) {
     return `${s} sudah ditutup A, tidak bisa disambung lagi.`;
   }
   if (cardValue(c) !== A) {
     return `${cardLabel(c)} belum bersambung dengan susunan ${s}.`;
   }
-  return board.arah
-    ? `A harus ditutup di ${board.arah}, sesudah ${board.arah === 'atas' ? 'K' : '2'}${s}.`
+  return board.aceSide
+    ? `A harus ditutup di ${SIDE_NAMES[board.aceSide]}, sesudah ${board.aceSide === 'high' ? 'K' : '2'}${s}.`
     : `A${s} turun sesudah 2${s} atau K${s}.`;
 }
-// Memeriksa satu langkah: m = { c, sisi?, tutup? }. Mengembalikan { sisi } (sisi 'tutup' kalau ditutup) atau { err }.
-export function check(t, hand, { c, sisi: side, tutup: closed } = {}) {
+// Memeriksa satu langkah: m = { c, side?, closed? }. Mengembalikan { side } (side 'closed' kalau ditutup) atau { err }.
+export function check(t, hand, { c, side, closed } = {}) {
   if (!hand.includes(c)) {
     return { err: 'Kartu itu tidak ada di tanganmu.' };
   }
   if (closed) {
     return playableCards(t, hand).length
       ? { err: 'Masih ada kartu yang bisa kamu turunkan.' }
-      : { sisi: 'tutup' };
+      : { side: 'closed' };
   }
-  if (t.pembuka && c !== S7) {
+  if (t.opening && c !== S7) {
     return { err: 'Pembuka harus menurunkan 7♠.' };
   }
-  const l = placements(t.meja, c);
+  const l = placements(t.board, c);
   if (!l.length) {
-    return { err: placementError(t.meja, c) };
+    return { err: placementError(t.board, c) };
   }
   if (l.length > 1 && !l.includes(side)) {
     return { err: 'Pilih A ditutup di atas atau di bawah.', choices: l };
   }
-  return { sisi: l.length > 1 ? side : l[0] };
+  return { side: l.length > 1 ? side : l[0] };
 }
 
 export function newMatch(cfg, seats) {
@@ -118,11 +121,11 @@ export function newMatch(cfg, seats) {
     seq: 0,
     turn: 0,
     hands: [[], [], [], []],
-    tutup: [[], [], [], []],
-    tanpa: [[], [], [], []],
-    meja: emptyBoard(),
-    pembuka: true,
-    akhir: null,
+    closed: [[], [], [], []],
+    missing: [[], [], [], []],
+    board: emptyBoard(),
+    opening: true,
+    result: null,
     last: null
   };
 }
@@ -130,11 +133,11 @@ export function deal(S) {
   const deck = shuffle(Array.from({ length: 52 }, (_, i) => i)); // tanpa joker, 13 kartu tiap pemain
   S.round++;
   S.hands = [0, 1, 2, 3].map(() => deck.splice(0, 13));
-  S.tutup = [[], [], [], []]; // kartu yang ditutup tiap pemain, isinya rahasia sampai ronde selesai
-  S.tanpa = [[], [], [], []]; // kartu yang pasti tidak dipegang tiap pemain: siapa pun yang menutup kartu berarti tidak punya kartu yang bisa turun. Diketahui semua orang.
-  S.meja = emptyBoard();
-  S.pembuka = true;
-  S.akhir = null;
+  S.closed = [[], [], [], []]; // kartu yang ditutup tiap pemain, isinya rahasia sampai ronde selesai
+  S.missing = [[], [], [], []]; // kartu yang pasti tidak dipegang tiap pemain: siapa pun yang menutup kartu berarti tidak punya kartu yang bisa turun. Diketahui semua orang.
+  S.board = emptyBoard();
+  S.opening = true;
+  S.result = null;
   S.last = null;
   S.turn = S.hands.findIndex((h) => h.includes(S7));
   S.phase = 'play';
@@ -142,13 +145,14 @@ export function deal(S) {
 }
 // Kartu satu gambar yang sudah turun, dari yang tertinggi. A selalu terakhir, jadi di meja ia paling depan dan menandai gambar yang sudah selesai.
 export function suitCards(board, s) {
-  const b = board.baris[s];
+  const b = board.rows[s];
   if (!b) {
     return [];
   }
-  return [...Array.from({ length: b.hi - b.lo + 1 }, (_, i) => b.hi - i), ...(b.as ? [A] : [])].map(
-    (n) => cardOf(n, s)
-  );
+  return [
+    ...Array.from({ length: b.hi - b.lo + 1 }, (_, i) => b.hi - i),
+    ...(b.ace ? [A] : [])
+  ].map((n) => cardOf(n, s));
 }
 export const openCards = (board) => [0, 1, 2, 3].flatMap((s) => suitCards(board, s));
 
@@ -163,19 +167,19 @@ export function play(S, seat, m) {
   const { c } = m;
   S.hands[seat] = S.hands[seat].filter((x) => x !== c);
   S.seq++;
-  if (r.sisi === 'tutup') {
+  if (r.side === 'closed') {
     const allCards = Array.from({ length: 52 }, (_, i) => i);
-    S.tanpa[seat] = [...new Set([...S.tanpa[seat], ...playableCards(S, allCards)])];
-    S.tutup[seat].push(c);
-    S.last = { by: seat, tutup: true };
+    S.missing[seat] = [...new Set([...S.missing[seat], ...playableCards(S, allCards)])];
+    S.closed[seat].push(c);
+    S.last = { by: seat, closed: true };
   } else {
-    S.meja = copyBoard(S.meja);
-    placeCard(S.meja, c, r.sisi); // disalin supaya tampilan bisa membandingkan keadaan lama dan baru
-    S.pembuka = false;
-    S.last = { by: seat, c, sisi: r.sisi };
+    S.board = copyBoard(S.board);
+    placeCard(S.board, c, r.side); // disalin supaya tampilan bisa membandingkan keadaan lama dan baru
+    S.opening = false;
+    S.last = { by: seat, c, side: r.side };
   }
   // habis tanpa pernah menutup: permainan langsung berakhir
-  if (!S.hands[seat].length && !S.tutup[seat].length) {
+  if (!S.hands[seat].length && !S.closed[seat].length) {
     return finishRound(S, seat);
   }
   for (let k = 1; k <= 4; k++) {
@@ -190,12 +194,12 @@ export function play(S, seat, m) {
 // Urutan dari angka terkecil. Angka yang sama berarti juara yang sama, dan urutan sesudahnya dilewati: 1, 1, 3, 4.
 export const placings = (p) => p.map((x) => 1 + p.filter((y) => y < x).length);
 function finishRound(S, cleanSeat) {
-  // bersih = kursi yang menghabiskan kartu tanpa menutup, atau null
+  // cleanSeat = kursi yang menghabiskan kartu tanpa menutup, atau null
   const c = S.cfg;
-  const totals = S.hands.map((h, s) => totalPenalty([...h, ...S.tutup[s]], S.meja.arah));
+  const totals = S.hands.map((h, s) => totalPenalty([...h, ...S.closed[s]], S.board.aceSide));
   const places = placings(totals);
   const earned = places.map((j) => (c.points === 'win' ? [1, 0, 0, 0] : [5, 3, 1, 0])[j - 1]); // juara yang sama mendapat poin yang sama
-  S.akhir = { bersih: cleanSeat, nilai: totals, juara: places, dapat: earned };
+  S.result = { cleanSeat, penalties: totals, places, earned };
   if (c.end !== 'endless') {
     S.scores = S.scores.map((x, i) => x + earned[i]);
   }
@@ -220,14 +224,14 @@ export function publicView(S) {
     phase: S.phase,
     seq: S.seq,
     turn: S.turn,
-    meja: S.meja,
-    pembuka: S.pembuka,
+    board: S.board,
+    opening: S.opening,
     last: S.last,
     counts: S.hands.map((h) => h.length),
-    tertutup: S.tutup.map((t) => t.length),
-    akhir: finished ? { ...S.akhir, tutup: S.tutup, sisa: S.hands } : null
+    closedCounts: S.closed.map((t) => t.length),
+    result: finished ? { ...S.result, closed: S.closed, left: S.hands } : null
   };
 }
 export function privateView(S, seat) {
-  return { me: seat, hand: S.hands[seat], tutupku: S.tutup[seat] };
+  return { me: seat, hand: S.hands[seat], myClosed: S.closed[seat] };
 }

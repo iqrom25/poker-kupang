@@ -10,7 +10,9 @@ let now = 1e12;
 Date.now = () => now;
 const { POST } = await import('../../../api/room.js');
 const call = async (b) => {
-  const r = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify(b) }));
+  const r = await POST(
+    new Request('http://x', { method: 'POST', body: JSON.stringify({ f: 2, ...b }) })
+  );
   return { status: r.status, ...(await r.json()) };
 };
 
@@ -62,11 +64,11 @@ for (;;) {
   assert(++moves < 3000);
   st.forEach((x, i) => {
     assert.equal(x.me, P[i].me);
-    assert(!('hands' in x) && !('tutup' in x) && !('tanpa' in x));
+    assert(!('hands' in x) && !('closed' in x) && !('missing' in x));
     P.forEach((p) => assert(!JSON.stringify(x).includes(p.token)));
     if (x.phase === 'play') {
-      assert.equal(x.akhir, null);
-      assert.equal(x.tutupku.length, x.tertutup[x.me]);
+      assert.equal(x.result, null);
+      assert.equal(x.myClosed.length, x.closedCounts[x.me]);
     }
   });
   if (s.phase === 'end') {
@@ -83,12 +85,12 @@ for (;;) {
   const p = P.find((p) => p.me === s.turn);
   const mine = st[P.indexOf(p)];
   const other = P.find((p) => p.me !== s.turn);
-  assert((await act(other, { a: 'tutup', c: st[P.indexOf(other)].hand[0] })).err);
+  assert((await act(other, { a: 'close', c: st[P.indexOf(other)].hand[0] })).err);
   for (const c of ['x', null, -1, 99, [mine.hand[0]]]) {
     assert((await act(p, { a: 'play', c })).err);
   }
   const m = legalMoves(mine, mine.hand).at(-1);
-  const r = await act(p, m.tutup ? { a: 'tutup', c: m.c } : { a: 'play', c: m.c, sisi: m.sisi });
+  const r = await act(p, m.closed ? { a: 'close', c: m.c } : { a: 'play', c: m.c, side: m.side });
   assert(!r.err, r.err);
 }
 {

@@ -109,7 +109,7 @@ function gameMove(S, seat, m) {
   }
 }
 
-export const { createRoom, tick, touch, act, join, leave, view, hostSeat, empty } =
+export const { createRoom, tick, touch, act, join, leave, view, hostSeat, empty, upgrade } =
   createRoomModule({
     game: 'kupang',
     E,
