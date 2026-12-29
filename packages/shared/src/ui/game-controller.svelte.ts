@@ -3,11 +3,10 @@
 import { createOnline, joinOnline, resumeOnline, normCode } from '../client/net.js';
 import { pagePath } from '../client/pages.js';
 import { LOCAL, cleanAvatar } from '../avatar/avatar.js';
-import { cleanName } from '../room/room.js';
 import { storage } from '../client/storage.ts';
-import { sfx, type SoundName } from '../audio/sfx.ts';
 import { ChatState } from './chat-state.svelte.ts';
 import { Notices } from './notices.svelte.ts';
+import { PlayerPreferences } from './player-preferences.svelte.ts';
 import { SoloRoom } from './solo-room.ts';
 import { placeTags } from './name-tags.ts';
 import { readKey } from './hand-keys.ts';
@@ -30,16 +29,11 @@ const RESULT_DELAY_MS = 1300; // jeda supaya kartu terakhir sempat terlihat
 export abstract class GameController<
   C extends BaseCfg = BaseCfg,
   V extends BaseView<C> = BaseView<C>
-> {
+> extends PlayerPreferences<C> {
   screen = $state<'load' | 'home' | 'lobby' | 'game'>('load');
   unsupported = $state(false); // perangkat tidak bisa menampilkan 3D
   v = $state.raw<V | null>(null);
-  cfg = $state.raw<C>(null as unknown as C);
-  playerName = $state('');
   inviteCode = $state('');
-  avatar = $state.raw<number[]>(cleanAvatar(null));
-  sortBy = $state('rank');
-  sound = $state(true);
   sel = $state.raw(new Set<number>()); // kartu yang dipilih
   manual = $state.raw<number[] | null>(null); // susunan kartu hasil geser sendiri; null = ikut urutan otomatis
   homemsg = $state('');
@@ -68,8 +62,8 @@ export abstract class GameController<
   #quitT = 0;
   #resetT = 0;
 
-  constructor(public info: Info) {
-    this.cfg = info.cleanCfg({}) as C;
+  constructor(info: Info) {
+    super(info);
     this.chat = new ChatState(
       (m) => this.link!.send(m),
       () => this.screen === 'game' && !this.resultOpen,
@@ -111,19 +105,9 @@ export abstract class GameController<
   }
 
   // ---------- mulai ----------
-  #read<T>(k: string, d: T) {
-    return storage.get<T>(this.info.storagePrefix + k, d);
-  }
-  #write(k: string, v: unknown) {
-    storage.set(this.info.storagePrefix + k, v);
-  }
-  // Dipanggil sekali di browser, sesudah halaman tampil. Nama, avatar, dan bunyi dipakai bersama oleh semua permainan.
+  // Dipanggil sekali di browser, sesudah halaman tampil.
   async start(canvas: HTMLCanvasElement) {
-    this.cfg = this.info.cleanCfg(this.#read('cfg', {})) as C;
-    this.sortBy = this.#read('sort', this.info.defaultSort ?? 'rank');
-    this.sound = storage.get('sound', true);
-    this.avatar = cleanAvatar(storage.get('avatar', null));
-    this.playerName = storage.get('name', '');
+    this.loadPreferences();
     const hash = normCode(location.hash.slice(1));
     if (hash.length === 5) {
       this.inviteCode = hash;
@@ -169,12 +153,6 @@ export abstract class GameController<
           view
         )
       : [];
-  playSound(kind: SoundName) {
-    if (this.sound) {
-      sfx(kind);
-    }
-  }
-
   showScreen(s: 'home' | 'lobby' | 'game') {
     this.screen = s;
     this.scene!.setMenu(s !== 'game');
@@ -185,11 +163,11 @@ export abstract class GameController<
     this.resumeLabel = this.#resumeText();
   }
   #resumeText() {
-    const room = this.#read<{ code: string } | null>('net', null);
+    const room = this.read<{ code: string } | null>('net', null);
     if (room) {
       return `Kembali ke ruang ${room.code}`;
     }
-    return this.#read('save', null) ? 'Lanjutkan permainan' : '';
+    return this.read('save', null) ? 'Lanjutkan permainan' : '';
   }
   #showSocial(on: boolean) {
     this.chat.show(on);
@@ -225,13 +203,12 @@ export abstract class GameController<
 
   // ---------- pengaturan dan avatar ----------
   setCfg(k: string, val: unknown) {
-    this.cfg = this.info.cleanCfg({ ...this.cfg, [k]: val }) as C;
+    this.saveCfg({ ...this.cfg, [k]: val });
     clearTimeout(this.#arenaT);
     // arena baru dipasang setelah pilihannya diam sebentar, supaya tombolnya langsung menanggapi
     if (k === 'arena') {
       this.#arenaT = setTimeout(() => this.scene!.setArena(this.cfg.arena), 160);
     }
-    this.#write('cfg', this.cfg);
   }
   sendCfg() {
     if (this.v?.phase === 'lobby' && this.isHost) {
@@ -243,16 +220,8 @@ export abstract class GameController<
     this.cfg = this.info.cleanCfg(this.v!.cfg) as C;
     this.settingsOpen = true;
   }
-  setAvatar(a: number[]) {
-    this.avatar = cleanAvatar(a);
-    storage.set('avatar', this.avatar);
-  }
   sendAvatar() {
     this.link?.send({ a: 'avatar', av: this.avatar });
-  }
-  toggleSound() {
-    this.sound = !this.sound;
-    storage.set('sound', this.sound);
   }
   toggleSort() {
     if (this.manual) {
@@ -260,18 +229,11 @@ export abstract class GameController<
     } else {
       this.sortBy = this.sortBy === 'rank' ? 'suit' : 'rank';
     }
-    this.#write('sort', this.sortBy);
+    this.write('sort', this.sortBy);
     this.draw(false);
   }
 
   // ---------- masuk dan keluar ruang ----------
-  #myName() {
-    const n = cleanName(this.playerName || 'Kamu');
-    if (this.playerName) {
-      storage.set('name', n);
-    }
-    return n;
-  }
   #hooks = {
     onState: (v: V) => this.#onView(v),
     onLost: (m: string) => this.goHome(m, false),
@@ -290,7 +252,7 @@ export abstract class GameController<
       if (this.v) {
         this.voice!.take(this.v);
       }
-      this.#write('net', { code: link.code, token: link.token });
+      this.write('net', { code: link.code, token: link.token });
       this.homemsg = '';
     } catch (err) {
       const e = err as Error & { gone?: boolean; game?: string };
@@ -300,7 +262,7 @@ export abstract class GameController<
         return;
       }
       if (e.gone) {
-        this.#write('net', null);
+        this.write('net', null);
       }
       this.homemsg = window.claude
         ? 'Main bersama aktif sesudah game ini di-hosting di Vercel.'
@@ -314,15 +276,15 @@ export abstract class GameController<
   playBots() {
     const room = this.info.Room.createRoom({
       cfg: this.cfg,
-      name: this.#myName(),
+      name: this.ownName(),
       av: this.avatar,
       now: Date.now()
     });
     this.#startSolo(room as RoomState).act({ a: 'next' });
   }
   resume() {
-    const n = this.#read<{ code: string; token: string } | null>('net', null);
-    const s = this.#read<RoomState | null>('save', null);
+    const n = this.read<{ code: string; token: string } | null>('net', null);
+    const s = this.read<RoomState | null>('save', null);
     if (n) {
       this.#online('Menyambung…', () => resumeOnline(n.code, n.token, this.#hooks));
     } else if (s) {
@@ -331,7 +293,7 @@ export abstract class GameController<
   }
   createRoom() {
     this.#online('Membuat ruang…', () =>
-      createOnline(this.info.id, this.#myName(), this.avatar, this.cfg, this.#hooks)
+      createOnline(this.info.id, this.ownName(), this.avatar, this.cfg, this.#hooks)
     );
   }
   join() {
@@ -341,7 +303,7 @@ export abstract class GameController<
       return;
     }
     this.#online('Menyambung…', () =>
-      joinOnline(this.info.id, code, this.#myName(), this.avatar, this.#hooks)
+      joinOnline(this.info.id, code, this.ownName(), this.avatar, this.#hooks)
     );
   }
   goHome(msg = '', leave = true) {
@@ -350,7 +312,7 @@ export abstract class GameController<
     this.voice!.close();
     this.link?.close(leave);
     if (this.link) {
-      this.#write('net', null);
+      this.write('net', null);
     }
     this.solo = this.link = null;
     this.v = null;
@@ -391,7 +353,7 @@ export abstract class GameController<
     this.solo = new SoloRoom({
       Room: this.info.Room,
       room,
-      save: (saved) => this.#write('save', saved),
+      save: (saved) => this.write('save', saved),
       onView: (v) => this.#onView(v as V),
       onError: (text) => this.warn(text)
     });

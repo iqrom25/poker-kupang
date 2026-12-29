@@ -37,6 +37,9 @@ Butuh [Bun](https://bun.sh) 1.4 dan Node.js 22.17 atau lebih baru.
     bun run dev      # http://localhost:3000, ruang main bersama disimpan di memori
     bun run test     # aturan, simulasi bot, kocokan, penyaring mic, dan API main bersama
     bun run check    # pemeriksaan tipe TypeScript dan Svelte
+    bun run format   # merapikan format semua file dengan Prettier
+    bun run lint     # memeriksa aturan kode dengan ESLint
+    bun run verify   # format, lint, dan tipe sekaligus, dijalankan juga oleh Vercel sebelum build
     bun run build    # hasilnya di apps/web/build
 
 ## Susunan kode
@@ -46,11 +49,21 @@ Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Sv
 | Folder | Isi |
 | --- | --- |
 | `apps/web` | Situs Dudumain: halaman depan (`src/routes/+page.svelte`) dan satu halaman untuk tiap permainan |
-| `games/poker-kupang` | Poker Kupang: aturan (`engine.js`), bot (`bot.js`), ruang dan giliran (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
+| `games/poker-kupang` | Poker Kupang: pengaturan (`config.js`), kombinasi kartu (`combos.js`), jalannya ronde (`engine.js`), bot (`bot.js`, `playout.js`), ruang (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
 | `games/seven-spades` | 7 Sekop, dengan susunan file yang sama |
-| `packages/shared` | Dipakai semua permainan: dek kartu, avatar, arena, meja 3D (`scene.js`), kursi dan kepemilikan ruang (`ruang.js`), kerangka halaman (`ui/Halaman.svelte`) dan pengendalinya (`ui/permainan.svelte.ts`), chat, suara, dan sambungan ke server |
+| `packages/shared` | Yang dipakai semua permainan, lihat tabel di bawah |
 | `packages/server` | Layanan ruang main bersama, tanpa ketergantungan pada Vercel |
 | `api/room.js` | Fungsi Vercel yang menghubungkan layanan itu dengan Redis |
+
+| Isi `packages/shared/src` | Kegunaan |
+| --- | --- |
+| `cards`, `avatar` | Dek dan kocokan kartu, pilihan avatar |
+| `room` | Kursi, kepemilikan, batas waktu, obrolan, dan penyaring pengaturan |
+| `client`, `audio` | Sambungan ke server dan simpanan browser, bunyi dan obrolan suara |
+| `scene` | Adegan 3D: `scene.js` menyusun bagian di `stage` (meja, kartu, kamera, lawan), `arena` (tempat main), dan `person` (tokoh) |
+| `ui` | Kerangka halaman (`GamePage.svelte`), pengendalinya (`game-controller.svelte.ts`), dan komponen bersama |
+
+Aturan menulis kode di repo ini ada di [CLAUDE.md](CLAUDE.md).
 
 Menambah permainan: buat `games/<nama>`, tambahkan halamannya di `apps/web/src/routes/<nama>`, daftarkan di `api/room.js` dan `packages/shared/src/client/pages.js`, lalu tambahkan satu `<article>` di halaman depan.
 
