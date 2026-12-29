@@ -35,7 +35,6 @@ export function createWorld(stage, quality) {
     stage.arena = buildArena(id);
     scene.add(stage.arena.group);
     lighting.apply(id, stage.arena.light);
-    stage.cards.setBrightness(stage.arena.light.cards ?? 1);
   }
   function setQuality(q) {
     level = q;

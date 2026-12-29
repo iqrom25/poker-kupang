@@ -7,7 +7,6 @@ import { pen } from './canvas.js';
 const COLS = 8;
 const ROWS = 7;
 const BACK = 54;
-const GLOW = 0.42; // nyala kartu di meja, supaya angkanya terbaca juga di tempat teduh
 export const CARD_W = 1;
 export const CARD_H = H / W;
 
@@ -39,6 +38,22 @@ function drawn() {
     x.restore();
   }
   return new THREE.CanvasTexture(cv);
+}
+
+// Kartu di meja tetap putih di arena mana pun: dari cahaya hanya diambil terang gelapnya, bukan warnanya.
+// PAPER menetralkan krem gambar kartu dan warna hangat dari grade.js. Kartu sedikit menyala sendiri supaya terbaca di
+// tempat teduh, dan terangnya dibatasi supaya tidak silau. pow() menjaga tinta dan gambarnya tetap pekat.
+function whitePaper(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `const vec3 PAPER = vec3(.96, 1.0, 1.11), EYE = vec3(.3, .59, .11);
+      float shade = dot(outgoingLight, EYE) / max(dot(diffuseColor.rgb, EYE), .02) + .42;
+      outgoingLight = pow(diffuseColor.rgb, vec3(1.35)) * PAPER * 2.0 * (1.0 - exp(-shade * 1.3));
+      #include <opaque_fragment>`
+    );
+  };
+  return material;
 }
 
 export async function makeCards(maxAniso) {
@@ -81,24 +96,13 @@ export async function makeCards(maxAniso) {
     }
     return g;
   });
-  const lit = new THREE.MeshStandardMaterial({
-    map: tex,
-    roughness: 0.6,
-    emissive: 0xffffff,
-    emissiveMap: tex,
-    emissiveIntensity: GLOW
-  });
+  const lit = whitePaper(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
   const hud = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
   const dim = new THREE.MeshBasicMaterial({ map: tex, color: 0xb0a8a2, toneMapped: false });
   return {
     hud,
     dim,
     geos,
-    // Terang kartu di meja, 1 = biasa. Diturunkan di arena yang cahayanya kuat ke arah kartu.
-    setBrightness(level) {
-      lit.color.setScalar(level);
-      lit.emissiveIntensity = GLOW * level;
-    },
     table(c) {
       // kartu dua sisi untuk di meja; c = -1 berarti tertutup saja
       const g = new THREE.Group();

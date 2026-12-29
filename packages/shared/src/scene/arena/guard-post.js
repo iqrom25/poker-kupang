@@ -280,7 +280,6 @@ export function buildGuardPost(k) {
       fill: [0xffd8b0, 2.7, [0, 3.5, 12]], // rendah dan kuat, karena lampu di atas kepala tidak sampai ke muka
       around: [0x3a4f8c, 0x8a6c66, 0x8a5a34],
       ambient: 1.05,
-      cards: 0.5, // cahaya pengisi yang kuat membuat kartu putih silau
       haze: [0x34406e, 0.009],
       exposure: 1
     },
