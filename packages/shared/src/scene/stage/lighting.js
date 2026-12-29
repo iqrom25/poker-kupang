@@ -1,6 +1,8 @@
 // Cahaya tiap arena: matahari berbayang, cahaya pengisi dari arah pemain, pantulan sekeliling, dan udara yang memudarkan benda jauh.
 import * as THREE from 'three';
 
+const FILL_FROM = [2, 6, 12]; // arah cahaya pengisi kalau arena tidak mengaturnya sendiri
+
 function createSun() {
   const sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.castShadow = true;
@@ -46,7 +48,6 @@ export function createLighting({ renderer, scene }) {
   const sun = createSun();
   const fill = new THREE.DirectionalLight(0xffffff, 1);
   const saved = new Map(); // sekeliling tiap arena cukup dihitung sekali
-  fill.position.set(2, 6, 12);
   scene.add(sun);
   scene.add(fill);
   return {
@@ -58,6 +59,7 @@ export function createLighting({ renderer, scene }) {
       sun.position.set(...from);
       fill.color.set(light.fill[0]);
       fill.intensity = light.fill[1];
+      fill.position.set(...(light.fill[2] ?? FILL_FROM));
       if (!saved.has(id)) {
         saved.set(id, createEnvironment(renderer, light.around, color, from));
       }

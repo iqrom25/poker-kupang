@@ -276,10 +276,10 @@ export function buildGuardPost(k) {
     onFloor: true,
     roof: rafters,
     light: {
-      sun: [0xffb765, 4.6, [3, 15, 3]],
-      fill: [0x9db2ff, 0.35],
-      around: [0x3a4f8c, 0x6f5a68, 0x6b4426],
-      ambient: 0.6,
+      sun: [0xffb765, 3.5, [3, 14, 6]],
+      fill: [0xffd8b0, 2.7, [0, 3.5, 12]], // rendah dan kuat, karena lampu di atas kepala tidak sampai ke muka
+      around: [0x3a4f8c, 0x8a6c66, 0x8a5a34],
+      ambient: 1.05,
       haze: [0x34406e, 0.009],
       exposure: 1
     },
