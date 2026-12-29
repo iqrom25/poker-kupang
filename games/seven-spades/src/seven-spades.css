@@ -69,13 +69,14 @@
 #result.seven-spades .closed i.red {
   color: #c2182b;
 }
-@media (max-width: 560px) {
-  .wide-only {
-    display: none;
-  }
-}
 @media (max-height: 520px) {
   #my-closed {
+    display: none;
+  }
+  #round-notes {
+    grid-column: 1 / -1;
+  }
+  #round-notes:not(:has(#ace-side)) {
     display: none;
   }
 }

@@ -1,10 +1,10 @@
 <script lang="ts">
   // Tampilan selama bermain: papan atas, papan nama pemain, status giliran, dan tombol langkah.
   import * as E from './engine.js';
-  import { pt, type Game } from './game.svelte.ts';
-  import type { View } from './types.ts';
+  import type { Game } from './game.svelte.ts';
   import TableHeader from '@dudumain/shared/ui/TableHeader.svelte';
-  import SeatName from '@dudumain/shared/ui/SeatName.svelte';
+  import SeatPill from '@dudumain/shared/ui/SeatPill.svelte';
+  import SortIcon from '@dudumain/shared/ui/SortIcon.svelte';
   import TurnStatus from '@dudumain/shared/ui/TurnStatus.svelte';
 
   const { game }: { game: Game } = $props();
@@ -14,9 +14,9 @@
     if (game.myGift) {
       return 'Berikan';
     }
-    const type = game.selectedPlay?.type as keyof typeof E.TYPE_NAMES | undefined;
-    return type && type !== 'single' ? `Mainkan ${E.TYPE_NAMES[type]}` : 'Mainkan';
+    return game.sel.size ? `Turunkan (${game.sel.size})` : 'Turunkan';
   });
+  const place = (seat: number) => (v ? v.order.indexOf(seat) + 1 : 0);
   // r: letak dari sudut pandangku, i: nomor kursi
   const rivals = $derived(
     [1, 2, 3].map((r) => {
@@ -24,11 +24,6 @@
       return { r, i, finished: !!v && v.order.includes(i) };
     })
   );
-  const pointsText = (v: View, i: number) => (game.scored ? ` · ${pt(v.scores[i])} poin` : '');
-  const tagText = (v: View, i: number, cardCount: number) => {
-    const pos = v.order.indexOf(i);
-    return `${pos >= 0 ? 'Juara ' + (pos + 1) : cardCount + ' kartu'}${pointsText(v, i)}`;
-  };
 </script>
 
 <div id="hud" hidden={game.screen !== 'game'}>
@@ -45,9 +40,13 @@
       id="tag{r}"
       bind:this={game.tags[r]}
     >
-      {#if v}<SeatName {game} seat={i} /><small>
-          {tagText(v, i, game.counts[i])}
-        </small>{#if v.passed[i] && !finished && v.phase === 'play'}<em>Skip</em>{/if}{/if}
+      {#if v}<SeatPill
+          {game}
+          seat={i}
+          count={game.counts[i]}
+          place={place(i)}
+          badge={v.passed[i] && !finished && v.phase === 'play' ? 'Skip' : ''}
+        />{/if}
     </div>
   {/each}
   {#if v?.shown}
@@ -67,16 +66,10 @@
   {/if}
   <p id="toast" class={{ show: game.notices.visible }} role="status">{game.notices.text}</p>
   <div id="bar">
-    <div
-      class={['tag', { out: !!v?.order.includes(v.me), on: canAct && !v?.order.includes(v.me) }]}
-      id="tag0"
-    >
-      {#if v}Kamu<small>{tagText(v, v.me, game.counts[v.me])}</small>{/if}
-    </div>
-    <TurnStatus {game} />
+    <TurnStatus {game} count={v ? game.counts[v.me] : 0} place={v ? place(v.me) : 0} />
     <div class="row">
       <button id="sort" class="quiet" hidden={!!v?.ask} onclick={() => game.toggleSort()}>
-        {game.sortLabel}
+        <SortIcon />{game.sortLabel}
       </button>
       <button
         id="hint"

@@ -1,7 +1,6 @@
 <script lang="ts">
   // Baris atas selama bermain: ronde, poinku, ringkasan pengaturan, dan tombol kecil.
   import type { AnyGameController } from './game-controller.svelte.ts';
-  import { pt } from './setting-options.ts';
 
   const { game }: { game: AnyGameController } = $props();
   const v = $derived(game.v?.phase === 'lobby' ? null : game.v);
@@ -15,9 +14,7 @@
 
 <header>
   <div id="mine">
-    <b id="roundno">{roundText}</b><span id="mypts" hidden={!game.scored}>
-      {v ? `Poinmu ${pt(v.scores[v.me])}` : ''}
-    </span>
+    <b id="roundno">{roundText}</b>
   </div>
   <span id="flags">{game.flags}</span><button
     id="snd"

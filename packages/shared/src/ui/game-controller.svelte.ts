@@ -24,6 +24,9 @@ import type {
 import { VoiceState } from './voice-state.svelte.ts';
 
 const FINISHED_PHASES = ['end', 'over'];
+const SOCIAL_ROW_PX = 48; // tinggi baris tombol obrolan di kanan atas
+const HEADER_PX = 56;
+const SOCIAL_BOTTOM_PX = 108; // tepi bawah tombol obrolan di HP
 const RESULT_DELAY_MS = 1300; // jeda supaya kartu terakhir sempat terlihat
 
 export abstract class GameController<
@@ -133,7 +136,14 @@ export abstract class GameController<
       });
       this.scene.onFrame((pos: (r: number) => [number, number], narrow: boolean, W: number) => {
         if (this.screen === 'game') {
-          placeTags(this.tags, this.bubbles, pos, narrow, W);
+          placeTags(
+            this.tags,
+            this.bubbles,
+            pos,
+            narrow,
+            W,
+            this.chat.visible ? SOCIAL_BOTTOM_PX : HEADER_PX
+          );
         }
       });
       this.scene.start();
@@ -171,6 +181,7 @@ export abstract class GameController<
   }
   #showSocial(on: boolean) {
     this.chat.show(on);
+    this.scene!.setTopInset(on ? SOCIAL_ROW_PX : 0);
     if (this.voice) {
       this.voice.active = on;
     }

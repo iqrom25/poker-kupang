@@ -13,4 +13,6 @@
   });
 </script>
 
-{player.name}{suffix}{#if game.v.voice?.[seat]?.mic}<MicBadge loud={game.voice?.loud[seat]} />{/if}
+<span class="name-text">{player.name}{suffix}</span>{#if game.v.voice?.[seat]?.mic}<MicBadge
+    loud={game.voice?.loud[seat]}
+  />{/if}

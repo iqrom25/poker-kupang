@@ -11,9 +11,9 @@ function menuPose(aspect) {
   };
 }
 // Ruang di layar yang harus dibiarkan kosong: header di atas, tangan dan tombol di bawah.
-function safeArea({ height, handHeight, narrow }) {
+function safeArea({ height, handHeight, narrow, topInset }) {
   if (narrow) {
-    return { top: 150, bottom: height - handHeight - 158 };
+    return { top: 150 + topInset, bottom: height - handHeight - 158 };
   }
   const short = height < 520;
   return { top: short ? 66 : 100, bottom: height - handHeight - (short ? 44 : 96) };

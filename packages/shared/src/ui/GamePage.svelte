@@ -1,6 +1,7 @@
 <script lang="ts">
   // Kerangka satu halaman permainan: menu, lobi, meja, chat, dan dialog. Isi meja dan papan hasilnya diberikan tiap permainan.
   import './game.css';
+  import './hud.css';
   import { onMount, type Snippet } from 'svelte';
   import type { AnyGameController } from './game-controller.svelte.ts';
   import type { SettingOption } from './setting-options.ts';

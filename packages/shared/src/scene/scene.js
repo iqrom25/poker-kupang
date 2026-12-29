@@ -44,6 +44,7 @@ async function createStage(canvas, boardView) {
     width: 1,
     height: 1,
     handHeight: 0,
+    topInset: 0, // ruang tambahan di bawah header, untuk tombol obrolan saat main bersama
     narrow: false,
     menu: true,
     arena: null,
@@ -177,6 +178,12 @@ export async function createScene(
     portraits: snapshots.portraits,
     arenaShot: (id, width = 320) => snapshots.arenaShot(id, { setArena, draw: world.draw }, width),
     setMenu: (menu) => rig.go(menu),
+    setTopInset: (px) => {
+      if (px !== stage.topInset) {
+        stage.topInset = px;
+        rig.go(stage.menu);
+      }
+    },
     onFrame: (callback) => {
       onFrame = callback;
     },
