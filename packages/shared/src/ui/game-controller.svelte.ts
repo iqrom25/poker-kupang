@@ -6,66 +6,13 @@ import { LOCAL, cleanAvatar } from '../avatar/avatar.js';
 import { cleanName } from '../room/room.js';
 import { storage } from '../client/storage.ts';
 import { sfx, type SoundName } from '../audio/sfx.ts';
-import { ChatState, type ChatMessage } from './chat-state.svelte.ts';
+import { ChatState } from './chat-state.svelte.ts';
+import { Notices } from './notices.svelte.ts';
+import { SoloRoom } from './solo-room.ts';
+import { placeTags } from './name-tags.ts';
+import { readKey } from './hand-keys.ts';
+import type { BaseCfg, BaseView, Info, Link, Move, RoomState, Scene, Timer } from './game-types.ts';
 import { VoiceState } from './voice-state.svelte.ts';
-
-export type BaseCfg = { arena: string; timer: number; bot: string };
-export type Seat = { name: string; av: number[]; bot: boolean; away?: boolean };
-// Bagian dari Room.view() yang sama di semua permainan.
-export type BaseView<C> = {
-  v: number;
-  seq: number;
-  phase: string;
-  me: number;
-  host: number;
-  code: string | null;
-  cfg: C;
-  seats: Seat[];
-  round: number;
-  deals?: number;
-  turn: number;
-  hand: number[];
-  counts: number[];
-  limit?: unknown;
-  wait: number;
-  chat?: ChatMessage[];
-  voice?: ({ id: string; mic: boolean } | null)[];
-};
-export type Move = { a: string; [k: string]: unknown };
-export type Scene = Awaited<ReturnType<(typeof import('../scene/scene.js'))['createScene']>>;
-export type Info = {
-  id: string;
-  title: string;
-  path: string; // id: nama permainan di server, path: alamat halamannya, misalnya 'kupang'
-  storagePrefix: string; // awalan simpanan di browser, supaya pengaturan dan permainan tersimpan tiap permainan tidak tertukar
-  defaultSort?: 'rank' | 'suit'; // urutan kartu bawaan
-  boardView?: boolean; // meja dilihat dari lebih atas, untuk kartu yang disusun berjajar
-  Room: RoomModule;
-  cleanCfg: (c: unknown) => unknown;
-};
-// Modul ruang sebuah permainan, hasil createRoomModule() di room/room.js.
-type RoomModule = {
-  createRoom(options: object): unknown;
-  view(room: RoomState, seat: number, now: number): unknown;
-  tick(room: RoomState, now: number): boolean;
-  act(room: RoomState, seat: number, m: Move, now: number): { err?: string; ok?: boolean };
-};
-type Timer = ReturnType<typeof setTimeout>;
-type Link = {
-  code: string;
-  token: string;
-  fast: () => boolean;
-  send(m: object): Promise<boolean>;
-  ice(): Promise<unknown>;
-  close(leave: boolean): void;
-};
-type RoomState = { S: { phase: string }; due?: number | null };
-type Solo = {
-  room: RoomState;
-  timer?: Timer;
-  act(m: Move): void;
-  show(): void;
-};
 
 const FINISHED_PHASES = ['end', 'over'];
 
@@ -87,29 +34,25 @@ export abstract class GameController<
   homemsg = $state('');
   resumeLabel = $state(''); // tulisan tombol untuk meneruskan permainan
   busy = $state(false);
-  toastText = $state('');
-  toastVisible = $state(false);
-  warning = $state('');
   secondsLeft = $state<number | null>(null);
   resultOpen = $state(false);
   settingsOpen = $state(false);
   avatarOpen = $state(false);
   rulesOpen = $state(false);
   scene = $state.raw<Scene | null>(null);
+  notices = new Notices();
   chat: ChatState;
   voice = $state.raw<VoiceState | null>(null);
   // papan nama dan balon chat, digeser mengikuti pemain di adegan 3D
   tags: HTMLElement[] = [];
   bubbles: HTMLElement[] = [];
 
-  protected solo: Solo | null = null;
+  protected solo: SoloRoom | null = null;
   protected link: Link | null = null;
   protected focus = -1;
   #lastSeq = -1;
   #deadline = 0;
   #sending = false;
-  #toastT?: Timer;
-  #warnT?: Timer;
   #arenaT?: Timer;
   #quitT = 0;
   #resetT = 0;
@@ -184,9 +127,11 @@ export abstract class GameController<
           this.draw(false);
         }
       });
-      this.scene.onFrame((pos: (r: number) => [number, number], narrow: boolean, W: number) =>
-        this.#placeTags(pos, narrow, W)
-      );
+      this.scene.onFrame((pos: (r: number) => [number, number], narrow: boolean, W: number) => {
+        if (this.screen === 'game') {
+          placeTags(this.tags, this.bubbles, pos, narrow, W);
+        }
+      });
       this.scene.start();
       this.showScreen('home');
     } catch (e) {
@@ -230,46 +175,12 @@ export abstract class GameController<
       this.voice.active = on;
     }
   }
-  // Papan nama mengikuti pemainnya. Label kanan bergeser kalau menindih label seberang. Di layar tegak balon chat naik ke atas label supaya wajah tetap terlihat.
-  #placeTags(pos: (r: number) => [number, number], narrow: boolean, W: number) {
-    if (this.screen !== 'game') {
-      return;
-    }
-    let top: [number, number, number] | null = null;
-    for (const r of [2, 1, 3]) {
-      const t = this.tags[r];
-      if (!t) {
-        continue;
-      }
-      const w = t.offsetWidth / 2 + 6;
-      let [x, y] = pos(r);
-      if (!top) {
-        top = [x, y, w];
-      } else if (x > top[0] && Math.abs(y - top[1]) < 46) {
-        x = Math.max(x, top[0] + top[2] + w - 6);
-      }
-      t.style.transform = `translate(${Math.round(Math.max(w, Math.min(W - w, x)))}px,${Math.round(Math.max(56, y)) + 200}px) translate(-50%,0)`;
-      const b = this.bubbles[r];
-      if (b && !b.hidden) {
-        const h = b.offsetWidth / 2 + 6;
-        const up = Math.min(y, top[1]) - b.offsetHeight - 6;
-        const over = narrow && up >= 56;
-        b.style.transform = `translate(${Math.round(Math.max(h, Math.min(W - h, x)))}px,${Math.round(over ? up : Math.max(56, y) + t.offsetHeight + 6)}px) translate(-50%,0)`;
-      }
-    }
-  }
-
   // ---------- pesan singkat dan hitung mundur ----------
-  toast(t: string, ms = 2600) {
-    this.toastText = t;
-    this.toastVisible = true;
-    clearTimeout(this.#toastT);
-    this.#toastT = setTimeout(() => (this.toastVisible = false), ms);
+  toast(text: string, ms?: number) {
+    this.notices.toast(text, ms);
   }
-  warn(t: string) {
-    this.warning = t;
-    clearTimeout(this.#warnT);
-    this.#warnT = setTimeout(() => (this.warning = ''), 2200);
+  warn(text: string) {
+    this.notices.warn(text);
   }
   // Merah dan berbunyi di 5 detik terakhir giliran sendiri.
   #countdown() {
@@ -379,15 +290,13 @@ export abstract class GameController<
     this.busy = false;
   }
   playBots() {
-    this.#runSolo(
-      this.info.Room.createRoom({
-        cfg: this.cfg,
-        name: this.#myName(),
-        av: this.avatar,
-        now: Date.now()
-      }) as RoomState
-    );
-    this.solo!.act({ a: 'next' });
+    const room = this.info.Room.createRoom({
+      cfg: this.cfg,
+      name: this.#myName(),
+      av: this.avatar,
+      now: Date.now()
+    });
+    this.#startSolo(room as RoomState).act({ a: 'next' });
   }
   resume() {
     const n = this.#read<{ code: string; token: string } | null>('net', null);
@@ -395,8 +304,7 @@ export abstract class GameController<
     if (n) {
       this.#online('Menyambung…', () => resumeOnline(n.code, n.token, this.#hooks));
     } else if (s) {
-      this.#runSolo(s);
-      this.solo!.show();
+      this.#startSolo(s).show();
     }
   }
   createRoom() {
@@ -416,7 +324,7 @@ export abstract class GameController<
   }
   goHome(msg = '', leave = true) {
     const scene = this.scene!;
-    clearTimeout(this.solo?.timer);
+    this.solo?.stop();
     this.voice!.close();
     this.link?.close(leave);
     if (this.link) {
@@ -457,38 +365,15 @@ export abstract class GameController<
     this.#resetT = Date.now();
     this.toast('Tekan Reset sekali lagi. Semua kembali ke lobby dan poin mulai dari nol.', 3000);
   }
-  // Main lawan bot: ruang yang sama seperti di server, dijalankan di browser ini.
-  #runSolo(room: RoomState) {
-    const { Room } = this.info;
-    const show = () => {
-      clearTimeout(solo.timer);
-      const now = Date.now();
-      this.#write('save', room.S.phase === 'over' ? null : room);
-      this.#onView(Room.view(room, 0, now) as V);
-      if (this.solo === solo && room.due) {
-        solo.timer = setTimeout(step, Math.max(0, room.due - now));
-      }
-    };
-    const step = () => {
-      if (this.solo !== solo) {
-        return;
-      }
-      Room.tick(room, Date.now());
-      show();
-    };
-    const solo: Solo = {
+  #startSolo(room: RoomState) {
+    this.solo = new SoloRoom({
+      Room: this.info.Room,
       room,
-      show,
-      act: (m) => {
-        const r = Room.act(room, 0, m, Date.now()) as { err?: string };
-        if (r.err) {
-          this.warn(r.err);
-        } else {
-          show();
-        }
-      }
-    };
-    this.solo = solo;
+      save: (saved) => this.#write('save', saved),
+      onView: (v) => this.#onView(v as V),
+      onError: (text) => this.warn(text)
+    });
+    return this.solo;
   }
   async send(m: Move) {
     if (this.solo) {
@@ -600,36 +485,25 @@ export abstract class GameController<
     ) {
       return;
     }
-    const h = [...this.sorted];
-    const n = h.length;
-    const f = this.focus;
-    if (e.shiftKey && f >= 0 && f < n && /^Arrow(Left|Right)$/.test(e.key)) {
-      const to = f + (e.key === 'ArrowRight' ? 1 : -1);
-      if (to >= 0 && to < n) {
-        h.splice(to, 0, h.splice(f, 1)[0]);
-        this.manual = h;
-        this.focus = to;
+    const step = readKey(e, this.sorted, this.focus);
+    switch (step.kind) {
+      case 'other':
+        this.onOtherKey(e);
+        return;
+      case 'tap':
+        e.preventDefault();
+        return this.tap(step.card);
+      case 'play':
+        return this.playSelected();
+      case 'move':
+        this.manual = step.cards;
+        this.focus = step.focus;
+        return this.draw(false);
+      case 'focus':
+        this.focus = step.focus;
+        (document.activeElement as HTMLElement | null)?.blur?.();
         this.draw(false);
-      }
-      return;
     }
-    if (e.key === 'ArrowRight') {
-      this.focus = (f + 1) % n;
-    } else if (e.key === 'ArrowLeft') {
-      this.focus = (f - 1 + n) % n;
-    } else if (el.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) {
-      return;
-    } else if (e.key === ' ' && f >= 0 && h[f] !== undefined) {
-      e.preventDefault();
-      return this.tap(h[f]);
-    } else if (e.key === 'Enter') {
-      return this.playSelected();
-    } else {
-      this.onOtherKey(e);
-      return;
-    }
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    this.draw(false);
   }
 }
 

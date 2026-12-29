@@ -1,7 +1,9 @@
 // Mesin aturan 7 Sekop. Murni data (bisa di-JSON), tanpa DOM, dipakai host, klien, bot, dan tes.
 import { SUITS, SUIT_NAMES, rank, suit, isRed, cardLabel } from '@dudumain/shared/cards/deck.js';
 import { ARENAS } from '@dudumain/shared/scene/arenas.js';
+import { cleanCfg } from './config.js';
 import { shuffle } from '@dudumain/shared/cards/shuffle.js';
+export * from './config.js';
 export { SUITS, SUIT_NAMES, suit, isRed, cardLabel, ARENAS };
 
 // Nilai kartu di susunan: 2 sampai K = 2..13, dan A = 14. A adalah kartu penutup: turun di bawah 2 atau di atas K.
@@ -18,40 +20,6 @@ export const penalty = (c, aceSide) =>
     ? ACE_PENALTY[aceSide ?? 'belum']
     : (CARD_PENALTY[cardValue(c)] ?? cardValue(c));
 export const totalPenalty = (cards, aceSide) => cards.reduce((n, c) => n + penalty(c, aceSide), 0);
-
-export const DEFAULT_CFG = {
-  arena: 'pantai', // latar tempat main, tidak mengubah aturan
-  hint: false, // tombol Saran yang memilihkan kartu
-  bot: 'medium', // kepintaran bot: easy, medium, hard
-  points: 'rank', // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
-  end: 'rounds', // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless' (tanpa hitung poin)
-  rounds: 5,
-  target: 20,
-  timer: 30 // detik per giliran, hanya saat main bersama
-};
-const CHOICES = {
-  arena: ARENAS.map((a) => a[0]),
-  hint: [true, false],
-  bot: ['easy', 'medium', 'hard'],
-  points: ['win', 'rank'],
-  end: ['rounds', 'points', 'endless'],
-  timer: [0, 15, 30, 60]
-};
-export const LIMITS = { rounds: [1, 100], target: [1, 500] }; // angka bebas dalam rentang ini
-export function cleanCfg(c) {
-  const o = { ...DEFAULT_CFG };
-  for (const k in CHOICES) {
-    if (c && CHOICES[k].includes(c[k])) {
-      o[k] = c[k];
-    }
-  }
-  for (const k in LIMITS) {
-    if (c && Number.isInteger(c[k]) && c[k] >= LIMITS[k][0] && c[k] <= LIMITS[k][1]) {
-      o[k] = c[k];
-    }
-  }
-  return o;
-}
 
 // Meja: baris[gambar] = null (belum dibuka) atau { lo, hi, as }: kartu terendah dan tertinggi yang sudah turun, dan letak A ('atas', 'bawah', atau null).
 // arah = letak A pertama yang turun. A gambar lain wajib mengikutinya.

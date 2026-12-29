@@ -1,4 +1,4 @@
-// Pengendali 7 Sekop: status giliran, pilihan kartu, dan apa yang digambar di meja. Masuk ruang, chat, dan pengaturan ada di @dudumain/shared/ui/permainan.svelte.ts.
+// Pengendali 7 Sekop: status giliran, pilihan kartu, dan apa yang digambar di meja. Masuk ruang, chat, dan pengaturan ada di @dudumain/shared/ui/game-controller.svelte.ts.
 import * as E from './engine.js';
 import { chooseMove } from './bot.js';
 import * as Room from './room.js';
@@ -57,8 +57,8 @@ export class Game extends GameController<Cfg, View> {
     if (!v || v.phase === 'lobby') {
       return s('');
     }
-    if (this.warning) {
-      return s(this.warning, 'warn');
+    if (this.notices.warning) {
+      return s(this.notices.warning, 'warn');
     }
     if (v.phase !== 'play') {
       return s('Ronde selesai');

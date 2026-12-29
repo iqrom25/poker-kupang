@@ -9,7 +9,8 @@
 // gameMove = (S, seat, m) -> { ok } atau { err }, atau undefined kalau bukan langkah permainan ini
 import { shuffle } from '../cards/shuffle.js';
 import { cleanAvatar, LOCAL } from '../avatar/avatar.js';
-import { EMOTES } from './emotes.js';
+import { say, withChat } from './room-chat.js';
+import { SIG_MS, dropOldSignals, updateVoice } from './room-voice.js';
 
 const BOTS = ['Om Nus', 'Mama Lin', 'Kaka Ento', 'Usi Deli', 'Bung Rio', 'Tante Meri'];
 export const AWAY_MS = 30000;
@@ -19,106 +20,6 @@ export const cleanName = (n) =>
     .trim()
     .slice(0, 14) || 'Tamu';
 export const isAuto = (s) => s.bot || s.away;
-
-// Obrolan: pesan { i nomor, s kursi, n nama, t teks } atau { ..., e nomor emot }. Yang disimpan hanya yang terbaru.
-const KEEP = 40;
-const TEXT = 120;
-const BURST = 5;
-const BURST_MS = 6000;
-const social = (room) => {
-  room.chat ??= [];
-  room.cid ??= 0;
-  room.said ??= [[], [], [], []];
-  room.from ??= [0, 0, 0, 0];
-  return room;
-};
-function say(room, seat, m, now) {
-  social(room);
-  const e = Number.isInteger(m.e) && EMOTES[m.e] ? m.e : undefined;
-  const t =
-    e === undefined &&
-    [
-      ...String(m.t ?? '')
-        .replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, ' ')
-        .trim()
-    ]
-      .slice(0, TEXT)
-      .join('');
-  if (e === undefined && !t) {
-    return { err: 'Pesannya kosong.' };
-  }
-  const recent = room.said[seat].filter((x) => now - x < BURST_MS);
-  if (recent.length >= BURST) {
-    return { err: 'Pelan-pelan, tunggu sebentar.' };
-  }
-  room.said[seat] = [...recent, now];
-  room.chat = [
-    ...room.chat,
-    { i: ++room.cid, s: seat, n: room.S.seats[seat].name, ...(e === undefined ? { t } : { e }) }
-  ].slice(-KEEP);
-  room.v++;
-  return { ok: true };
-}
-// Obrolan suara: voice[kursi] = { id, mic, bad }, bad = kursi yang tidak bisa ia sambungi langsung. sig = pesan perkenalan WebRTC antar dua pemain, dibuang sesudah SIG_MS.
-const SIG_MS = 20000;
-const SIG_KEEP = 24;
-const SIG_LEN = 11000;
-const okId = (x) => typeof x === 'string' && /^[\w-]{4,40}$/.test(x);
-const trim = (room, now) => {
-  if (room.sig?.length) {
-    room.sig = room.sig.filter((g) => now - g.at < SIG_MS).slice(-SIG_KEEP);
-  }
-};
-function voice(room, seat, m, now) {
-  room.voice ??= [null, null, null, null];
-  room.sig ??= [];
-  trim(room, now);
-  if (m.a === 'voice') {
-    room.voice[seat] = okId(m.id)
-      ? {
-          id: m.id,
-          mic: !!m.mic,
-          bad: [0, 1, 2, 3].filter((i) => i !== seat && Array.isArray(m.bad) && m.bad.includes(i))
-        }
-      : null;
-  } else {
-    const { to, d } = m;
-    // lawan bicara sudah pergi
-    if (
-      !room.voice[seat] ||
-      room.voice[seat].id !== m.id ||
-      !Number.isInteger(to) ||
-      to === seat ||
-      !room.voice[to] ||
-      room.voice[to].id !== m.pid
-    ) {
-      return { ok: true };
-    }
-    if (
-      !['offer', 'answer'].includes(d?.k) ||
-      !Number.isInteger(d.n) ||
-      typeof d.sdp !== 'string' ||
-      d.sdp.length > SIG_LEN
-    ) {
-      return { err: 'Sambungan suara tidak valid.' };
-    }
-    room.sid = (room.sid || 0) + 1;
-    room.sig = [
-      ...room.sig.filter((g) => g.from !== seat || g.to !== to),
-      {
-        i: room.sid,
-        at: now,
-        from: seat,
-        to,
-        id: m.id,
-        pid: m.pid,
-        d: { k: d.k, n: d.n, sdp: d.sdp }
-      }
-    ];
-  }
-  room.v++;
-  return { ok: true };
-}
 
 const humans = (S) => S.seats.filter((s) => !isAuto(s)).length;
 // Pemilik ruang tetap sampai ia keluar. Selama ia terputus, pemain lain yang hadir memegang kendali sementara.
@@ -161,7 +62,7 @@ export function createRoomModule({ game, E, autoDelay, autoPlay, gameMove }) {
     room.limit = false;
     const ms = autoDelay(room, now, !!room.code && humans(S) > 1 && S.cfg.timer * 1000);
     room.due = ms && now + Math.round(ms);
-    trim(room, now);
+    dropOldSignals(room, now);
     room.v++;
   }
 
@@ -212,7 +113,7 @@ export function createRoomModule({ game, E, autoDelay, autoPlay, gameMove }) {
       return say(room, seat, m, now);
     }
     if (m?.a === 'voice' || m?.a === 'sig') {
-      return voice(room, seat, m, now);
+      return updateVoice(room, seat, m, now);
     }
     const { S } = room;
     const host = seat === hostSeat(room);
@@ -254,7 +155,7 @@ export function createRoomModule({ game, E, autoDelay, autoPlay, gameMove }) {
     };
     room.tokens[i] = token;
     room.seen[i] = now;
-    social(room).from[i] = room.cid;
+    withChat(room).from[i] = room.cid;
     room.said[i] = []; // obrolan sebelum ia datang tidak ikut terkirim
     schedule(room, now);
     return i;
@@ -290,7 +191,7 @@ export function createRoomModule({ game, E, autoDelay, autoPlay, gameMove }) {
       host: hostSeat(room),
       wait,
       limit: room.limit,
-      chat: social(room).chat.filter((m) => m.i > heard && m.i > room.from[seat]),
+      chat: withChat(room).chat.filter((m) => m.i > heard && m.i > room.from[seat]),
       voice: (room.voice || []).map((x, i) => (S.seats[i].away ? null : x)),
       sig: (room.sig || []).filter((g) => g.to === seat && g.i > sig && now - g.at < SIG_MS)
     };

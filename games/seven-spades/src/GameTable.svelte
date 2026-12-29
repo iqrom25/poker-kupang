@@ -50,7 +50,7 @@
           </em>{/if}{/if}
     </div>
   {/each}
-  <p id="toast" class={{ show: game.toastVisible }} role="status">{game.toastText}</p>
+  <p id="toast" class={{ show: game.notices.visible }} role="status">{game.notices.text}</p>
   <div id="bar">
     <div class={['tag', { on: game.awaitingMe }]} id="tag0">
       {#if v}Kamu<small>

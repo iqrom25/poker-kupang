@@ -1,5 +1,5 @@
 // Bentuk data yang dikirim Room.view() ke tiap pemain.
-import type { BaseView } from '@dudumain/shared/ui/game-controller.svelte.ts';
+import type { BaseView } from '@dudumain/shared/ui/game-types.ts';
 
 export type AceSide = 'atas' | 'bawah';
 export type Cfg = {

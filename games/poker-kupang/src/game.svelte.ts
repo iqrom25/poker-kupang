@@ -1,4 +1,4 @@
-// Pengendali Poker Kupang: status giliran, pilihan kartu, dan apa yang digambar di meja. Masuk ruang, chat, dan pengaturan ada di @dudumain/shared/ui/permainan.svelte.ts.
+// Pengendali Poker Kupang: status giliran, pilihan kartu, dan apa yang digambar di meja. Masuk ruang, chat, dan pengaturan ada di @dudumain/shared/ui/game-controller.svelte.ts.
 import * as E from './engine.js';
 import { chooseMove, chooseGift } from './bot.js';
 import * as Room from './room.js';
@@ -63,8 +63,8 @@ export class Game extends GameController<Cfg, View> {
     if (!v || v.phase === 'lobby') {
       return { text: '', cls: '' };
     }
-    if (this.warning) {
-      return { text: this.warning, cls: 'warn' };
+    if (this.notices.warning) {
+      return { text: this.notices.warning, cls: 'warn' };
     }
     const s = (text: string, cls = '') => ({ text, cls });
     const p = v.pile;

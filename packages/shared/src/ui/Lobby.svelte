@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { Seat, AnyGameController } from './game-controller.svelte.ts';
+  import type { AnyGameController } from './game-controller.svelte.ts';
+  import type { Seat } from './game-types.ts';
   import MicBadge from './MicBadge.svelte';
 
   const { game }: { game: AnyGameController } = $props();

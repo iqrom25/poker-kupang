@@ -82,7 +82,7 @@
       <p>Tidak ada J, Q, K, atau joker. Kartu dikocok ulang sebentar lagi.</p>
     </div>
   {/if}
-  <p id="toast" class={{ show: game.toastVisible }} role="status">{game.toastText}</p>
+  <p id="toast" class={{ show: game.notices.visible }} role="status">{game.notices.text}</p>
   <div id="bar">
     <div
       class={['tag', { out: !!v?.order.includes(v.me), on: canAct && !v?.order.includes(v.me) }]}
