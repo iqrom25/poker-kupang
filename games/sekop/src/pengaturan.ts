@@ -5,18 +5,93 @@ import type { Cfg } from './types.ts';
 
 export const OPTS: Pilihan<keyof Cfg>[] = [
   ['arena', 'Arena', ARENAS as [string, string][], ''],
-  ['end', 'Permainan berakhir', [['rounds', 'Jumlah ronde'], ['points', 'Target poin'], ['endless', 'Endless']], ''],
-  ['rounds', 'Jumlah ronde', [[3, '3'], [5, '5'], [10, '10'], [20, '20']], ''],
-  ['target', 'Target poin', [[5, '5'], [10, '10'], [20, '20'], [30, '30'], [50, '50']], 'Ronde berjalan terus sampai ada pemain yang mencapai target ini.'],
-  ['points', 'Hitung poin', [['rank', '5 · 3 · 1 · 0'], ['win', 'Juara 1 saja, 1 poin']], 'Juara yang sama mendapat poin yang sama.'],
-  ['bot', 'Level bot', [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], 'Easy: pemula, sering salah langkah. Medium: bermain wajar. Hard: menebak kartu lawan dari langkah mereka, tanpa mengintip kartumu.'],
-  ['hint', 'Tombol Saran', null, 'Tombol yang memilihkan kartu untukmu saat giliranmu. Berlaku untuk semua pemain di meja.'],
-  ['timer', 'Batas waktu giliran', [[15, '15 dtk'], [30, '30 dtk'], [60, '60 dtk'], [0, 'Tanpa batas']], 'Hanya berlaku kalau ada lebih dari satu pemain manusia. Lewat waktu, kartumu dimainkan otomatis.']
+  [
+    'end',
+    'Permainan berakhir',
+    [
+      ['rounds', 'Jumlah ronde'],
+      ['points', 'Target poin'],
+      ['endless', 'Endless']
+    ],
+    ''
+  ],
+  [
+    'rounds',
+    'Jumlah ronde',
+    [
+      [3, '3'],
+      [5, '5'],
+      [10, '10'],
+      [20, '20']
+    ],
+    ''
+  ],
+  [
+    'target',
+    'Target poin',
+    [
+      [5, '5'],
+      [10, '10'],
+      [20, '20'],
+      [30, '30'],
+      [50, '50']
+    ],
+    'Ronde berjalan terus sampai ada pemain yang mencapai target ini.'
+  ],
+  [
+    'points',
+    'Hitung poin',
+    [
+      ['rank', '5 · 3 · 1 · 0'],
+      ['win', 'Juara 1 saja, 1 poin']
+    ],
+    'Juara yang sama mendapat poin yang sama.'
+  ],
+  [
+    'bot',
+    'Level bot',
+    [
+      ['easy', 'Easy'],
+      ['medium', 'Medium'],
+      ['hard', 'Hard']
+    ],
+    'Easy: pemula, sering salah langkah. Medium: bermain wajar. Hard: menebak kartu lawan dari langkah mereka, tanpa mengintip kartumu.'
+  ],
+  [
+    'hint',
+    'Tombol Saran',
+    null,
+    'Tombol yang memilihkan kartu untukmu saat giliranmu. Berlaku untuk semua pemain di meja.'
+  ],
+  [
+    'timer',
+    'Batas waktu giliran',
+    [
+      [15, '15 dtk'],
+      [30, '30 dtk'],
+      [60, '60 dtk'],
+      [0, 'Tanpa batas']
+    ],
+    'Hanya berlaku kalau ada lebih dari satu pemain manusia. Lewat waktu, kartumu dimainkan otomatis.'
+  ]
 ];
 
-export const cfgText = (c: Cfg) => [ARENAS.find(a => a[0] === c.arena)?.[1], 'Bot ' + c.bot, c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
+export const cfgText = (c: Cfg) =>
+  [
+    ARENAS.find((a) => a[0] === c.arena)?.[1],
+    'Bot ' + c.bot,
+    c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'),
+    c.end === 'rounds'
+      ? c.rounds + ' ronde'
+      : c.end === 'points'
+        ? 'Sampai ' + c.target + ' poin'
+        : 'Endless'
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
-export const ATURAN = suitHtml(`<h3>Tujuan</h3><p>Habiskan kartu tanpa menutup, atau tutup kartu yang nilainya sekecil mungkin. Yang nilainya terkecil menjadi juara 1.</p>
+export const ATURAN =
+  suitHtml(`<h3>Tujuan</h3><p>Habiskan kartu tanpa menutup, atau tutup kartu yang nilainya sekecil mungkin. Yang nilainya terkecil menjadi juara 1.</p>
 <h3>Jalannya permainan</h3><ul><li>52 kartu dibagi rata, 13 kartu tiap pemain, tanpa joker.</li><li>Pemegang 7♠ membuka dengan kartu itu. Giliran berjalan searah jarum jam.</li><li>Saat giliranmu, turunkan satu kartu yang menyambung susunan di meja, naik atau turun, dengan gambar yang sama. Sesudah 7♠ berarti 6♠ atau 8♠.</li><li>Kamu juga boleh membuka gambar lain dengan kartu 7.</li><li>Kalau tidak ada yang bisa turun, tutup satu kartu pilihanmu. Kartu itu dihitung di akhir ronde. Pemain lain hanya melihat jumlahnya. Selama masih ada kartu yang bisa turun, kamu tidak boleh menutup.</li></ul>
 <h3>Kartu A</h3><p>A adalah kartu penutup. Ada dua cara: tutup bawah, sesudah 2, atau tutup atas, sesudah K. Cara yang dipakai A pertama harus diikuti A gambar lain sampai ronde selesai.</p><p>Begitu A turun, gambar itu selesai: kartunya dibalik dan hanya A yang terbuka di atasnya. Sisi seberangnya tidak bisa disambung lagi, jadi sisa kartunya di tangan pemain hanya bisa ditutup.</p>
 <h3>Akhir ronde</h3><ul><li>Kalau ada pemain yang kartunya habis tanpa pernah menutup, ronde langsung berakhir. Kartu yang masih dipegang pemain lain mati dan ikut dihitung.</li><li>Kalau pernah menutup, permainan lanjut sampai semua kartu habis.</li><li>Juara diurutkan dari jumlah nilai kartu yang terkecil. Nilai yang sama berarti juara yang sama.</li></ul>

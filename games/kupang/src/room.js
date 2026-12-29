@@ -5,40 +5,101 @@ import { buatRuang, isAuto, cleanName, AWAY_MS } from '@dudumain/bersama/ruang.j
 export { cleanName, AWAY_MS };
 
 export const STUCK_MS = 1800; // jeda sebelum auto skip, supaya pemain sempat membaca alasannya
-export const ASK_MS = 10000, SHOWN_MS = 5000; // waktu memutuskan kocok ulang, dan lama kartu peminta ditunjukkan
+export const ASK_MS = 10000;
+export const SHOWN_MS = 5000; // waktu memutuskan kocok ulang, dan lama kartu peminta ditunjukkan
 
 function jeda(room, now, limit) {
-  const { S } = room, auto = isAuto(S.seats[S.turn]);
+  const { S } = room;
+  const auto = isAuto(S.seats[S.turn]);
   let ms = null;
-  if (S.phase === 'ask' || S.phase === 'shown') { // batas akhirnya tetap walau ada pemain yang menjawab, datang, atau pergi
-    S.until ??= now + (S.phase === 'ask' ? ASK_MS : SHOWN_MS); ms = Math.max(1, S.until - now);
-    if (S.phase === 'ask' && S.ask.some(s => isAuto(S.seats[s]))) ms = Math.min(ms, 2200);
-  } else if (S.phase === 'discard') ms = 3200;
-  else if (S.phase === 'gift' && (auto || E.giftOptions(S.hands[S.turn]).length === 1)) ms = 2600;
-  else if (S.phase === 'play' && auto) ms = 950 + Math.random() * 700 + (S.pile ? 0 : 500);
-  else if (S.phase === 'play' && S.pile && S.cfg.autoSkip && !E.legalPlays(turnInfo(S), S.hands[S.turn]).length) ms = STUCK_MS; // tidak ada kartu yang bisa melawan: skip sendiri
-  else if ((S.phase === 'play' || S.phase === 'gift') && limit) { ms = limit; room.limit = true; }
+  if (S.phase === 'ask' || S.phase === 'shown') {
+    // batas akhirnya tetap walau ada pemain yang menjawab, datang, atau pergi
+    S.until ??= now + (S.phase === 'ask' ? ASK_MS : SHOWN_MS);
+    ms = Math.max(1, S.until - now);
+    if (S.phase === 'ask' && S.ask.some((s) => isAuto(S.seats[s]))) {
+      ms = Math.min(ms, 2200);
+    }
+  } else if (S.phase === 'discard') {
+    ms = 3200;
+  } else if (S.phase === 'gift' && (auto || E.giftOptions(S.hands[S.turn]).length === 1)) {
+    ms = 2600;
+  } else if (S.phase === 'play' && auto) {
+    ms = 950 + Math.random() * 700 + (S.pile ? 0 : 500);
+  } else if (
+    S.phase === 'play' &&
+    S.pile &&
+    S.cfg.autoSkip &&
+    !E.legalPlays(turnInfo(S), S.hands[S.turn]).length
+  ) {
+    ms = STUCK_MS;
+  } // tidak ada kartu yang bisa melawan: skip sendiri
+  else if ((S.phase === 'play' || S.phase === 'gift') && limit) {
+    ms = limit;
+    room.limit = true;
+  }
   return ms;
 }
-export const turnInfo = S => ({ cfg: S.cfg, pile: S.pile, round: S.round, opening: S.opening, counts: S.hands.map(h => h.length), me: S.turn, passed: S.passed, order: S.order, gone: S.gone });
+export const turnInfo = (S) => ({
+  cfg: S.cfg,
+  pile: S.pile,
+  round: S.round,
+  opening: S.opening,
+  counts: S.hands.map((h) => h.length),
+  me: S.turn,
+  passed: S.passed,
+  order: S.order,
+  gone: S.gone
+});
 function otomatis({ S, limit }) {
-  if (S.phase === 'ask') { const bot = S.ask.find(s => isAuto(S.seats[s])); return bot === undefined ? S.ask.forEach(s => E.answerRedeal(S, s, false)) : E.answerRedeal(S, bot, true); }
-  if (S.phase === 'shown') return E.finishShown(S);
-  if (S.phase === 'discard') return E.finishDiscard(S);
-  if (S.phase === 'gift') return E.giveGift(S, S.turn, chooseGift(S.hands[S.turn], S.cfg));
-  if (limit) { // pemain kehabisan waktu: skip. Pembuka tidak bisa skip, jadi kartu satuan terkecilnya yang turun
-    if (S.pile) return E.pass(S, S.turn);
-    const low = E.legalPlays(turnInfo(S), S.hands[S.turn]).filter(c => c.length === 1).sort((a, b) => E.rank(a[0]) - E.rank(b[0]))[0];
-    if (low) return E.play(S, S.turn, low);
+  if (S.phase === 'ask') {
+    const bot = S.ask.find((s) => isAuto(S.seats[s]));
+    return bot === undefined
+      ? S.ask.forEach((s) => E.answerRedeal(S, s, false))
+      : E.answerRedeal(S, bot, true);
+  }
+  if (S.phase === 'shown') {
+    return E.finishShown(S);
+  }
+  if (S.phase === 'discard') {
+    return E.finishDiscard(S);
+  }
+  if (S.phase === 'gift') {
+    return E.giveGift(S, S.turn, chooseGift(S.hands[S.turn], S.cfg));
+  }
+  if (limit) {
+    // pemain kehabisan waktu: skip. Pembuka tidak bisa skip, jadi kartu satuan terkecilnya yang turun
+    if (S.pile) {
+      return E.pass(S, S.turn);
+    }
+    const low = E.legalPlays(turnInfo(S), S.hands[S.turn])
+      .filter((c) => c.length === 1)
+      .sort((a, b) => E.rank(a[0]) - E.rank(b[0]))[0];
+    if (low) {
+      return E.play(S, S.turn, low);
+    }
   }
   const m = chooseMove(turnInfo(S), S.hands[S.turn], S.seats[S.turn].bot ? S.cfg.bot : 'medium'); // yang terputus dimainkan bot medium
   return m ? E.play(S, S.turn, m) : E.pass(S, S.turn);
 }
 function langkah(S, seat, m) {
-  if (m.a === 'play') return E.play(S, seat, m.c);
-  if (m.a === 'pass') return E.pass(S, seat);
-  if (m.a === 'redeal') return E.answerRedeal(S, seat, m.yes === true);
-  if (m.a === 'gift') return E.giveGift(S, seat, m.c);
+  if (m.a === 'play') {
+    return E.play(S, seat, m.c);
+  }
+  if (m.a === 'pass') {
+    return E.pass(S, seat);
+  }
+  if (m.a === 'redeal') {
+    return E.answerRedeal(S, seat, m.yes === true);
+  }
+  if (m.a === 'gift') {
+    return E.giveGift(S, seat, m.c);
+  }
 }
 
-export const { createRoom, tick, touch, act, join, leave, view, hostSeat, empty } = buatRuang({ game: 'kupang', E, jeda, otomatis, langkah });
+export const { createRoom, tick, touch, act, join, leave, view, hostSeat, empty } = buatRuang({
+  game: 'kupang',
+  E,
+  jeda,
+  otomatis,
+  langkah
+});

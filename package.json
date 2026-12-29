@@ -3,13 +3,31 @@
   "private": true,
   "type": "module",
   "packageManager": "bun@1.4.5",
-  "engines": { "node": ">=22.17" },
-  "workspaces": ["apps/*", "games/*", "packages/*"],
+  "engines": {
+    "node": ">=22.17"
+  },
+  "workspaces": [
+    "apps/*",
+    "games/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "bun run --cwd apps/web dev",
     "build": "bun run --cwd apps/web build",
     "preview": "bun run --cwd apps/web preview",
     "check": "bun run --cwd apps/web check",
-    "test": "bun run --parallel --filter '*' test"
+    "test": "bun run --parallel --filter '*' test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "verify": "bun run format:check && eslint . --quiet && bun run check"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "eslint-plugin-svelte": "3.24.1",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-svelte": "4.2.0",
+    "typescript-eslint": "8.79.0"
   }
 }

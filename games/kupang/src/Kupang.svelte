@@ -6,8 +6,14 @@
   import Hasil from './Hasil.svelte';
   import Meja from './Meja.svelte';
 
-  const game = new Game(), c = $derived(game.cfg);
-  const sembunyi = $derived({ rounds: c.end !== 'rounds', target: c.end !== 'points', points: c.end === 'endless', dead: !c.joker || c.end === 'endless' });
+  const game = new Game();
+  const c = $derived(game.cfg);
+  const sembunyi = $derived({
+    rounds: c.end !== 'rounds',
+    target: c.end !== 'points',
+    points: c.end === 'endless',
+    dead: !c.joker || c.end === 'endless'
+  });
 </script>
 
 <Halaman {game} aturan={ATURAN} opts={OPTS} batas={LIMITS} {sembunyi}>

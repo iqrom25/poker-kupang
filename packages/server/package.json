@@ -2,5 +2,7 @@
   "name": "@dudumain/server",
   "private": true,
   "type": "module",
-  "exports": { "./*": "./src/*" }
+  "exports": {
+    "./*": "./src/*"
+  }
 }

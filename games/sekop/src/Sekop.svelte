@@ -7,7 +7,8 @@
   import Meja from './Meja.svelte';
   import './sekop.css';
 
-  const game = new Game(), c = $derived(game.cfg);
+  const game = new Game();
+  const c = $derived(game.cfg);
   const sembunyi = $derived({ rounds: c.end !== 'rounds', target: c.end !== 'points' });
 </script>
 
