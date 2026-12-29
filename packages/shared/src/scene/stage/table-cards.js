@@ -1,11 +1,14 @@
 // Kartu yang tergeletak di meja: tumpukan putaran (Poker Kupang) atau papan empat kolom (7 Sekop).
 import * as THREE from 'three';
 import { CARD_H } from '../cards.js';
-import { pileSpots, LEAN } from '../../cards/pile.js';
-import { V } from './common.js';
+import { pileSpots, discardSpots, LEAN } from '../../cards/pile.js';
+import { V, calm } from './common.js';
 import { BOARD } from './layout.js';
 
 const TRICK_CARD = 1.9; // ukuran kartu di tumpukan putaran
+
+const DISCARD_CARD = 1.45; // ukuran kartu yang dibuang di awal ronde
+const DISCARD_GAP_MS = 170; // jeda antar kartu yang dibuang
 
 const flat = (a, lean = 0) =>
   new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + lean, 0, a));
@@ -89,6 +92,31 @@ export function createTableCards(stage, hand) {
         tweens.start(o, to, 430, { delay: j * 45, arc: rel ? 0.8 : 0.3 });
       });
     });
+  }
+
+  // Kartu yang dibuang di awal ronde: dilempar satu per satu dari tangan tiap pemain ke depannya, dan tergeletak sampai
+  // setTrick() menyapunya. piles = kartu tiap kursi. onLand dipanggil tiap kartu mendarat, sekali saja kalau gerakannya minimal.
+  function discard(piles, me, onLand) {
+    const { dir, table } = stage.layout;
+    const s = DISCARD_CARD * table;
+    let k = 0;
+    for (let rel = 0; rel < 4; rel++) {
+      const pile = piles[(me + rel) % 4];
+      const spots = discardSpots(pile.length, rel, dir[rel], s, (CARD_H / 2) * s, table);
+      pile.forEach((c, j) => {
+        const { x, y, z, tilt } = spots[j];
+        const o = cards.table(c);
+        putAt(o, startOf(rel, c));
+        scene.add(o);
+        onTable.set(c, o);
+        tweens.start(o, { p: V(x, y, z), q: flat(tilt, LEAN), s }, 560, {
+          delay: k * DISCARD_GAP_MS,
+          arc: rel ? 0.9 : 0.4,
+          done: calm.matches && k ? undefined : onLand
+        });
+        k++;
+      });
+    }
   }
 
   // Menaruh satu benda papan, atau memindahkannya kalau sudah ada. from = tempat berangkat, kosong = langsung di tempat.
@@ -192,5 +220,5 @@ export function createTableCards(stage, hand) {
     }
     onTable.clear();
   }
-  return { setTrick, setBoard, clearTable };
+  return { setTrick, discard, setBoard, clearTable };
 }

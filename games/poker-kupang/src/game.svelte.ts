@@ -6,10 +6,12 @@ import { cfgText } from './settings.ts';
 import { cleanAvatar } from '@dudumain/shared/avatar/avatar.js';
 import { GameController } from '@dudumain/shared/ui/game-controller.svelte.ts';
 import { say, type Status } from '@dudumain/shared/ui/game-types.ts';
+import type { Timer } from '@dudumain/shared/ui/game-types.ts';
 import type { Cfg, Play, View } from './types.ts';
 export { pt } from '@dudumain/shared/ui/setting-options.ts';
 
 export const cardsText = (c: number[]) => c.map(E.cardLabel).join(' ');
+const THREES_ON_TABLE_MS = 3500; // sisa waktu fase buang saat kartu 3 mulai dilempar. Sebelumnya kartu masih dibagikan.
 
 // Kartu di meja yang harus dilawan, untuk baris status.
 function pileText(p: Play) {
@@ -38,7 +40,18 @@ export class Game extends GameController<Cfg, View> {
     });
   }
 
+  #threesThrown = $state(false); // di fase buang, kartu 3 sudah lepas dari tangan
+  #throwTimer?: Timer;
+
   // ---------- turunan dari keadaan ruang ----------
+  // jumlah kartu tiap kursi; kartu 3 yang sudah dilempar tidak dihitung
+  counts = $derived.by(() => {
+    const { v } = this;
+    if (v?.phase === 'discard' && this.#threesThrown) {
+      return v.counts.map((n, seat) => n - v.threes[seat].length);
+    }
+    return v?.counts ?? [0, 0, 0, 0];
+  });
   myTurn = $derived(this.v?.phase === 'play' && this.v.turn === this.v.me);
   myGift = $derived(this.v?.phase === 'gift' && this.v.turn === this.v.me);
   playable = $derived.by(() => {
@@ -49,21 +62,23 @@ export class Game extends GameController<Cfg, View> {
     return this.myGift ? new Set<number>(E.giftOptions(v!.hand)) : null;
   });
   sorted = $derived.by(() => {
-    const v = this.v;
+    const { v } = this;
     if (!v) {
       return [];
     }
-    const m = this.manualOrder(v);
-    if (m) {
-      return m;
-    }
+    const order = this.manualOrder(v) ?? this.#autoOrder(v);
+    return v.phase === 'discard' && this.#threesThrown
+      ? order.filter((c) => E.rank(c) !== 3)
+      : order;
+  });
+  #autoOrder(v: View) {
     const suitOrder = (c: number) => (E.isJoker(c) ? 9 : [1, 0, 3, 2][E.suit(c)]);
     return [...v.hand].sort(
       this.sortBy === 'rank'
         ? (a, b) => E.rank(a) - E.rank(b) || a - b
         : (a, b) => suitOrder(a) - suitOrder(b) || E.rank(a) - E.rank(b)
     );
-  });
+  }
   selectedPlay = $derived.by(() => {
     const c = [...this.sel];
     const v = this.v;
@@ -138,8 +153,12 @@ export class Game extends GameController<Cfg, View> {
     return !!(v.ask || v.limit);
   }
   protected announce(old: View | null, v: View) {
+    clearTimeout(this.#throwTimer);
+    this.#threesThrown = false;
     if (v.phase === 'discard') {
-      this.toast(`Semua kartu 3 dibuang. ${this.#threesText(v)}`, 3100);
+      const delay = Math.max(0, v.wait - THREES_ON_TABLE_MS);
+      this.toast('Semua kartu 3 dibuang', delay);
+      this.#throwTimer = setTimeout(() => this.#throwThrees(), delay);
     }
     if (v.phase === 'gift') {
       this.toast(this.#giftText(v));
@@ -161,11 +180,15 @@ export class Game extends GameController<Cfg, View> {
       this.playSound('turn');
     }
   }
-  #threesText(v: View) {
-    return v.threes
-      .map((c, i) => (c.length ? `${this.names(i)}: ${cardsText(c)}` : ''))
-      .filter(Boolean)
-      .join(', ');
+  // Semua kartu 3 dilempar dari tangan ke meja. Kartunya disapu saat permainan dibuka.
+  #throwThrees() {
+    const { v, scene } = this;
+    if (v?.phase !== 'discard' || !scene) {
+      return;
+    }
+    scene.discard(v.threes, v.me, () => this.playSound('card'));
+    this.#threesThrown = true;
+    this.draw(false);
   }
   #giftText({ me, gift }: View) {
     if (me === gift.from) {
@@ -202,7 +225,7 @@ export class Game extends GameController<Cfg, View> {
       scene.setTrick(v.trick, v.seq, v.me);
     }
     scene.setHand(this.sorted, this.playable, this.sel, this.focus);
-    scene.setCounts(v.counts, v.me);
+    scene.setCounts(this.counts, v.me);
     scene.setTurn(['play', 'gift'].includes(v.phase) ? (v.turn - v.me + 4) % 4 : -1);
   }
 

@@ -8,6 +8,8 @@ export const STUCK_MS = 1800; // jeda sebelum auto skip, supaya pemain sempat me
 // waktu memutuskan kocok ulang, dan lama kartu peminta ditunjukkan
 export const ASK_MS = 10000;
 export const SHOWN_MS = 5000;
+// lama fase buang kartu 3: kartu dibagi dulu, lalu semua 3 dilempar ke meja dan sempat dibaca
+export const DISCARD_MS = 4600;
 
 // Batas akhir minta kocok ulang tetap walau ada pemain yang menjawab, datang, atau pergi.
 function redealDelay(S, now) {
@@ -29,7 +31,7 @@ function autoDelay(room, now, limit) {
     case 'shown':
       return redealDelay(S, now);
     case 'discard':
-      return 3200;
+      return DISCARD_MS;
     case 'gift':
       if (auto || E.giftOptions(S.hands[S.turn]).length === 1) {
         return 2600;

@@ -46,7 +46,7 @@
       bind:this={game.tags[r]}
     >
       {#if v}<SeatName {game} seat={i} /><small>
-          {tagText(v, i, v.counts[i])}
+          {tagText(v, i, game.counts[i])}
         </small>{#if v.passed[i] && !finished && v.phase === 'play'}<em>Skip</em>{/if}{/if}
     </div>
   {/each}
@@ -71,7 +71,7 @@
       class={['tag', { out: !!v?.order.includes(v.me), on: canAct && !v?.order.includes(v.me) }]}
       id="tag0"
     >
-      {#if v}Kamu<small>{tagText(v, v.me, v.hand.length)}</small>{/if}
+      {#if v}Kamu<small>{tagText(v, v.me, game.counts[v.me])}</small>{/if}
     </div>
     <TurnStatus {game} />
     <div class="row">
