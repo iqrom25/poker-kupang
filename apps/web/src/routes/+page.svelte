@@ -33,7 +33,7 @@
     ['Apakah pakai uang?', 'Tidak. Mainnya gratis, tanpa uang dan tanpa taruhan. Poin di dalam game hanya untuk menentukan juara.'],
     ['Perlu daftar atau pasang aplikasi?', 'Tidak. Buka lewat browser di HP atau laptop, isi nama, lalu main.'],
     ['Bisa main kalau temannya kurang dari empat?', 'Bisa. Kursi yang kosong diisi bot. Kalau ada teman yang keluar di tengah permainan, bot melanjutkan kartunya.'],
-    ['Aturan di tempat kami sedikit beda. Bisa diubah?', 'Sebagian bisa. Di Pengaturan Poker Kupang kamu bisa menyalakan joker, Hukum 3, atau hukuman juara 4, dan mengatur jumlah ronde, target poin, serta level bot. Di 7 Sekop kamu bisa mengatur cara permainan berakhir dan level bot.']
+    ['Aturan di tempat kami sedikit beda. Bisa diubah?', 'Sebagian bisa. Di Pengaturan Poker Kupang kamu bisa menyalakan joker, Hukum 3, atau hukuman juara 4, dan mengatur jumlah ronde, target poin, serta level bot. Di 7 Sekop kamu bisa mengatur jumlah ronde, target poin, dan level bot.']
   ];
 
   // Link undangan lama berbentuk /#KODE, saat Poker Kupang masih di halaman depan. Dijalankan sebelum halaman digambar.
@@ -89,7 +89,7 @@
     <div class="kartu tujuh" aria-hidden="true">{#each ['6♠', '7♠', '8♠'] as k (k)}<i style={letak(k)}></i>{/each}</div>
     <div>
       <h2>7 Sekop</h2>
-      <p>Sambung kartu naik dan turun dari angka 7. Yang tidak bisa jalan harus menutup kartu, dan poin terkecil menang.</p>
+      <p>Sambung kartu naik dan turun dari angka 7. Yang tidak bisa jalan harus menutup kartu, dan nilai kartu tertutup terkecil jadi juara.</p>
       <a class="main" href="./7-sekop" data-sveltekit-reload>Main 7 Sekop</a>
     </div>
   </article>
@@ -125,10 +125,10 @@
   <p>Kartu dibagi rata, lalu pemegang 7♠ membuka. Bergiliran, tiap pemain menurunkan satu kartu.</p>
   <div class="langkah">
     <div><h3>Sambung</h3><p>Lanjutkan susunan di meja, naik atau turun, dengan gambar yang sama. Kartu 7 boleh membuka gambar baru.</p>{@render kartu('5♠ 6♠ 7♠ 8♠ 9♠')}</div>
-    <div><h3>Tutup</h3><p>Tidak ada yang bisa turun? Tutup satu kartu. Isinya rahasia, dan poinnya dihitung di akhir ronde.</p>{@render kartu('3♦')}</div>
+    <div><h3>Tutup</h3><p>Tidak ada yang bisa turun? Tutup satu kartu. Isinya rahasia, dan nilainya dihitung di akhir ronde.</p>{@render kartu('3♦')}</div>
     <div><h3>Akhiri dengan A</h3><p>A turun sesudah 2 atau sesudah K, dan gambar itu langsung selesai. Pilihan A pertama harus diikuti A gambar lain.</p>{@render kartu('Q♥ K♥ A♥')}</div>
   </div>
-  <p>Habis tanpa pernah menutup kartu? Ronde langsung berakhir, dan sisa kartu lawan ikut dihitung. Paling mahal 7 (100 poin), 8 (80), dan 6 (60). Poin terkecil jadi juara 1.</p>
+  <p>Habis tanpa pernah menutup kartu? Ronde langsung berakhir, dan sisa kartu lawan ikut dihitung. Nilai terbesar ada di 7 (100), 8 (80), dan 6 (60). Jumlah nilai terkecil jadi juara 1.</p>
 </section>
 
 <section id="bareng">

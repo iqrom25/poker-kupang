@@ -26,8 +26,8 @@ const boleh = (m, s) => E.letak(m, k(s));
   const mati = { meja: m, pembuka: false }; assert(/sudah ditutup A/.test(E.check(mati, kk('8♦'), { c: k('8♦') }).err)); assert.equal(E.check(mati, kk('8♦ K♦'), { c: k('8♦'), tutup: true }).sisi, 'tutup'); assert.equal(E.susunan(m, 0).at(-1), k('A♦'));
 }
 { // poin
-  assert.deepEqual(['2♠', '5♦', '9♥', '10♣', 'J♠', 'Q♠', 'K♠', '6♥', '7♥', '8♥'].map(x => E.poin(k(x), null)), [2, 5, 9, 10, 11, 12, 13, 60, 100, 80]);
-  assert.deepEqual(['atas', 'bawah', null].map(a => E.poin(k('A♠'), a)), [15, 1, 1]); assert.deepEqual(E.peringkat([5, 0, 5, 30]), [2, 1, 2, 4]);
+  assert.deepEqual(['2♠', '5♦', '9♥', '10♣', 'J♠', 'Q♠', 'K♠', '6♥', '7♥', '8♥'].map(x => E.beban(k(x), null)), [2, 5, 9, 10, 11, 12, 13, 60, 100, 80]);
+  assert.deepEqual(['atas', 'bawah', null].map(a => E.beban(k('A♠'), a)), [15, 1, 1]); assert.deepEqual(E.peringkat([5, 0, 5, 30]), [2, 1, 2, 4]);
 }
 const siap = (hands, x = {}) => { const S = E.newMatch({ rounds: 1, ...x.cfg }, seats); return Object.assign(S, { phase: 'play', round: 1, pembuka: false, hands: hands.map(kk) }, x, { cfg: S.cfg }); };
 { // pembuka wajib 7♠, giliran searah jarum jam, dan menutup hanya kalau tidak punya pilihan
@@ -40,16 +40,17 @@ const siap = (hands, x = {}) => { const S = E.newMatch({ rounds: 1, ...x.cfg }, 
 }
 { // habis tanpa menutup: langsung berakhir, sisa kartu lain mati dan dihitung bersama yang ditutup
   const S = siap(['8♠', 'K♦ 7♦', '6♠ A♣', '9♠'], { turn: 0, meja: meja('7♠'), tutup: [[], [], kk('Q♥'), kk('5♥')] }); E.play(S, 0, { c: k('8♠') });
-  assert.equal(S.phase, 'over'); assert.deepEqual(S.akhir, { bersih: 0, poin: [0, 113, 73, 14], juara: [1, 4, 3, 2] }); assert.deepEqual(S.scores, [0, 113, 73, 14]); assert.deepEqual(S.wins, [1, 0, 0, 0]);
+  assert.equal(S.phase, 'over'); assert.deepEqual(S.akhir, { bersih: 0, nilai: [0, 113, 73, 14], juara: [1, 4, 3, 2], dapat: [5, 0, 1, 3] }); assert.deepEqual(S.scores, [5, 0, 1, 3]); assert.deepEqual(S.wins, [1, 0, 0, 0]);
 }
 { // habis tetapi pernah menutup: yang lain tetap bermain sampai kartunya habis
   const S = siap(['8♠', '9♠', '10♠', 'K♦'], { turn: 0, meja: meja('7♠'), tutup: [kk('2♥'), kk('3♥'), kk('4♥'), []] }); E.play(S, 0, { c: k('8♠') }); assert.equal(S.phase, 'play'); E.play(S, 1, { c: k('9♠') }); E.play(S, 2, { c: k('10♠') });
-  assert.equal(S.turn, 3); E.play(S, 3, { c: k('K♦'), tutup: true }); assert.deepEqual(S.akhir, { bersih: null, poin: [2, 3, 4, 13], juara: [1, 2, 3, 4] });
+  assert.equal(S.turn, 3); E.play(S, 3, { c: k('K♦'), tutup: true }); assert.deepEqual(S.akhir, { bersih: null, nilai: [2, 3, 4, 13], juara: [1, 2, 3, 4], dapat: [5, 3, 1, 0] });
 }
 { // tiga cara permainan berakhir
   const habis = cfg => { const S = siap(['8♠', '9♠', '10♠', '6♥'], { cfg, turn: 0, meja: meja('7♠') }); E.play(S, 0, { c: k('8♠') }); return [S.phase, S.scores]; };
-  assert.deepEqual(habis({ end: 'rounds', rounds: 1 }), ['over', [0, 9, 10, 60]]); assert.equal(habis({ end: 'rounds', rounds: 2 })[0], 'end');
-  assert.equal(habis({ end: 'points', target: 60 })[0], 'over'); assert.equal(habis({ end: 'points', target: 61 })[0], 'end'); assert.deepEqual(habis({ end: 'endless' }), ['end', [0, 0, 0, 0]]);
+  assert.deepEqual(habis({ end: 'rounds', rounds: 1 }), ['over', [5, 3, 1, 0]]); assert.equal(habis({ end: 'rounds', rounds: 2 })[0], 'end');
+  assert.equal(habis({ end: 'points', target: 5 })[0], 'over'); assert.equal(habis({ end: 'points', target: 6 })[0], 'end'); assert.deepEqual(habis({ end: 'endless' }), ['end', [0, 0, 0, 0]]); assert.deepEqual(habis({ points: 'win' })[1], [1, 0, 0, 0]);
+  const seri = siap(['8♠', '9♠', '10♠ 2♥', '2♦ K♠'], { turn: 0, meja: meja('7♠'), tutup: [[], kk('3♦'), [], []] }); E.play(seri, 0, { c: k('8♠') }); assert.deepEqual([seri.akhir.nilai, seri.akhir.juara, seri.akhir.dapat], [[0, 12, 12, 15], [1, 2, 2, 4], [5, 3, 3, 0]]); // seri: juara dan poinnya sama
 }
 assert.deepEqual(E.cleanCfg({ end: 'x', rounds: 0, target: 1.5, bot: 'hard' }), { ...E.DEFAULT_CFG, bot: 'hard' });
 
@@ -70,11 +71,11 @@ for (let g = 0; g < N; g++) {
     assert.equal(!!m.tutup, !bisa.length); assert(E.play(S, s, m).ok); langkah++; if (!m.tutup) { turun.add(m.c); if (E.nilai(m.c) === 14) arah ??= m.sisi; }
     assert(turun.size + S.tutup.flat().length <= 52);
   }
-  const { poin, juara, bersih } = S.akhir; assert.equal(turun.size + S.hands.flat().length + S.tutup.flat().length, 52); assert.deepEqual(new Set(E.terbuka(S.meja)), turun);
-  if (bersih !== null) { langsung++; assert.equal(poin[bersih], 0); assert.equal(juara[bersih], 1); } else assert(S.hands.every(h => !h.length));
+  const { nilai, juara, bersih } = S.akhir; assert.equal(turun.size + S.hands.flat().length + S.tutup.flat().length, 52); assert.deepEqual(new Set(E.terbuka(S.meja)), turun);
+  if (bersih !== null) { langsung++; assert.equal(nilai[bersih], 0); assert.equal(juara[bersih], 1); } else assert(S.hands.every(h => !h.length));
   if ([...S.hands.flat()].some(c => E.nilai(c) === 7)) sisa7++; if (!S.meja.arah) tanpaA++;
-  level.forEach((l, i) => { main[l]++; total[l] += poin[i]; if (juara[i] === 1) menang[l]++; });
+  level.forEach((l, i) => { main[l]++; total[l] += nilai[i]; if (juara[i] === 1) menang[l]++; });
 }
 const rata = l => Math.round(total[l] / main[l]), juara1 = l => Math.round(100 * menang[l] / main[l]) + '%';
-console.log(`OK: ${N} ronde, ${langsung} berakhir langsung, ${sisa7} dengan 7 tersisa, ${tanpaA} tanpa A turun. Juara 1 dan rata-rata poin: ${['easy', 'medium', 'hard'].map(l => `${l} ${juara1(l)}, ${rata(l)}`).join(' | ')}. Langkah bot terlama ${Math.round(lama)} ms.`);
+console.log(`OK: ${N} ronde, ${langsung} berakhir langsung, ${sisa7} dengan 7 tersisa, ${tanpaA} tanpa A turun. Juara 1 dan rata-rata nilai kartu: ${['easy', 'medium', 'hard'].map(l => `${l} ${juara1(l)}, ${rata(l)}`).join(' | ')}. Langkah bot terlama ${Math.round(lama)} ms.`);
 if (N >= 100) assert(rata('medium') < rata('easy') && rata('hard') < rata('easy'), 'easy harus paling lemah'); // selisih medium dan hard kecil, baru terlihat di ribuan ronde

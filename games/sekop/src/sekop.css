@@ -6,4 +6,5 @@
 #result.sekop li p{line-height:1.3}#result.sekop li small{display:block;font-weight:400;font-size:14px}#result.sekop li strong{text-align:right;line-height:1.3;white-space:nowrap}
 #result.sekop .mati{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
 #result.sekop .mati i{font-style:normal;font-weight:700;background:#fff;border-radius:5px;padding:0 5px;color:#17171c}#result.sekop .mati i.red{color:#c2182b}
+@media(max-width:560px){.lebar{display:none}}
 @media(max-height:520px){#tutupku{display:none}}

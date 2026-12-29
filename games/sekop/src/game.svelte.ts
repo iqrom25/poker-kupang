@@ -10,11 +10,11 @@ import type { Cfg, Sisi, View } from './types.ts';
 const URUT = [1, 0, 3, 2]; // urutan gambar di tangan dan di meja: ♣ ♦ ♠ ♥, supaya merah dan hitam berselang
 
 export class Game extends Permainan<Cfg, View> {
-  constructor() { super({ id: 'sekop', nama: '7 Sekop', alamat: '7-sekop', awalan: 'sekop.', urut: 'suit', papan: true, Ruang, cleanCfg: E.cleanCfg }); }
+  constructor() { super({ id: 'sekop', nama: '7 Sekop', alamat: '7-sekop', awalan: '7sekop.', urut: 'suit', papan: true, Ruang, cleanCfg: E.cleanCfg }); }
 
   // ---------- turunan dari keadaan ruang ----------
   giliran = $derived(this.v?.phase === 'play' && this.v.turn === this.v.me);
-  scored = $derived(this.v?.cfg.end !== 'endless'); // endless: poin tidak dijumlah antar ronde
+  scored = $derived(this.v?.cfg.end !== 'endless'); // endless dimainkan tanpa hitung poin
   bisa = $derived(this.giliran ? E.bisaTurun(this.v!, this.v!.hand) : []);
   menutup = $derived(this.giliran && !this.bisa.length); // tidak ada yang bisa turun, jadi harus menutup kartu
   sorted = $derived.by(() => {
@@ -23,14 +23,14 @@ export class Game extends Permainan<Cfg, View> {
   });
   pilihan = $derived([...this.sel][0]);
   sisiA = $derived(this.giliran && this.pilihan !== undefined && !this.menutup ? E.letak(this.v!.meja, this.pilihan).length > 1 : false); // A yang bisa ditutup di dua sisi
-  poinku = $derived(this.v ? E.jumlah(this.v.tutupku, this.v.meja.arah) : 0);
+  nilaiku = $derived(this.v ? E.jumlah(this.v.tutupku, this.v.meja.arah) : 0);
   status = $derived.by((): { teks: string; cls: string } => {
     const v = this.v, s = (teks: string, cls = '') => ({ teks, cls }); if (!v || v.phase === 'lobby') return s(''); if (this.peringatan) return s(this.peringatan, 'warn');
     if (v.phase !== 'play') return s('Ronde selesai');
     if (!this.giliran) return s(v.hand.length ? `Giliran ${this.names(v.turn)}` : `Kartumu habis. Giliran ${this.names(v.turn)}`);
     if (v.pembuka) return s('Giliranmu: buka dengan 7♠', 'mine');
     if (this.sisiA) return s('Tutup bawah (sesudah 2) atau atas (sesudah K)?', 'mine');
-    return this.menutup ? s(this.pilihan === undefined ? 'Tidak ada yang bisa turun. Tutup 1 kartu' : `Tutup ${E.cardLabel(this.pilihan)}: ${E.poin(this.pilihan, v.meja.arah)} poin`, 'mine') : s('Giliranmu: turunkan 1 kartu', 'mine');
+    return this.menutup ? s(this.pilihan === undefined ? 'Tidak ada yang bisa turun. Tutup 1 kartu' : `Tutup ${E.cardLabel(this.pilihan)}, nilainya ${E.beban(this.pilihan, v.meja.arah)}`, 'mine') : s('Giliranmu: turunkan 1 kartu', 'mine');
   });
   bendera = $derived(this.v ? cfgText(this.v.cfg) : '');
 
@@ -45,8 +45,8 @@ export class Game extends Permainan<Cfg, View> {
     if (!this.giliran) this.sel = new Set();
     if (v.phase !== 'play' && old?.phase === 'play' && v.akhir?.bersih != null) this.toast(`${this.names(v.akhir.bersih)} habis tanpa menutup kartu!`, 2400);
   }
-  // Urutan di papan hasil: poin ronde ini, atau total kalau permainan sudah selesai. Yang terkecil di atas.
-  peringkat() { const v = this.v!; return v.phase === 'over' ? E.peringkat(v.scores) : v.akhir!.juara; }
+  // Urutan di papan hasil: juara ronde ini, atau poin terbanyak lalu juara 1 terbanyak kalau permainan sudah selesai.
+  peringkat() { const v = this.v!; return v.phase === 'over' ? E.peringkat(v.scores.map((x, i) => -(x * 1e4 + v.wins[i]))) : v.akhir!.juara; }
   urutanHasil() { const j = this.peringkat(); return [0, 1, 2, 3].sort((a, b) => j[a] - j[b]); }
   protected menang() { return this.peringkat()[this.v!.me] === 1; }
   protected gambar(fresh: boolean) {

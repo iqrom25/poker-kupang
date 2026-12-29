@@ -10,23 +10,24 @@ export const kartu = (n, s) => (n === 2 ? 12 : n - 3) * 4 + s;
 export const S7 = kartu(7, 3); // 7 sekop, pembuka permainan
 export const A = 14;
 
-// Poin kartu yang ditutup atau mati di tangan. Makin sedikit makin baik. Kartu lain bernilai sesuai angkanya.
-export const POIN = { 6: 60, 7: 100, 8: 80, 11: 11, 12: 12, 13: 13 };
-export const POIN_A = { atas: 15, bawah: 1, belum: 1 }; // belum: tidak ada A yang turun sampai ronde selesai
-export const poin = (c, arah) => nilai(c) === A ? POIN_A[arah ?? 'belum'] : POIN[nilai(c)] ?? nilai(c);
-export const jumlah = (cards, arah) => cards.reduce((n, c) => n + poin(c, arah), 0);
+// Nilai kartu yang ditutup atau mati di tangan. Jumlah terkecil menjadi juara 1. Kartu lain bernilai sesuai angkanya.
+export const BEBAN = { 6: 60, 7: 100, 8: 80, 11: 11, 12: 12, 13: 13 };
+export const BEBAN_A = { atas: 15, bawah: 1, belum: 1 }; // belum: tidak ada A yang turun sampai ronde selesai
+export const beban = (c, arah) => nilai(c) === A ? BEBAN_A[arah ?? 'belum'] : BEBAN[nilai(c)] ?? nilai(c);
+export const jumlah = (cards, arah) => cards.reduce((n, c) => n + beban(c, arah), 0);
 
 export const DEFAULT_CFG = {
   arena: 'pantai', // latar tempat main, tidak mengubah aturan
   hint: false,     // tombol Saran yang memilihkan kartu
   bot: 'medium',   // kepintaran bot: easy, medium, hard
-  end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai ada yang mencapai batas poin | 'endless' (poin tidak dijumlah antar ronde)
+  points: 'rank',  // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
+  end: 'rounds',   // 'rounds': sesudah sekian ronde | 'points': sampai target poin | 'endless' (tanpa hitung poin)
   rounds: 5,
-  target: 300,
+  target: 20,
   timer: 30        // detik per giliran, hanya saat main bersama
 };
-const CHOICES = { arena: ARENAS.map(a => a[0]), hint: [true, false], bot: ['easy', 'medium', 'hard'], end: ['rounds', 'points', 'endless'], timer: [0, 15, 30, 60] };
-export const LIMITS = { rounds: [1, 100], target: [10, 5000] }; // angka bebas dalam rentang ini
+const CHOICES = { arena: ARENAS.map(a => a[0]), hint: [true, false], bot: ['easy', 'medium', 'hard'], points: ['win', 'rank'], end: ['rounds', 'points', 'endless'], timer: [0, 15, 30, 60] };
+export const LIMITS = { rounds: [1, 100], target: [1, 500] }; // angka bebas dalam rentang ini
 export function cleanCfg(c) {
   const o = { ...DEFAULT_CFG };
   for (const k in CHOICES) if (c && CHOICES[k].includes(c[k])) o[k] = c[k];
@@ -108,13 +109,14 @@ export function play(S, seat, m) {
   for (let k = 1; k <= 4; k++) { const s = (seat + k) % 4; if (S.hands[s].length) { S.turn = s; return { ok: true }; } }
   return selesai(S, null);
 }
-// Juara diurutkan dari poin terkecil. Poin yang sama berarti juara yang sama.
+// Urutan dari angka terkecil. Angka yang sama berarti juara yang sama, dan urutan sesudahnya dilewati: 1, 1, 3, 4.
 export const peringkat = p => p.map(x => 1 + p.filter(y => y < x).length);
 function selesai(S, bersih) { // bersih = kursi yang menghabiskan kartu tanpa menutup, atau null
-  const poinRonde = S.hands.map((h, s) => jumlah([...h, ...S.tutup[s]], S.meja.arah)), juara = peringkat(poinRonde), c = S.cfg;
-  S.akhir = { bersih, poin: poinRonde, juara };
-  if (c.end !== 'endless') S.scores = S.scores.map((x, i) => x + poinRonde[i]);
-  juara.forEach((j, i) => { if (j === 1) S.wins[i]++; });
+  const c = S.cfg, nilaiKartu = S.hands.map((h, s) => jumlah([...h, ...S.tutup[s]], S.meja.arah)), juara = peringkat(nilaiKartu);
+  const dapat = juara.map(j => (c.points === 'win' ? [1, 0, 0, 0] : [5, 3, 1, 0])[j - 1]); // juara yang sama mendapat poin yang sama
+  S.akhir = { bersih, nilai: nilaiKartu, juara, dapat };
+  if (c.end !== 'endless') S.scores = S.scores.map((x, i) => x + dapat[i]);
+  S.wins = S.wins.map((x, i) => x + (juara[i] === 1 ? 1 : 0));
   S.phase = c.end === 'rounds' && S.round >= c.rounds || c.end === 'points' && Math.max(...S.scores) >= c.target ? 'over' : 'end';
   return { ok: true };
 }

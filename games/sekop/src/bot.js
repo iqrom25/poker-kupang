@@ -1,5 +1,5 @@
 // Bot 7 Sekop. Tidak mengintip: hanya memakai kartu sendiri, meja, jumlah kartu lawan, dan siapa yang pernah menutup kartu.
-import { bisaTurun, letak, nilai, suit, poin, terbuka, kartu, A } from './engine.js';
+import { bisaTurun, letak, nilai, suit, beban, terbuka, kartu, A } from './engine.js';
 
 // Kartu yang baru bisa turun sesudah c. A ikut kalau sisinya masih mungkin. Kosong kalau gambarnya sudah ditutup A.
 function dibelakang(meja, c) {
@@ -16,31 +16,31 @@ export function langkahSah(t, hand) {
 }
 const acak = a => a[Math.floor(Math.random() * a.length)];
 
-// Easy: pemula. Menurunkan sembarang kartu, dan menutup kartu berpoin kecil tanpa memikirkan akibatnya.
+// Easy: pemula. Menurunkan sembarang kartu, dan menutup kartu bernilai kecil tanpa memikirkan akibatnya.
 function easy(t, hand) {
   const m = langkahSah(t, hand);
   if (!m[0].tutup || Math.random() < .3) return acak(m);
-  return m.reduce((a, b) => poin(b.c, t.meja.arah) < poin(a.c, t.meja.arah) ? b : a);
+  return m.reduce((a, b) => beban(b.c, t.meja.arah) < beban(a.c, t.meja.arah) ? b : a);
 }
 
 // Medium: dahulukan kartu yang membuka jalan untuk kartunya sendiri, dan tahan kartu yang hanya membuka jalan untuk lawan.
 function nilaiLangkah(t, hand, m) {
   const { meja } = t, n = nilai(m.c), antri = dibelakang(meja, m.c), punyaku = antri.filter(c => hand.includes(c)), lawan = antri.length - punyaku.length;
-  if (m.tutup) return -poin(m.c, meja.arah) - punyaku.reduce((a, c) => a + poin(c, meja.arah), 0) + lawan * .8; // menutup kartu mematikan semua kartu di belakangnya
+  if (m.tutup) return -beban(m.c, meja.arah) - punyaku.reduce((a, c) => a + beban(c, meja.arah), 0) + lawan * .8; // menutup kartu mematikan semua kartu di belakangnya
   if (n === A) { // A mematikan sisa kartu gambar itu, dan sisinya menentukan nilai A lain yang mungkin mati di tanganku
     const b = meja.baris[suit(m.c)], mati = hand.filter(c => c !== m.c && suit(c) === suit(m.c)), lain = hand.filter(c => nilai(c) === A && c !== m.c).length;
-    return 4 - mati.reduce((a, c) => a + poin(c, meja.arah), 0) + (12 - (b.hi - b.lo + 1) - mati.length) * 1.5 + (meja.arah ? 0 : m.sisi === 'bawah' ? lain * 2 : -lain * 6);
+    return 4 - mati.reduce((a, c) => a + beban(c, meja.arah), 0) + (12 - (b.hi - b.lo + 1) - mati.length) * 1.5 + (meja.arah ? 0 : m.sisi === 'bawah' ? lain * 2 : -lain * 6);
   }
   const jauh = punyaku.reduce((a, c) => Math.max(a, Math.abs((nilai(c) === A && n <= 7 && meja.arah !== 'atas' ? 1 : nilai(c)) - n)), 0);
   let v = punyaku.length * 3 + jauh * 1.2 - lawan * 1.1;
   if (n === 7) v += punyaku.some(c => [6, 8].includes(nilai(c))) ? 6 : -4;
-  return v + poin(m.c, meja.arah) / 25; // 6, 7, dan 8 mahal kalau mati di tangan
+  return v + beban(m.c, meja.arah) / 25; // 6, 7, dan 8 mahal kalau mati di tangan
 }
 function medium(t, hand) { return langkahSah(t, hand).map(m => [nilaiLangkah(t, hand, m), m]).reduce((a, b) => b[0] > a[0] ? b : a)[1]; }
 
 // Hard: membagikan kartu yang belum terlihat ke lawan secara acak, sesuai yang sudah diketahui, lalu memainkan ronde sampai habis ratusan kali untuk tiap pilihan.
 export const HARD = { ulang: 500, ms: 45 }; // paling banyak sekian ronde khayalan, dan paling lama sekian milidetik. Tes memperkecilnya supaya cepat.
-const YAKIN = .7, DEPAN = 6;
+const YAKIN = .7, DEPAN = 25;
 function hard(t, hand) {
   const biasa = medium(t, hand), pilihan = [biasa, ...langkahSah(t, hand).filter(m => m.c !== biasa.c || m.sisi !== biasa.sisi)]; if (pilihan.length === 1) return biasa;
   const lihat = new Set([...hand, ...t.tutupku, ...terbuka(t.meja)]), gelap = Array.from({ length: 52 }, (_, c) => c).filter(c => !lihat.has(c));
@@ -64,17 +64,17 @@ function tebak(gelap, butuh, t) {
     let x = Math.random() * calon.reduce((a, s) => a + sisa[s], 0), s = calon[0]; for (const k of calon) { s = k; x -= sisa[k]; if (x < 0) break; }
     h[s].push(c); sisa[s]--;
   }
-  // Dari kartu yang tidak terlihat, yang ditutup lebih mungkin kartu berpoin kecil.
-  return h.map((x, s) => t.tertutup[s] ? x.map(c => [poin(c, t.meja.arah) * (.5 + Math.random()), c]).sort((a, b) => a[0] - b[0]).map(y => y[1]) : x);
+  // Dari kartu yang tidak terlihat, yang ditutup lebih mungkin kartu bernilai kecil.
+  return h.map((x, s) => t.tertutup[s] ? x.map(c => [beban(c, t.meja.arah) * (.5 + Math.random()), c]).sort((a, b) => a[0] - b[0]).map(y => y[1]) : x);
 }
 
 // Ronde khayalan yang cepat. Tangan disimpan sebagai bit: tangan[kursi * 4 + gambar], bit ke-n = memegang kartu bernilai n.
 const hitung = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
-const P = Array.from({ length: 15 }, (_, n) => n < 2 ? 0 : poin(kartu(n, 0), 'bawah')), AS = 1 << A;
+const P = Array.from({ length: 15 }, (_, n) => n < 2 ? 0 : beban(kartu(n, 0), 'bawah')), AS = 1 << A;
 const T = new Int32Array(16), D = new Int32Array(16), lo = [0, 0, 0, 0], hi = [0, 0, 0, 0], as = [0, 0, 0, 0], jatuh = [0, 0, 0, 0], isi = [0, 0, 0, 0];
 const nilaiBit = m => { let x = 0; while (m) { const n = 31 - Math.clz32(m); x += P[n]; m &= ~(1 << n); } return x; }; // A dihitung 1, selisihnya ditambahkan di akhir
 let arah = 0; // 0 belum, 1 bawah, 2 atas
-function khayal(t, awal, m) { // hasilnya untukku, makin kecil makin baik: poinku, ditambah sedikit untuk tiap lawan yang poinnya di bawahku
+function khayal(t, awal, m) { // hasilnya untukku, makin kecil makin baik: nilai kartuku yang mati, ditambah untuk tiap lawan yang nilainya di bawahku karena yang dihitung adalah urutan juara
   const { me } = t; T.fill(0); D.fill(0); arah = t.meja.arah ? t.meja.arah === 'atas' ? 2 : 1 : 0;
   t.meja.baris.forEach((b, s) => { lo[s] = b?.lo ?? 0; hi[s] = b?.hi ?? 0; as[s] = b?.as ? 1 : 0; });
   awal.forEach((h, p) => { const n = p === me ? 0 : t.tertutup[p]; isi[p] = h.length - n; jatuh[p] = t.tertutup[p]; h.forEach((c, i) => { (i < n ? D : T)[p * 4 + suit(c)] |= 1 << nilai(c); }); });

@@ -8,8 +8,8 @@ let now = 1e12; Date.now = () => now;
 const { POST } = await import('../../../api/room.js');
 const call = async b => { const r = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify(b) })); return { status: r.status, ...await r.json() }; };
 
-const a = await call({ a: 'create', game: 'sekop', name: 'Ana', cfg: { end: 'points', target: 100, joker: true } }), code = a.code;
-assert.deepEqual(a.state.cfg, { ...E.DEFAULT_CFG, end: 'points', target: 100 });
+const a = await call({ a: 'create', game: 'sekop', name: 'Ana', cfg: { end: 'points', target: 10, joker: true } }), code = a.code;
+assert.deepEqual(a.state.cfg, { ...E.DEFAULT_CFG, end: 'points', target: 10 });
 { // kode undangan tahu permainannya sendiri; klien lama tanpa nama permainan berarti Poker Kupang
   const lama = await call({ a: 'create', name: 'Lama' }); assert('law3' in lama.state.cfg);
   assert.equal((await call({ a: 'cek', code })).game, 'sekop'); assert.equal((await call({ a: 'cek', code: lama.code })).game, 'kupang'); assert.equal((await call({ a: 'cek', code: 'ZZZZZ' })).status, 404);
@@ -23,7 +23,7 @@ let langkah = 0, ronde = 0;
 for (;;) {
   now += 300; const st = (await Promise.all(P.map(p => call({ a: 'poll', code, token: p.token })))).map(r => r.state), s = st[0]; assert(++langkah < 3000);
   st.forEach((x, i) => { assert.equal(x.me, P[i].me); assert(!('hands' in x) && !('tutup' in x) && !('tanpa' in x)); P.forEach(p => assert(!JSON.stringify(x).includes(p.token))); if (x.phase === 'play') { assert.equal(x.akhir, null); assert.equal(x.tutupku.length, x.tertutup[x.me]); } });
-  if (s.phase === 'end') { ronde++; assert(Math.max(...s.scores) < 100); await act(P[0], { a: 'next' }); continue; } if (s.phase === 'over') { ronde++; assert(Math.max(...s.scores) >= 100); break; }
+  if (s.phase === 'end') { ronde++; assert(Math.max(...s.scores) < 10); await act(P[0], { a: 'next' }); continue; } if (s.phase === 'over') { ronde++; assert(Math.max(...s.scores) >= 10); break; }
   const p = P.find(p => p.me === s.turn), mine = st[P.indexOf(p)], lain = P.find(p => p.me !== s.turn); assert((await act(lain, { a: 'tutup', c: st[P.indexOf(lain)].hand[0] })).err);
   for (const c of ['x', null, -1, 99, [mine.hand[0]]]) assert((await act(p, { a: 'play', c })).err);
   const m = langkahSah(mine, mine.hand).at(-1), r = await act(p, m.tutup ? { a: 'tutup', c: m.c } : { a: 'play', c: m.c, sisi: m.sisi }); assert(!r.err, r.err);

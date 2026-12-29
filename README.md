@@ -8,7 +8,7 @@ Game kartu 3D untuk 4 pemain dengan Three.js. Bisa melawan bot, atau bersama tem
 
 ## 7 Sekop
 
-Permainan menyambung kartu dari angka 7 untuk 4 pemain, dengan meja, bot, dan main bersama yang sama. Poin terkecil menang.
+Permainan menyambung kartu dari angka 7 untuk 4 pemain, dengan meja, bot, dan main bersama yang sama. Juara 1 adalah yang nilai kartu tertutupnya terkecil.
 
 ## Hosting di Vercel
 
@@ -78,8 +78,9 @@ Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sve
 - Tiap giliran satu kartu: menyambung susunan naik atau turun, atau membuka gambar lain dengan 7. Menutup kartu hanya boleh kalau tidak ada yang bisa turun. Isi kartu yang ditutup rahasia, jumlahnya terlihat.
 - A menutup di bawah 2 atau di atas K. Letak A pertama wajib diikuti A lain di ronde itu. Begitu A turun, gambar itu selesai: sisi seberangnya tidak bisa disambung lagi.
 - Habis tanpa pernah menutup: ronde langsung berakhir, dan kartu di tangan pemain lain ikut dihitung. Kalau pernah menutup, ronde lanjut sampai semua kartu habis.
-- Poin: 7 = 100, 8 = 80, 6 = 60, K 13, Q 12, J 11, A 15 (tutup atas) atau 1 (tutup bawah, atau belum ada A yang turun), lainnya sesuai angka. Semuanya ada di `POIN` dan `POIN_A` di `games/sekop/src/engine.js`.
-- Permainan berakhir sesudah sekian ronde, saat ada yang mencapai batas poin, atau endless. Total terkecil menang, dan poin yang sama berarti juara yang sama.
+- Nilai kartu: 7 = 100, 8 = 80, 6 = 60, K 13, Q 12, J 11, A 15 (tutup atas) atau 1 (tutup bawah, atau belum ada A yang turun), lainnya sesuai angka. Semuanya ada di `BEBAN` dan `BEBAN_A` di `games/sekop/src/engine.js`.
+- Juara ronde diurutkan dari nilai kartu tertutup yang terkecil, lalu mendapat 5, 3, 1, 0 poin (atau 1 poin untuk juara 1 saja), sama seperti Poker Kupang. Nilai yang sama berarti juara dan poin yang sama, dan urutan berikutnya dilewati.
+- Permainan berakhir sesudah sekian ronde, saat ada yang mencapai target poin, atau endless (tanpa poin). Poin terbanyak menang.
 - Lewat batas waktu: satu kartu dimainkan otomatis.
 
 ## Gambar kartu
