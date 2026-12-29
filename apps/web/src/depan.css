@@ -12,6 +12,7 @@ header p{font-size:clamp(18px,2.2vw,24px);font-weight:600;margin-top:.35em}
 #orang img:nth-child(2){animation-delay:.09s}#orang img:nth-child(3){animation-delay:.18s}#orang img:nth-child(4){animation-delay:.27s}#orang img:nth-child(5){animation-delay:.36s}
 @keyframes duduk{from{transform:translateY(100%)}}
 section{padding:clamp(48px,8vw,88px) max(20px,(100% - 1080px)/2)}
+#undangan{grid-column:2;grid-row:1/span 2}
 #main{border-top:36px solid;border-image:url(./gambar/tenun.svg) 36 0 0 0/36px 0 0 0 round;padding-block:clamp(24px,4.5vh,48px);display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px 64px;align-items:center}
 article{display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;align-items:center}
 article h2{font-size:clamp(34px,4vw,48px);line-height:1}
@@ -20,6 +21,7 @@ article p{margin:10px 0 18px;max-width:36ch}
 .main:hover,button:hover{filter:brightness(1.07)}.main:active,button:active{translate:0 1px}
 .kartu{position:relative;height:190px}
 .kartu i{position:absolute;left:50%;top:14px;width:112px;aspect-ratio:256/358;margin-left:-56px;border-radius:8px;background:url(./gambar/kartu-jqk.webp) 0 0/300% 100%;box-shadow:0 3px 10px #2a060b80;transform-origin:50% 130%;transform:rotate(var(--r));transition:transform .2s}
+.kartu.tujuh i{background:url(./gambar/kartu-kecil.webp) calc(var(--x)*100%/7) calc(var(--y)*100%/6)/800% 700%!important}
 .kartu i:nth-child(1){--r:-20deg}.kartu i:nth-child(2){--r:0deg;background-position:50% 0}.kartu i:nth-child(3){--r:20deg;background-position:100% 0}
 article:has(.main:hover) .kartu i{transform:rotate(calc(var(--r)*1.2)) translateY(-6px)}
 label{font-size:20px;font-weight:700}
@@ -38,6 +40,7 @@ h3{font:400 26px/1.1 "Lilita One",Impact,sans-serif;margin:36px 0 6px}
 .urut{margin-top:16px;justify-content:space-between}.urut i{width:min(7vw,78px)}.urut i+i{margin-left:0}
 table{border-collapse:collapse;margin:16px 0 24px;width:100%}
 th{text-align:left;font-weight:700;padding:8px 12px 8px 0}td{padding:8px 12px 8px 0}tbody tr{border-top:1px solid #ffffff38}tbody th{font-size:20px}
+#cara7{background:var(--tua)}.langkah{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 40px;margin-bottom:28px}.langkah p{margin-bottom:14px}#tanya .main{margin-right:8px}
 #bareng{background:var(--jingga);color:var(--tinta);display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px 72px;align-items:center}#bareng h2{color:var(--merah)}
 ol{margin:0 0 20px;padding-left:1.3em;display:grid;gap:14px;font-size:18px}ol::marker,ol li::marker{font-weight:700}
 #ruang{background:var(--krem);border-radius:18px;padding:18px}#ruang p{font-weight:700;margin-bottom:10px}
@@ -51,6 +54,6 @@ details{border-top:2px solid #7d142033}details:last-child{border-bottom:2px soli
 summary{font-size:20px;font-weight:700;padding:14px 0;cursor:pointer}summary::marker{color:var(--merah)}details p{max-width:66ch;padding:0 0 18px 1.1em}#tanya :focus-visible,#bareng :focus-visible,header :focus-visible{outline-color:var(--toska)}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(max-width:1100px){#tempat>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:860px){#main{grid-template-columns:minmax(0,1fr)}form{max-width:420px}#bareng{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){#undangan{grid-column:auto;grid-row:auto}#main{grid-template-columns:minmax(0,1fr)}form{max-width:420px}.langkah{grid-template-columns:minmax(0,1fr)}#bareng{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){#orang img{width:29vw;margin:0 -2.4vw}#orang img:nth-child(5){display:none}article{grid-template-columns:104px minmax(0,1fr);gap:18px}.kartu{height:112px;align-self:start}.kartu i{width:62px;margin-left:-31px;border-radius:5px}article p{margin:6px 0 0}.main{display:block;text-align:center}article .main{margin:18px 0 0 -122px}nav{gap:0 12px}nav a{font-size:14px}form{max-width:none}.k i{width:44px}.k i+i{margin-left:-25px}.urut i{width:13vw}.urut i+i{margin-left:-6.9vw}tbody th{font-size:17px}figcaption{left:8px;bottom:8px;font-size:14px;padding:2px 9px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

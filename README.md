@@ -1,10 +1,14 @@
 # Dudumain
 
-Situs untuk beberapa permainan kartu. Halaman depannya memuat pilihan permainan, dan permainan pertamanya Poker Kupang (`/kupang`).
+Situs untuk beberapa permainan kartu. Halaman depannya memuat pilihan permainan: Poker Kupang (`/kupang`) dan 7 Sekop (`/7-sekop`).
 
 ## Poker Kupang
 
 Game kartu 3D untuk 4 pemain dengan Three.js. Bisa melawan bot, atau bersama teman lewat kode undangan tanpa akun.
+
+## 7 Sekop
+
+Permainan menyambung kartu dari angka 7 untuk 4 pemain, dengan meja, bot, dan main bersama yang sama. Poin terkecil menang.
 
 ## Hosting di Vercel
 
@@ -43,15 +47,16 @@ Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Sv
 | --- | --- |
 | `apps/web` | Situs Dudumain: halaman depan (`src/routes/+page.svelte`) dan satu halaman untuk tiap permainan |
 | `games/kupang` | Poker Kupang: aturan (`engine.js`), bot (`bot.js`), ruang dan giliran (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
-| `packages/bersama` | Dipakai semua permainan: dek kartu, avatar, arena, meja 3D (`scene.js`), chat, suara, dan sambungan ke server |
+| `games/sekop` | 7 Sekop, dengan susunan file yang sama |
+| `packages/bersama` | Dipakai semua permainan: dek kartu, avatar, arena, meja 3D (`scene.js`), kursi dan kepemilikan ruang (`ruang.js`), kerangka halaman (`ui/Halaman.svelte`) dan pengendalinya (`ui/permainan.svelte.ts`), chat, suara, dan sambungan ke server |
 | `packages/server` | Layanan ruang main bersama, tanpa ketergantungan pada Vercel |
 | `api/room.js` | Fungsi Vercel yang menghubungkan layanan itu dengan Redis |
 
-Menambah permainan: buat `games/<nama>`, tambahkan halamannya di `apps/web/src/routes/<nama>`, lalu tambahkan satu `<article>` di halaman depan.
+Menambah permainan: buat `games/<nama>`, tambahkan halamannya di `apps/web/src/routes/<nama>`, daftarkan di `api/room.js` dan `packages/bersama/src/halaman.js`, lalu tambahkan satu `<article>` di halaman depan.
 
 Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sveltekit-reload`), karena gaya tampilan keduanya terpisah dan adegan 3D perlu dibersihkan.
 
-## Aturan yang dipakai
+## Aturan Poker Kupang
 
 - Ronde 1: semua kartu 3 dibuang, pemegang 4♣ membuka (4♣, 44, atau 456). Ronde berikutnya dibuka juara 1.
 - Urutan: 3 sampai K, A, 2, Joker. Satuan, 2 daun, 3 daun, dan seri hanya dilawan bentuk yang sama, lebih besar, dan bergambar sama. Pengecualian: joker dikalahkan 4 daun apa pun. Kalau Hukum 3 nyala, 4 daun 3 hanya bisa melawan joker sebagai empat kartu terakhir.
@@ -66,6 +71,16 @@ Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sve
 - Level bot: easy, medium, atau hard. Hard menebak kartu lawan dari kartu yang belum keluar lalu mensimulasikan sisa ronde, tanpa mengintip. Pemain yang terputus dimainkan bot medium.
 - Pemilik ruang bisa mereset ruang ke lobby. Kalau ia keluar, kepemilikan pindah ke pemain berikutnya. Kalau tidak ada manusia lagi, ruang langsung dihapus.
 - Hukuman: juara 1 dibagi 1 kartu lebih sedikit dan juara 4 lebih banyak 1, lalu juara 4 memberi kartu terbesarnya.
+
+## Aturan 7 Sekop
+
+- 52 kartu tanpa joker, 13 tiap pemain. Pemegang 7♠ membuka dengan kartu itu, lalu giliran searah jarum jam.
+- Tiap giliran satu kartu: menyambung susunan naik atau turun, atau membuka gambar lain dengan 7. Menutup kartu hanya boleh kalau tidak ada yang bisa turun. Isi kartu yang ditutup rahasia, jumlahnya terlihat.
+- A menutup di bawah 2 atau di atas K. Letak A pertama wajib diikuti A lain di ronde itu. Sisi seberangnya tetap bisa disambung.
+- Habis tanpa pernah menutup: ronde langsung berakhir, dan kartu di tangan pemain lain ikut dihitung. Kalau pernah menutup, ronde lanjut sampai semua kartu habis.
+- Poin: 7 = 100, 8 = 80, 6 = 60, K 13, Q 12, J 11, A 15 (tutup atas) atau 1 (tutup bawah, atau belum ada A yang turun), lainnya sesuai angka. Semuanya ada di `POIN` dan `POIN_A` di `games/sekop/src/engine.js`.
+- Permainan berakhir sesudah sekian ronde, saat ada yang mencapai batas poin, atau endless. Total terkecil menang, dan poin yang sama berarti juara yang sama.
+- Lewat batas waktu: satu kartu dimainkan otomatis.
 
 ## Gambar kartu
 

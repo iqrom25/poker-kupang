@@ -10,6 +10,7 @@
       "dependencies": {
         "@dudumain/bersama": "workspace:*",
         "@dudumain/kupang": "workspace:*",
+        "@dudumain/sekop": "workspace:*",
         "@dudumain/server": "workspace:*",
       },
       "devDependencies": {
@@ -25,6 +26,15 @@
     },
     "games/kupang": {
       "name": "@dudumain/kupang",
+      "dependencies": {
+        "@dudumain/bersama": "workspace:*",
+      },
+      "peerDependencies": {
+        "svelte": "^5",
+      },
+    },
+    "games/sekop": {
+      "name": "@dudumain/sekop",
       "dependencies": {
         "@dudumain/bersama": "workspace:*",
       },
@@ -49,6 +59,8 @@
     "@dudumain/bersama": ["@dudumain/bersama@workspace:packages/bersama"],
 
     "@dudumain/kupang": ["@dudumain/kupang@workspace:games/kupang"],
+
+    "@dudumain/sekop": ["@dudumain/sekop@workspace:games/sekop"],
 
     "@dudumain/server": ["@dudumain/server@workspace:packages/server"],
 

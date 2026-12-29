@@ -1,9 +1,9 @@
 // Isi dialog Pengaturan, ringkasannya, dan teks Cara main.
 import { ARENAS } from './engine.js';
+import { suitHtml, type Pilihan } from '@dudumain/bersama/ui/pilihan.ts';
 import type { Cfg } from './types.ts';
 
-// Pilihan `null` berarti mati/nyala, ditampilkan sebagai switch.
-export const OPTS: [keyof Cfg, string, [string | number | boolean, string][] | null, string][] = [
+export const OPTS: Pilihan<keyof Cfg>[] = [
   ['arena', 'Arena', ARENAS as [string, string][], ''],
   ['law3', 'Hukum 3', null, 'Pemegang kartu 3 harus menutup dengan kartu 3, sendiri atau dalam kombinasi. Kalau punya beberapa, sebagian boleh turun lebih dulu.'],
   ['joker', 'Pakai 2 joker', null, 'Joker merah melawan ♦ dan ♥, joker hitam melawan ♣ dan ♠, hanya untuk satuan. Joker hanya kalah oleh 4 daun. 54 kartu dibagi habis: dua pemain acak mendapat 14.'],
@@ -20,9 +20,6 @@ export const OPTS: [keyof Cfg, string, [string | number | boolean, string][] | n
   ['points', 'Hitung poin', [['rank', '5 · 3 · 1 · 0'], ['win', 'Juara 1 saja, 1 poin']], ''],
   ['timer', 'Batas waktu giliran', [[15, '15 dtk'], [30, '30 dtk'], [60, '60 dtk'], [0, 'Tanpa batas']], 'Hanya berlaku kalau ada lebih dari satu pemain manusia. Lewat waktu, giliran otomatis skip. Kalau sedang membuka, kartu terkecil yang turun.']
 ];
-
-// Simbol gambar diwarnai seperti di kartu: ♦♥ merah, ♣♠ hitam. \uFE0E mencegah HP menggantinya dengan emoji.
-export const suitHtml = (s: string) => s.replace(/[♦♥]/g, '<b class="red">$&\uFE0E</b>').replace(/[♣♠]/g, '<b class="black">$&\uFE0E</b>');
 
 export const cfgText = (c: Cfg) => [ARENAS.find(a => a[0] === c.arena)?.[1], c.law3 && 'Hukum 3', c.joker && (c.dead && c.end !== 'endless' ? `Joker (mati −${c.dead})` : 'Joker'), c.clean ? 'Bersih' : 'Kotor', c.penalty && 'Hukuman', c.redeal && 'Kocok ulang', 'Bot ' + c.bot, c.end !== 'endless' && (c.points === 'win' ? 'Poin juara 1' : 'Poin 5-3-1-0'), c.end === 'rounds' ? c.rounds + ' ronde' : c.end === 'points' ? 'Sampai ' + c.target + ' poin' : 'Endless'].filter(Boolean).join(' · ');
 

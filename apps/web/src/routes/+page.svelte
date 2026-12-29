@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../depan.css';
-  import { normCode } from '@dudumain/bersama/net.js';
+  import { cekRuang, normCode } from '@dudumain/bersama/net.js';
+  import { halaman } from '@dudumain/bersama/halaman.js';
   import duduk1 from '../gambar/duduk-1.webp';
   import duduk2 from '../gambar/duduk-2.webp';
   import duduk3 from '../gambar/duduk-3.webp';
@@ -28,11 +29,11 @@
     [duduk3, 'Kamu', 'Pemilik ruang', true], [duduk4, 'Temanmu', 'Siap', true], [duduk1, 'Tante Meri', 'Bot', false], [duduk5, 'Kaka Ento', 'Bot', false]
   ];
   const TANYA = [
-    ['Apa itu Dudumain?', 'Tempat main kartu di browser, sendiri lawan bot atau bareng teman. Permainan pertamanya Poker Kupang. Permainan kartu lain menyusul.'],
+    ['Apa itu Dudumain?', 'Tempat main kartu di browser, sendiri lawan bot atau bareng teman. Sekarang ada Poker Kupang dan 7 Sekop. Permainan kartu lain menyusul.'],
     ['Apakah pakai uang?', 'Tidak. Mainnya gratis, tanpa uang dan tanpa taruhan. Poin di dalam game hanya untuk menentukan juara.'],
     ['Perlu daftar atau pasang aplikasi?', 'Tidak. Buka lewat browser di HP atau laptop, isi nama, lalu main.'],
     ['Bisa main kalau temannya kurang dari empat?', 'Bisa. Kursi yang kosong diisi bot. Kalau ada teman yang keluar di tengah permainan, bot melanjutkan kartunya.'],
-    ['Aturan di tempat kami sedikit beda. Bisa diubah?', 'Sebagian bisa. Di Pengaturan kamu bisa menyalakan joker, Hukum 3, atau hukuman juara 4, dan mengatur jumlah ronde, target poin, serta level bot.']
+    ['Aturan di tempat kami sedikit beda. Bisa diubah?', 'Sebagian bisa. Di Pengaturan Poker Kupang kamu bisa menyalakan joker, Hukum 3, atau hukuman juara 4, dan mengatur jumlah ronde, target poin, serta level bot. Di 7 Sekop kamu bisa mengatur cara permainan berakhir dan level bot.']
   ];
 
   // Link undangan lama berbentuk /#KODE, saat Poker Kupang masih di halaman depan. Dijalankan sebelum halaman digambar.
@@ -42,18 +43,21 @@
   const NILAI = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
   const letak = (k: string) => { const n = NILAI.indexOf(k.slice(0, -1)) * 4 + '♦♣♥♠'.indexOf(k.slice(-1)); return `--x:${n % 8};--y:${n >> 3}`; };
 
-  let kode = $state(''), pesan = $state(''), isian: HTMLInputElement;
-  function gabung(e: SubmitEvent) {
-    e.preventDefault(); const k = normCode(kode);
-    if (k.length === 5) location.href = './kupang#' + k;
-    else { pesan = 'Kode undangan terdiri dari 5 huruf atau angka.'; isian.focus(); }
+  let kode = $state(''), pesan = $state(''), sibuk = $state(false), isian: HTMLInputElement;
+  // Server yang tahu kode itu milik permainan apa.
+  async function gabung(e: SubmitEvent) {
+    e.preventDefault(); const k = normCode(kode); if (sibuk) return;
+    if (k.length !== 5) { pesan = 'Kode undangan terdiri dari 5 huruf atau angka.'; isian.focus(); return; }
+    sibuk = true; pesan = 'Mencari ruang…';
+    try { location.href = `./${halaman(await cekRuang(k))}#${k}`; pesan = ''; } catch (err) { pesan = window.claude ? 'Main bersama aktif sesudah situs ini di-hosting.' : (err as Error).message; }
+    sibuk = false;
   }
 </script>
 
 <svelte:head>
   <title>Dudumain</title>
   {@html LINK_LAMA}
-  <meta name="claude:search" content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, saat ini Poker Kupang 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di balik meja bertaplak merah dengan latar jingga.">
+  <meta name="claude:search" content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, yaitu Poker Kupang atau 7 Sekop dalam 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di balik meja bertaplak merah dengan latar jingga.">
   <meta name="description" content="Main kartu gratis di browser, lawan bot atau bareng teman lewat kode undangan. Tanpa uang, tanpa taruhan.">
   <meta property="og:site_name" content="Dudumain"><meta property="og:title" content="Dudumain"><meta property="og:type" content="website">
   <meta property="og:description" content="Main kartu gratis di browser, lawan bot atau bareng teman lewat kode undangan. Tanpa uang, tanpa taruhan.">
@@ -72,7 +76,7 @@
 </header>
 <main>
 <section id="main">
-  <!-- Permainan baru: tambah satu <article> di sini, dengan halamannya sendiri seperti routes/kupang -->
+  <!-- Permainan baru: tambah satu <article> di sini, dengan halamannya sendiri seperti routes/kupang. Alamatnya dicatat di packages/bersama/src/halaman.js -->
   <article>
     <div class="kartu" aria-hidden="true"><i></i><i></i><i></i></div>
     <div>
@@ -81,10 +85,18 @@
       <a class="main" href="./kupang" data-sveltekit-reload>Main Poker Kupang</a>
     </div>
   </article>
+  <article>
+    <div class="kartu tujuh" aria-hidden="true">{#each ['6♠', '7♠', '8♠'] as k (k)}<i style={letak(k)}></i>{/each}</div>
+    <div>
+      <h2>7 Sekop</h2>
+      <p>Sambung kartu naik dan turun dari angka 7. Yang tidak bisa jalan harus menutup kartu, dan poin terkecil menang.</p>
+      <a class="main" href="./7-sekop" data-sveltekit-reload>Main 7 Sekop</a>
+    </div>
+  </article>
   <form id="undangan" onsubmit={gabung}>
     <label for="kode">Diajak teman?</label>
     <p id="ket">Masukkan kode undangan darinya.</p>
-    <div><input id="kode" bind:this={isian} bind:value={kode} oninput={() => pesan = ''} maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-describedby="ket pesan"><button>Gabung</button></div>
+    <div><input id="kode" bind:this={isian} bind:value={kode} oninput={() => pesan = ''} maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-describedby="ket pesan"><button disabled={sibuk}>Gabung</button></div>
     <p id="pesan" role="alert">{pesan}</p>
   </form>
 </section>
@@ -108,11 +120,22 @@
   <p>Kalau tidak ada yang bisa melawan, pemilik kartu terakhir bebas menurunkan apa saja. Aturan lengkapnya ada di tombol Cara main di dalam game.</p>
 </section>
 
+<section id="cara7">
+  <h2>Cara main 7 Sekop</h2>
+  <p>Kartu dibagi rata, lalu pemegang 7♠ membuka. Bergiliran, tiap pemain menurunkan satu kartu.</p>
+  <div class="langkah">
+    <div><h3>Sambung</h3><p>Lanjutkan susunan di meja, naik atau turun, dengan gambar yang sama. Kartu 7 boleh membuka gambar baru.</p>{@render kartu('5♠ 6♠ 7♠ 8♠ 9♠')}</div>
+    <div><h3>Tutup</h3><p>Tidak ada yang bisa turun? Tutup satu kartu. Isinya rahasia, dan poinnya dihitung di akhir ronde.</p>{@render kartu('3♦')}</div>
+    <div><h3>Akhiri dengan A</h3><p>A turun sesudah 2 atau sesudah K. Pilihan A pertama harus diikuti A gambar lain.</p>{@render kartu('Q♥ K♥ A♥')}</div>
+  </div>
+  <p>Habis tanpa pernah menutup kartu? Ronde langsung berakhir, dan sisa kartu lawan ikut dihitung. Paling mahal 7 (100 poin), 8 (80), dan 6 (60). Poin terkecil jadi juara 1.</p>
+</section>
+
 <section id="bareng">
   <div>
     <h2>Main bareng teman</h2>
     <ol>
-      <li><b>Buat ruang.</b> Buka Poker Kupang, isi nama, pilih avatar, lalu tekan Buat ruang bersama teman.</li>
+      <li><b>Buat ruang.</b> Buka permainannya, isi nama, pilih avatar, lalu tekan Buat ruang bersama teman.</li>
       <li><b>Kirim undangan.</b> Tekan Salin undangan dan tempel di grup kalian. Isinya link dan kode ruang.</li>
       <li><b>Mulai.</b> Tidak perlu menunggu berempat, karena bot mengisi kursi yang kosong.</li>
     </ol>
@@ -136,7 +159,7 @@
       <details open={!i}><summary>{tanya}</summary><p>{jawab}</p></details>
     {/each}
   </div>
-  <a class="main" href="./kupang" data-sveltekit-reload>Main Poker Kupang</a>
+  <a class="main" href="./kupang" data-sveltekit-reload>Main Poker Kupang</a> <a class="main" href="./7-sekop" data-sveltekit-reload>Main 7 Sekop</a>
 </section>
 </main>
 <footer><p>Dudumain</p><p>Game kartu gratis, tanpa uang, tanpa taruhan.</p></footer>

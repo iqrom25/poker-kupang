@@ -1,6 +1,8 @@
 // Layanan ruang main bersama: Request masuk, Response keluar. Tidak bergantung pada Vercel, jadi bisa dijalankan di server mana pun, termasuk Bun.serve.
 // { a: 'create'|'join'|'poll'|'act'|'leave'|'ice', code, token, ... }. Setiap langkah diperiksa di sini, dan tiap pemain hanya menerima kartunya sendiri.
-// Room  = modul ruang sebuah permainan: createRoom, view, join, leave, touch, tick, act, empty (contoh: games/kupang/src/room.js)
+//       'cek' menjawab permainan apa yang dimainkan di ruang itu, supaya kode undangan membuka halaman yang benar.
+// games = { nama: modul ruang permainan itu }, dibuat dengan buatRuang di packages/bersama/src/ruang.js
+// bawaan = permainan untuk ruang dan klien lama yang belum menyebut nama permainannya
 // store = { get(k), add(k, v), cas(k, lama, baru), del(k, lama) }, lihat simpanan.js
 // ice   = fungsi yang mengembalikan daftar server STUN/TURN untuk obrolan suara
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -8,9 +10,11 @@ const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b =>
 const reply = (o, status = 200) => Response.json(o, { status, headers: { 'cache-control': 'no-store' } });
 export const fail = (err, status = 400) => reply({ err }, status);
 
-export function createRoomService({ Room: R, store, ice, prefix }) {
+export function createRoomService({ games, bawaan, store, ice, prefix }) {
   async function handle(q) {
+    const mau = q.game === undefined ? bawaan : q.game;
     if (q.a === 'create') {
+      const R = Object.hasOwn(games, mau) && games[mau]; if (!R) return fail('Permainan tidak dikenal.');
       const token = crypto.randomUUID();
       for (let i = 0; i < 5; i++) {
         const code = newCode(), now = Date.now(), room = R.createRoom({ cfg: q.cfg, name: q.name, av: q.av, token, code, now });
@@ -23,10 +27,12 @@ export function createRoomService({ Room: R, store, ice, prefix }) {
     for (let i = 0; i < 8; i++) { // ulangi bila ada pemain lain yang menyimpan lebih dulu
       const raw = await store.get(prefix + code);
       if (!raw) return fail('Ruang dengan kode itu tidak ditemukan atau sudah berakhir.', 404);
-      const room = JSON.parse(raw), now = Date.now();
+      const room = JSON.parse(raw), now = Date.now(), game = room.game ?? bawaan, R = games[game];
+      if (q.a === 'cek') return reply({ game });
       let seat = q.token ? room.tokens.indexOf(q.token) : -1, dirty = false, err, token;
       if (q.a === 'ice') return seat < 0 ? fail('Kamu sudah tidak ada di ruang ini.', 404) : reply({ ice: await ice() });
       if (q.a === 'join') {
+        if (mau !== game) return reply({ err: 'Kode itu untuk permainan lain.', game }, 409);
         token = crypto.randomUUID(); seat = R.join(room, q.name, token, now, q.av);
         if (seat < 0) return fail('Ruang itu sudah penuh.', 409);
         dirty = true;

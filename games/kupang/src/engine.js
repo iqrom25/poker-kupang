@@ -1,6 +1,8 @@
 // Mesin aturan Poker Kupang. Murni data (bisa di-JSON), tanpa DOM, dipakai host, klien, bot, dan tes.
 import { SUITS, SUIT_NAMES, JOKER_BLACK, JOKER_RED, isJoker, rank, suit, isRed, rankLabel, cardLabel } from '@dudumain/bersama/deck.js';
 import { ARENAS } from '@dudumain/bersama/arenas.js';
+import { shuffle, randomInt } from '@dudumain/bersama/acak.js';
+export { shuffle, randomInt };
 export { SUITS, SUIT_NAMES, JOKER_BLACK, JOKER_RED, isJoker, rank, suit, isRed, rankLabel, cardLabel, ARENAS };
 
 export const C4 = 5; // 4 keriting
@@ -119,16 +121,6 @@ export function newMatch(cfg, seats) {
 }
 
 export const canRedeal = hand => !hand.some(c => rank(c) >= 11 && rank(c) <= 13 || isJoker(c));
-// Angka acak 0..n-1 dari pengacak kriptografis. Nilai sisa di ujung dibuang supaya semua angka persis sama peluangnya.
-const buf = new Uint32Array(64); let at = buf.length;
-export function randomInt(n) {
-  const max = 2 ** 32 - 2 ** 32 % n;
-  for (;;) { if (at === buf.length) { crypto.getRandomValues(buf); at = 0; } const x = buf[at++]; if (x < max) return x % n; }
-}
-export function shuffle(a) { // Fisher-Yates: setiap urutan sama peluangnya
-  for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
 export function deal(S) {
   S.round++; share(S);
 }

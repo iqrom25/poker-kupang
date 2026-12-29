@@ -5,11 +5,12 @@ async function call(body) {
   let r, j;
   try { r = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) }); j = await r.json(); } catch { r = null; }
   if (!r) throw Object.assign(Error('Server main bersama tidak bisa dijangkau. Periksa internetmu.'), { retry: true });
-  if (!r.ok) throw Object.assign(Error(j.err || 'Server bermasalah.'), { retry: r.status >= 500, gone: r.status === 404 });
+  if (!r.ok) throw Object.assign(Error(j.err || 'Server bermasalah.'), { retry: r.status >= 500, gone: r.status === 404, game: j.game });
   return j;
 }
-export const createOnline = (name, av, cfg, h) => call({ a: 'create', name, av, cfg }).then(r => session(r.code, r.token, r.state, h));
-export const joinOnline = (code, name, av, h) => call({ a: 'join', code, name, av }).then(r => session(code, r.token, r.state, h));
+export const cekRuang = code => call({ a: 'cek', code }).then(r => r.game); // permainan apa yang dimainkan di ruang itu
+export const createOnline = (game, name, av, cfg, h) => call({ a: 'create', game, name, av, cfg }).then(r => session(r.code, r.token, r.state, h));
+export const joinOnline = (game, code, name, av, h) => call({ a: 'join', game, code, name, av }).then(r => session(code, r.token, r.state, h));
 export const resumeOnline = (code, token, h) => call({ a: 'poll', code, token }).then(r => session(code, token, r.state, h));
 
 function session(code, token, first, { onState, onLost, onError, onNet }) {

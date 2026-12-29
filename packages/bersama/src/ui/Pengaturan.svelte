@@ -1,22 +1,21 @@
 <script lang="ts">
-  import { LIMITS } from './engine.js';
-  import { OPTS, suitHtml } from './pengaturan.ts';
-  import type { Game } from './game.svelte.ts';
-  import Dialog from '@dudumain/bersama/ui/Dialog.svelte';
-  import pantai from '@dudumain/bersama/aset/arena-pantai.webp';
-  import ronda from '@dudumain/bersama/aset/arena-ronda.webp';
-  import sekolah from '@dudumain/bersama/aset/arena-sekolah.webp';
-  import teras from '@dudumain/bersama/aset/arena-teras.webp';
+  // Dialog Pengaturan. opts = daftar pilihan, batas = rentang angka yang boleh diisi sendiri, sembunyi = pilihan yang sedang tidak berlaku.
+  import { suitHtml, type Pilihan } from './pilihan.ts';
+  import type { Permainan } from './permainan.svelte.ts';
+  import Dialog from './Dialog.svelte';
+  import pantai from '../../aset/arena-pantai.webp';
+  import ronda from '../../aset/arena-ronda.webp';
+  import sekolah from '../../aset/arena-sekolah.webp';
+  import teras from '../../aset/arena-teras.webp';
 
-  let { game }: { game: Game } = $props();
-  const GAMBAR: Record<string, string> = { pantai, ronda, sekolah, teras }, batas = LIMITS as unknown as Record<string, [number, number]>;
-  const c = $derived(game.cfg), nilai = $derived(game.cfg as unknown as Record<string, string | number | boolean>);
-  const sembunyi = $derived<Record<string, boolean>>({ rounds: c.end !== 'rounds', target: c.end !== 'points', points: c.end === 'endless', dead: !c.joker || c.end === 'endless' });
+  let { game, opts, batas, sembunyi }: { game: Permainan<any, any>; opts: Pilihan[]; batas: Record<string, number[]>; sembunyi: Record<string, boolean> } = $props();
+  const GAMBAR: Record<string, string> = { pantai, ronda, sekolah, teras };
+  const nilai = $derived(game.cfg as unknown as Record<string, string | number | boolean>);
   let custom = $state<Record<string, boolean>>({}); // pilihan yang sedang memakai angka isian sendiri
-  const angka: Record<string, HTMLInputElement> = {};
+  const angka: Record<string, HTMLInputElement> = $state({});
 
   $effect.pre(() => { if (game.bukaCfg) mulai(); });
-  function mulai() { for (const [k, , ch] of OPTS) if (batas[k]) { const v = (game.cfg as Record<string, unknown>)[k]; custom[k] = ch!.every(([x]) => x !== v); if (angka[k]) angka[k].value = String(v); } }
+  function mulai() { for (const [k, , ch] of opts) if (batas[k]) { const v = (game.cfg as Record<string, unknown>)[k]; custom[k] = ch!.every(([x]) => x !== v); if (angka[k]) angka[k].value = String(v); } }
   function pilih(k: string, v: unknown) { custom[k] = false; game.setCfg(k, v); game.kirimCfg(); }
   function isiSendiri(k: string) { custom[k] = true; const n = angka[k]; n.hidden = false; n.value = String(nilai[k]); n.focus(); n.select(); game.kirimCfg(); }
   function ketik(k: string) { const [lo, hi] = batas[k], n = Math.min(hi, angka[k].valueAsNumber); if (n >= lo) game.setCfg(k, Math.round(n)); }
@@ -25,7 +24,7 @@
 
 <Dialog id="cfg" judul="Pengaturan" bind:buka={game.bukaCfg}>
   <div id="opts">
-    {#each OPTS as [k, judul, ch, catatan] (k)}
+    {#each opts as [k, judul, ch, catatan] (k)}
       <fieldset id="opt-{k}" hidden={sembunyi[k]}>
         {#if ch}
           <legend>{judul}</legend>

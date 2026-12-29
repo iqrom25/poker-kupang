@@ -47,7 +47,7 @@ label{font-size:15px;font-weight:600}
 #shown h2{font-size:22px;margin:0 0 10px}#shown p{margin:10px 0 0;font-size:15px}
 #shown ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
 #shown li{position:relative;width:calc((100% - 30px)/7);aspect-ratio:256/358;border-radius:7%/5%;overflow:hidden;background:#fffaf0;font-weight:700;display:grid;place-items:center}#shown li.red{color:#b3202c}
-#shown li::after{content:"";position:absolute;inset:0;background:url(../../../packages/bersama/aset/cards.webp) calc(var(--x)*100%/7) calc(var(--y)*100%/6)/800% 700%}
+#shown li::after{content:"";position:absolute;inset:0;background:url(../../aset/cards.webp) calc(var(--x)*100%/7) calc(var(--y)*100%/6)/800% 700%}
 #bar{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--hand,140px) + 8px + var(--sab));width:min(560px,calc(100vw - 20px));display:grid;gap:6px;justify-items:center}
 #status{background:var(--paper);border-radius:999px;padding:4px 16px;font-size:15px;font-weight:600;text-align:center;max-width:100%}
 #status.warn{background:#a3121f;color:#fff}#status.mine{background:var(--gold)}

@@ -1,0 +1,9 @@
+{
+  "name": "@dudumain/sekop",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./src/*" },
+  "scripts": { "test": "bun test/engine.test.js && bun test/room.test.js" },
+  "dependencies": { "@dudumain/bersama": "workspace:*" },
+  "peerDependencies": { "svelte": "^5" }
+}

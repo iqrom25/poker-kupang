@@ -1,12 +1,12 @@
 <script lang="ts">
-  import type { Game } from './game.svelte.ts';
-  import TandaMic from '@dudumain/bersama/ui/TandaMic.svelte';
+  import type { Kursi, Permainan } from './permainan.svelte.ts';
+  import TandaMic from './TandaMic.svelte';
 
-  let { game }: { game: Game } = $props();
+  let { game }: { game: Permainan<any, any> } = $props();
   const v = $derived(game.v);
   let salin = $state('Salin undangan');
   async function undang() {
-    try { await navigator.clipboard.writeText(`Ayo main Poker Kupang di Dudumain! Kode undangan: ${v!.code}\n${location.origin}/kupang#${v!.code}`); salin = 'Tersalin'; } catch { salin = 'Salin kode di atas secara manual'; }
+    try { await navigator.clipboard.writeText(`Ayo main ${game.info.nama} di Dudumain! Kode undangan: ${v!.code}\n${location.origin}/${game.info.alamat}#${v!.code}`); salin = 'Tersalin'; } catch { salin = 'Salin kode di atas secara manual'; }
     setTimeout(() => salin = 'Salin undangan', 2000);
   }
 </script>
@@ -17,7 +17,7 @@
   <button id="copy" onclick={undang}>{salin}</button>
   <ol id="seats">
     {#if v && game.screen === 'lobby'}
-      {#each v.seats as s, i (i)}
+      {#each v.seats as Kursi[] as s, i (i)}
         <li class={{ human: !s.bot }}><img alt="" src={game.foto([s.av])[0]}>{s.name}{#if v.voice?.[i]?.mic}<TandaMic loud={game.suara?.loud[i]} />{/if}<span>{s.bot ? 'Bot, bisa diganti teman' : i === v.me ? 'Kamu' : s.away ? 'Terputus' : i === v.host ? 'Pemilik ruang' : 'Siap'}</span></li>
       {/each}
     {/if}
