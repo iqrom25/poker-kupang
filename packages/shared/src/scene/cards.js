@@ -7,6 +7,7 @@ import { pen } from './canvas.js';
 const COLS = 8;
 const ROWS = 7;
 const BACK = 54;
+const GLOW = 0.42; // nyala kartu di meja, supaya angkanya terbaca juga di tempat teduh
 export const CARD_W = 1;
 export const CARD_H = H / W;
 
@@ -83,9 +84,9 @@ export async function makeCards(maxAniso) {
   const lit = new THREE.MeshStandardMaterial({
     map: tex,
     roughness: 0.6,
-    emissive: 0xffffff, // sedikit menyala sendiri, supaya angkanya terbaca juga di tempat teduh
+    emissive: 0xffffff,
     emissiveMap: tex,
-    emissiveIntensity: 0.42
+    emissiveIntensity: GLOW
   });
   const hud = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
   const dim = new THREE.MeshBasicMaterial({ map: tex, color: 0xb0a8a2, toneMapped: false });
@@ -93,6 +94,11 @@ export async function makeCards(maxAniso) {
     hud,
     dim,
     geos,
+    // Terang kartu di meja, 1 = biasa. Diturunkan di arena yang cahayanya kuat ke arah kartu.
+    setBrightness(level) {
+      lit.color.setScalar(level);
+      lit.emissiveIntensity = GLOW * level;
+    },
     table(c) {
       // kartu dua sisi untuk di meja; c = -1 berarti tertutup saja
       const g = new THREE.Group();
