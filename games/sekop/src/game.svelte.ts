@@ -39,7 +39,7 @@ export class Game extends Permainan<Cfg, View> {
     const l = v.last, baru = l && old && (old.last?.by !== l.by || old.seq !== v.seq) && old.round === v.round;
     if (baru) {
       this.bunyi(l.tutup ? 'skip' : 'card');
-      if (!old.meja.arah && v.meja.arah) this.toast(`${E.cardLabel(l.c!)} ditutup di ${v.meja.arah}. A lain harus di ${v.meja.arah} juga.`, 3400);
+      if (l.c !== undefined && E.nilai(l.c) === E.A) { const s = E.SUITS[E.suit(l.c)]; this.toast(`A${s} tutup ${l.sisi}. ${s} selesai${old.meja.arah ? ', sisa kartunya mati.' : `, dan A lain harus tutup ${l.sisi} juga.`}`, 3400); }
     }
     if (this.giliran && (old?.turn !== v.me || old?.phase !== 'play' || old.round !== v.round)) { this.bunyi('turn'); if (v.pembuka) this.sel = new Set([E.S7]); else if (this.bisa.length === 1) this.sel = new Set(this.bisa); }
     if (!this.giliran) this.sel = new Set();

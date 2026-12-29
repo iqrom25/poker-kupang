@@ -126,7 +126,7 @@
   <div class="langkah">
     <div><h3>Sambung</h3><p>Lanjutkan susunan di meja, naik atau turun, dengan gambar yang sama. Kartu 7 boleh membuka gambar baru.</p>{@render kartu('5♠ 6♠ 7♠ 8♠ 9♠')}</div>
     <div><h3>Tutup</h3><p>Tidak ada yang bisa turun? Tutup satu kartu. Isinya rahasia, dan poinnya dihitung di akhir ronde.</p>{@render kartu('3♦')}</div>
-    <div><h3>Akhiri dengan A</h3><p>A turun sesudah 2 atau sesudah K. Pilihan A pertama harus diikuti A gambar lain.</p>{@render kartu('Q♥ K♥ A♥')}</div>
+    <div><h3>Akhiri dengan A</h3><p>A turun sesudah 2 atau sesudah K, dan gambar itu langsung selesai. Pilihan A pertama harus diikuti A gambar lain.</p>{@render kartu('Q♥ K♥ A♥')}</div>
   </div>
   <p>Habis tanpa pernah menutup kartu? Ronde langsung berakhir, dan sisa kartu lawan ikut dihitung. Paling mahal 7 (100 poin), 8 (80), dan 6 (60). Poin terkecil jadi juara 1.</p>
 </section>

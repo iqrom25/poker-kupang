@@ -22,7 +22,8 @@ const boleh = (m, s) => E.letak(m, k(s));
   assert.deepEqual(boleh(m, 'A♠'), ['bawah', 'atas']); assert.deepEqual(boleh(m, 'A♦'), ['bawah']); assert.deepEqual(boleh(m, 'A♣'), ['atas']);
   const t = { meja: m, pembuka: false }; assert(E.check(t, kk('A♠'), { c: k('A♠') }).pilih); assert.equal(E.check(t, kk('A♠'), { c: k('A♠'), sisi: 'atas' }).sisi, 'atas'); assert(E.check(t, kk('A♠'), { c: k('A♠'), sisi: 'x' }).err);
   E.taruh(m, k('A♠'), 'bawah'); assert.equal(m.arah, 'bawah'); assert.deepEqual(boleh(m, 'A♠'), []); assert.deepEqual(boleh(m, 'A♥'), ['bawah']); assert.deepEqual(boleh(m, 'A♦'), ['bawah']); assert.deepEqual(boleh(m, 'A♣'), []);
-  assert.deepEqual(boleh(m, '8♦'), ['atas']); // sisi yang lain tetap bisa diteruskan
+  assert.deepEqual(boleh(m, '8♦'), ['atas']); E.taruh(m, k('A♦'), 'bawah'); assert.deepEqual(boleh(m, '8♦'), []); // A mematikan gambar itu, termasuk sisi seberangnya
+  const mati = { meja: m, pembuka: false }; assert(/sudah ditutup A/.test(E.check(mati, kk('8♦'), { c: k('8♦') }).err)); assert.equal(E.check(mati, kk('8♦ K♦'), { c: k('8♦'), tutup: true }).sisi, 'tutup'); assert.equal(E.susunan(m, 0).at(-1), k('A♦'));
 }
 { // poin
   assert.deepEqual(['2♠', '5♦', '9♥', '10♣', 'J♠', 'Q♠', 'K♠', '6♥', '7♥', '8♥'].map(x => E.poin(k(x), null)), [2, 5, 9, 10, 11, 12, 13, 60, 100, 80]);
@@ -54,7 +55,7 @@ assert.deepEqual(E.cleanCfg({ end: 'x', rounds: 0, target: 1.5, bot: 'hard' }), 
 
 // Simulasi. pemeriksa: aturan ditulis ulang dengan himpunan kartu, tanpa memakai letak().
 function sah(turun, arah, c) {
-  const n = E.nilai(c), s = E.suit(c), ada = x => turun.has(E.kartu(x, s)); if (!turun.size) return c === E.S7;
+  const n = E.nilai(c), s = E.suit(c), ada = x => turun.has(E.kartu(x, s)); if (!turun.size) return c === E.S7; if (ada(14)) return false;
   if (n === 14) return ada(13) && arah !== 'bawah' || ada(2) && arah !== 'atas'; return n === 7 || (n > 7 ? ada(n - 1) : ada(n + 1));
 }
 const N = +process.argv[2] || 200, menang = { easy: 0, medium: 0, hard: 0 }, total = { easy: 0, medium: 0, hard: 0 }, main = { easy: 0, medium: 0, hard: 0 }; let langkah = 0, lama = 0, langsung = 0, sisa7 = 0, tanpaA = 0;

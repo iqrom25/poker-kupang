@@ -1,10 +1,10 @@
 // Bot 7 Sekop. Tidak mengintip: hanya memakai kartu sendiri, meja, jumlah kartu lawan, dan siapa yang pernah menutup kartu.
 import { bisaTurun, letak, nilai, suit, poin, terbuka, kartu, A } from './engine.js';
 
-// Kartu-kartu yang baru bisa turun sesudah c, dari yang terdekat. A ikut kalau sisinya masih mungkin.
+// Kartu yang baru bisa turun sesudah c. A ikut kalau sisinya masih mungkin. Kosong kalau gambarnya sudah ditutup A.
 function dibelakang(meja, c) {
   const n = nilai(c), s = suit(c), out = [];
-  if (n === A) return out;
+  if (n === A || meja.baris[s]?.as) return out;
   if (n >= 7) { for (let k = n + 1; k <= 13; k++) out.push(kartu(k, s)); if (meja.arah === 'atas') out.push(kartu(A, s)); }
   if (n <= 7) { for (let k = n - 1; k >= 2; k--) out.push(kartu(k, s)); if (meja.arah !== 'atas') out.push(kartu(A, s)); }
   return out;
@@ -27,8 +27,9 @@ function easy(t, hand) {
 function nilaiLangkah(t, hand, m) {
   const { meja } = t, n = nilai(m.c), antri = dibelakang(meja, m.c), punyaku = antri.filter(c => hand.includes(c)), lawan = antri.length - punyaku.length;
   if (m.tutup) return -poin(m.c, meja.arah) - punyaku.reduce((a, c) => a + poin(c, meja.arah), 0) + lawan * .8; // menutup kartu mematikan semua kartu di belakangnya
-  if (n === A) { // sisi A menentukan nilai A lain yang mungkin mati di tanganku
-    const lain = hand.filter(c => nilai(c) === A && c !== m.c).length; return 4 + (meja.arah ? 0 : m.sisi === 'bawah' ? lain * 2 : -lain * 6);
+  if (n === A) { // A mematikan sisa kartu gambar itu, dan sisinya menentukan nilai A lain yang mungkin mati di tanganku
+    const b = meja.baris[suit(m.c)], mati = hand.filter(c => c !== m.c && suit(c) === suit(m.c)), lain = hand.filter(c => nilai(c) === A && c !== m.c).length;
+    return 4 - mati.reduce((a, c) => a + poin(c, meja.arah), 0) + (12 - (b.hi - b.lo + 1) - mati.length) * 1.5 + (meja.arah ? 0 : m.sisi === 'bawah' ? lain * 2 : -lain * 6);
   }
   const jauh = punyaku.reduce((a, c) => Math.max(a, Math.abs((nilai(c) === A && n <= 7 && meja.arah !== 'atas' ? 1 : nilai(c)) - n)), 0);
   let v = punyaku.length * 3 + jauh * 1.2 - lawan * 1.1;
@@ -105,11 +106,16 @@ function pilihCepat(p) {
     const h = T[p * 4 + s]; if (!h) continue;
     const turun = n => { const [mask, total, jauh] = nilaiAntri(h, n), k = hitung(mask); coba(k * 3 + jauh * 1.2 - (total - k) * 1.1 + (n === 7 ? mask & 0x140 ? 6 : -4 : 0) + P[n] / 25, s, n, n > 7 ? 2 : 1); };
     if (!hi[s]) { if (h & 128) turun(7); continue; }
+    if (as[s]) continue;
     if (hi[s] < 13 && h & 2 << hi[s]) turun(hi[s] + 1); if (lo[s] > 2 && h & 1 << lo[s] - 1) turun(lo[s] - 1);
-    if (h & AS && !as[s]) { if (lo[s] === 2 && arah !== 2) coba(4, s, A, 1); if (hi[s] === 13 && arah !== 1) coba(arah ? 4 : 0, s, A, 2); }
+    if (h & AS) { // A mematikan sisa kartu gambar ini, punyaku dan punya lawan
+      const sisa = h & ~AS, v = 4 - nilaiBit(sisa) + (12 - (hi[s] - lo[s] + 1) - hitung(sisa)) * 1.5;
+      if (lo[s] === 2 && arah !== 2) coba(v, s, A, 1); if (hi[s] === 13 && arah !== 1) coba(arah ? v : v - 4, s, A, 2);
+    }
   }
   if (!bn) for (let s = 0; s < 4; s++) for (let h = T[p * 4 + s], sisa = h; sisa; sisa &= sisa - 1) {
     const n = 31 - Math.clz32(sisa & -sisa); if (n === A) { coba(arah === 2 ? -15 : -1, s, n, 0); continue; }
+    if (as[s]) { coba(-P[n], s, n, 0); continue; }
     const [mask, total] = nilaiAntri(h, n); coba(-P[n] - nilaiBit(mask) + (total - hitung(mask)) * .8, s, n, 0);
   }
   jalan(p, bs, bn, bk);

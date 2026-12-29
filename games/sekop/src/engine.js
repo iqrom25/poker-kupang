@@ -36,6 +36,7 @@ export function cleanCfg(c) {
 
 // Meja: baris[gambar] = null (belum dibuka) atau { lo, hi, as }: kartu terendah dan tertinggi yang sudah turun, dan letak A ('atas', 'bawah', atau null).
 // arah = letak A pertama yang turun. A gambar lain wajib mengikutinya.
+// Begitu A turun, gambar itu selesai: sisi seberangnya juga tidak bisa disambung lagi, dan sisa kartunya hanya bisa ditutup.
 export const mejaKosong = () => ({ baris: [null, null, null, null], arah: null });
 
 export const salinMeja = m => ({ baris: m.baris.map(b => b && { ...b }), arah: m.arah });
@@ -44,8 +45,8 @@ export const salinMeja = m => ({ baris: m.baris.map(b => b && { ...b }), arah: m
 export function letak(meja, c) {
   const n = nilai(c), b = meja.baris[suit(c)];
   if (n === 7) return b ? [] : ['buka'];
-  if (!b) return [];
-  if (n === A) return b.as ? [] : ['bawah', 'atas'].filter(a => (a === 'atas' ? b.hi === 13 : b.lo === 2) && (!meja.arah || meja.arah === a));
+  if (!b || b.as) return [];
+  if (n === A) return ['bawah', 'atas'].filter(a => (a === 'atas' ? b.hi === 13 : b.lo === 2) && (!meja.arah || meja.arah === a));
   return n === b.hi + 1 ? ['atas'] : n === b.lo - 1 ? ['bawah'] : [];
 }
 // Menaruh kartu di meja tanpa memeriksa aturan. Dipakai juga oleh bot untuk mencoba-coba.
@@ -66,6 +67,7 @@ export function check(t, hand, { c, sisi, tutup } = {}) {
   if (!l.length) {
     const s = SUITS[suit(c)], b = t.meja.baris[suit(c)];
     if (!b) return { err: `7${s} belum dibuka.` };
+    if (b.as) return { err: `${s} sudah ditutup A, tidak bisa disambung lagi.` };
     if (nilai(c) === A) return { err: !t.meja.arah ? `A${s} turun sesudah 2${s} atau K${s}.` : `A harus ditutup di ${t.meja.arah}, sesudah ${t.meja.arah === 'atas' ? 'K' : '2'}${s}.` };
     return { err: `${cardLabel(c)} belum bersambung dengan susunan ${s}.` };
   }
@@ -85,10 +87,10 @@ export function deal(S) {
   S.meja = mejaKosong(); S.pembuka = true; S.akhir = null; S.last = null;
   S.turn = S.hands.findIndex(h => h.includes(S7)); S.phase = 'play'; S.seq++;
 }
-// Kartu satu gambar yang sudah turun, dari yang tertinggi. A ada di ujung tempat ia menutup.
+// Kartu satu gambar yang sudah turun, dari yang tertinggi. A selalu terakhir, jadi di meja ia paling depan dan menandai gambar yang sudah selesai.
 export function susunan(meja, s) {
   const b = meja.baris[s]; if (!b) return [];
-  return [...b.as === 'atas' ? [A] : [], ...Array.from({ length: b.hi - b.lo + 1 }, (_, i) => b.hi - i), ...b.as === 'bawah' ? [A] : []].map(n => kartu(n, s));
+  return [...Array.from({ length: b.hi - b.lo + 1 }, (_, i) => b.hi - i), ...b.as ? [A] : []].map(n => kartu(n, s));
 }
 export const terbuka = meja => [0, 1, 2, 3].flatMap(s => susunan(meja, s));
 
