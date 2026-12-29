@@ -68,6 +68,12 @@ export default ts.config(
     languageOptions: { parserOptions: { parser: ts.parser } }
   },
   {
+    // Di file TypeScript dan Svelte, nama yang belum didefinisikan sudah diperiksa svelte-check.
+    files: ['**/*.js'],
+    languageOptions: { globals: globals.audioWorklet },
+    rules: { 'no-undef': 'error' }
+  },
+  {
     // Tes memuat simulasi panjang yang dibaca berurutan.
     files: ['**/test/**'],
     rules: { complexity: 'off', 'max-lines': 'off', 'max-lines-per-function': 'off' }
