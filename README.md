@@ -46,13 +46,13 @@ Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Sv
 | Folder | Isi |
 | --- | --- |
 | `apps/web` | Situs Dudumain: halaman depan (`src/routes/+page.svelte`) dan satu halaman untuk tiap permainan |
-| `games/kupang` | Poker Kupang: aturan (`engine.js`), bot (`bot.js`), ruang dan giliran (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
-| `games/sekop` | 7 Sekop, dengan susunan file yang sama |
-| `packages/bersama` | Dipakai semua permainan: dek kartu, avatar, arena, meja 3D (`scene.js`), kursi dan kepemilikan ruang (`ruang.js`), kerangka halaman (`ui/Halaman.svelte`) dan pengendalinya (`ui/permainan.svelte.ts`), chat, suara, dan sambungan ke server |
+| `games/poker-kupang` | Poker Kupang: aturan (`engine.js`), bot (`bot.js`), ruang dan giliran (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
+| `games/seven-spades` | 7 Sekop, dengan susunan file yang sama |
+| `packages/shared` | Dipakai semua permainan: dek kartu, avatar, arena, meja 3D (`scene.js`), kursi dan kepemilikan ruang (`ruang.js`), kerangka halaman (`ui/Halaman.svelte`) dan pengendalinya (`ui/permainan.svelte.ts`), chat, suara, dan sambungan ke server |
 | `packages/server` | Layanan ruang main bersama, tanpa ketergantungan pada Vercel |
 | `api/room.js` | Fungsi Vercel yang menghubungkan layanan itu dengan Redis |
 
-Menambah permainan: buat `games/<nama>`, tambahkan halamannya di `apps/web/src/routes/<nama>`, daftarkan di `api/room.js` dan `packages/bersama/src/halaman.js`, lalu tambahkan satu `<article>` di halaman depan.
+Menambah permainan: buat `games/<nama>`, tambahkan halamannya di `apps/web/src/routes/<nama>`, daftarkan di `api/room.js` dan `packages/shared/src/client/pages.js`, lalu tambahkan satu `<article>` di halaman depan.
 
 Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sveltekit-reload`), karena gaya tampilan keduanya terpisah dan adegan 3D perlu dibersihkan.
 
@@ -78,11 +78,11 @@ Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sve
 - Tiap giliran satu kartu: menyambung susunan naik atau turun, atau membuka gambar lain dengan 7. Menutup kartu hanya boleh kalau tidak ada yang bisa turun. Isi kartu yang ditutup rahasia, jumlahnya terlihat.
 - A menutup di bawah 2 atau di atas K. Letak A pertama wajib diikuti A lain di ronde itu. Begitu A turun, gambar itu selesai: sisi seberangnya tidak bisa disambung lagi.
 - Habis tanpa pernah menutup: ronde langsung berakhir, dan kartu di tangan pemain lain ikut dihitung. Kalau pernah menutup, ronde lanjut sampai semua kartu habis.
-- Nilai kartu: 7 = 100, 8 = 80, 6 = 60, K 13, Q 12, J 11, A 15 (tutup atas) atau 1 (tutup bawah, atau belum ada A yang turun), lainnya sesuai angka. Semuanya ada di `BEBAN` dan `BEBAN_A` di `games/sekop/src/engine.js`.
+- Nilai kartu: 7 = 100, 8 = 80, 6 = 60, K 13, Q 12, J 11, A 15 (tutup atas) atau 1 (tutup bawah, atau belum ada A yang turun), lainnya sesuai angka. Semuanya ada di `CARD_PENALTY` dan `ACE_PENALTY` di `games/seven-spades/src/engine.js`.
 - Juara ronde diurutkan dari nilai kartu tertutup yang terkecil, lalu mendapat 5, 3, 1, 0 poin (atau 1 poin untuk juara 1 saja), sama seperti Poker Kupang. Nilai yang sama berarti juara dan poin yang sama, dan urutan berikutnya dilewati.
 - Permainan berakhir sesudah sekian ronde, saat ada yang mencapai target poin, atau endless (tanpa poin). Poin terbanyak menang.
 - Lewat batas waktu: satu kartu dimainkan otomatis.
 
 ## Gambar kartu
 
-`packages/bersama/aset/cards.webp` berisi 52 kartu, 2 joker, dan punggungnya dalam satu gambar. Untuk menggantinya, siapkan gambar tiap kelompok lalu jalankan `tools/cards.py` (petunjuk ada di dalamnya).
+`packages/shared/assets/cards.webp` berisi 52 kartu, 2 joker, dan punggungnya dalam satu gambar. Untuk menggantinya, siapkan gambar tiap kelompok lalu jalankan `tools/cards.py` (petunjuk ada di dalamnya).

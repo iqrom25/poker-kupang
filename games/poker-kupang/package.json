@@ -1,0 +1,17 @@
+{
+  "name": "@dudumain/poker-kupang",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "test": "bun test/engine.test.js && bun test/room.test.js && bun test/shuffle.test.js"
+  },
+  "dependencies": {
+    "@dudumain/shared": "workspace:*"
+  },
+  "peerDependencies": {
+    "svelte": "^5"
+  }
+}

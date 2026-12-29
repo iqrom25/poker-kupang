@@ -3,8 +3,8 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Connect, type Plugin } from 'vite';
 
 // Di komputer sendiri, /api/room dilayani langsung oleh fungsi yang sama dengan di Vercel. Ruangnya disimpan di memori.
-function apiLokal(): Plugin {
-  const pasang = (m: Connect.Server) => {
+function localApi(): Plugin {
+  const install = (m: Connect.Server) => {
     m.use('/api/room', async (req, res) => {
       if (req.method !== 'POST') {
         res.statusCode = 405;
@@ -17,7 +17,7 @@ function apiLokal(): Plugin {
       }
       const { POST } = await import('../../api/room.js');
       const r: Response = await POST(
-        new Request('http://lokal/api/room', { method: 'POST', body })
+        new Request('http://local/api/room', { method: 'POST', body })
       );
       res.statusCode = r.status;
       res.setHeader('content-type', 'application/json');
@@ -25,16 +25,16 @@ function apiLokal(): Plugin {
     });
   };
   return {
-    name: 'api-lokal',
-    configureServer: (s) => pasang(s.middlewares),
-    configurePreviewServer: (s) => pasang(s.middlewares)
+    name: 'local-api',
+    configureServer: (s) => install(s.middlewares),
+    configurePreviewServer: (s) => install(s.middlewares)
   };
 }
 
 // pages wajib ditulis: tanpa itu, di Vercel hasilnya masuk ke folder lain yang tidak dibaca vercel.json.
 export default defineConfig({
   plugins: [
-    apiLokal(),
+    localApi(),
     sveltekit({
       compilerOptions: {
         runes: ({ filename }) =>

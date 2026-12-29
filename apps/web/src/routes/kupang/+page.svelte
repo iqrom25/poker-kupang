@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Kupang from '@dudumain/kupang/Kupang.svelte';
+  import PokerKupang from '@dudumain/poker-kupang/PokerKupang.svelte';
 </script>
 
 <svelte:head>
@@ -22,4 +22,4 @@
   />
 </svelte:head>
 
-<Kupang />
+<PokerKupang />

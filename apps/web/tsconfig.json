@@ -6,5 +6,5 @@
     "checkJs": false,
     "types": ["$app/types", "node"]
   },
-  "include": ["src", "vite.config.ts", "../../games/*/src", "../../packages/bersama/src"]
+  "include": ["src", "vite.config.ts", "../../games/*/src", "../../packages/shared/src"]
 }

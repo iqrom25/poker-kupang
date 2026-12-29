@@ -9,9 +9,9 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@dudumain/bersama": "workspace:*",
-    "@dudumain/kupang": "workspace:*",
-    "@dudumain/sekop": "workspace:*",
+    "@dudumain/shared": "workspace:*",
+    "@dudumain/poker-kupang": "workspace:*",
+    "@dudumain/seven-spades": "workspace:*",
     "@dudumain/server": "workspace:*"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Sekop from '@dudumain/sekop/Sekop.svelte';
+  import SevenSpades from '@dudumain/seven-spades/SevenSpades.svelte';
 </script>
 
 <svelte:head>
@@ -22,4 +22,4 @@
   />
 </svelte:head>
 
-<Sekop />
+<SevenSpades />
