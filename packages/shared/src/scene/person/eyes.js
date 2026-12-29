@@ -2,9 +2,8 @@
 import * as THREE from 'three';
 import { pen } from '../canvas.js';
 import { hairMat, skinMat, ball, PI } from './materials.js';
-import { faceZ } from './head-shape.js';
 
-export const EYE = { x: 0.232, y: 0.055, z: 0.437, r: 0.108 };
+const EYE = { x: 0.232, y: 0.055, z: 0.437 };
 const OPEN = -0.4; // putaran kelopak atas saat mata terbuka
 let eyeMaterial = null;
 
@@ -42,19 +41,21 @@ function eyeMat() {
   return eyeMaterial;
 }
 
-export function addEyes({ skin, put, both, head }) {
+export function addEyes({ skin, put, both, head, woman }) {
+  const radius = woman ? 0.116 : 0.108;
   head.userData.lids = [];
   both((s) => {
-    const eye = put(ball(EYE.r, 20, 16), eyeMat(), s * EYE.x, EYE.y, EYE.z);
-    eye.rotation.set(0.1, s * 0.06, 0);
+    const eye = put(ball(radius, 20, 16), eyeMat(), s * EYE.x, EYE.y, EYE.z);
+    eye.rotation.set(woman ? 0 : 0.1, s * 0.06, 0);
     // kelopak atas, dengan bulu mata di tepinya
     const lid = new THREE.Group();
     lid.position.copy(eye.position);
-    lid.rotation.set(OPEN, s * 0.12, 0);
+    lid.userData.open = woman ? -0.56 : OPEN;
+    lid.rotation.set(lid.userData.open, s * 0.12, woman ? s * 0.13 : 0);
     head.add(lid);
-    put(ball(EYE.r * 1.09, 20, 10, 0, PI * 2, 0, PI / 2), skinMat(skin), 0, 0, 0, lid);
+    put(ball(radius * 1.09, 20, 10, 0, PI * 2, 0, PI / 2), skinMat(skin), 0, 0, 0, lid);
     const lash = put(
-      new THREE.TorusGeometry(EYE.r * 1.09, 0.009, 5, 20, PI),
+      new THREE.TorusGeometry(radius * 1.09, woman ? 0.015 : 0.009, 5, 20, PI),
       hairMat(),
       0,
       0,
@@ -64,30 +65,30 @@ export function addEyes({ skin, put, both, head }) {
     lash.rotation.x = PI / 2;
     head.userData.lids.push(lid);
     const low = put(
-      ball(EYE.r * 1.06, 20, 8, 0, PI * 2, PI * 0.66, PI * 0.34),
+      ball(radius * (woman ? 1.025 : 1.06), 20, 8, 0, PI * 2, PI * 0.66, PI * 0.34),
       skinMat(skin),
       s * EYE.x,
       EYE.y,
       EYE.z
     );
-    low.rotation.x = -0.24;
+    low.rotation.x = woman ? -0.32 : -0.24;
   });
 }
 // k = 0 terbuka, 1 tertutup
 export function setLids(head, k) {
   head.userData.lids?.forEach((lid) => {
-    lid.rotation.x = OPEN + k * 0.75;
+    lid.rotation.x = lid.userData.open + k * 0.8;
   });
 }
 
-export function addBrows({ put, both }, m = hairMat()) {
+export function addBrows({ put, both, shape, woman }, m = hairMat()) {
   both((s) => {
-    const at = (x, y) => new THREE.Vector3(s * x, y, faceZ(x, y) + 0.004);
+    const at = (x, y) => new THREE.Vector3(s * x, y, shape.faceZ(x, y) + 0.004);
     const curve = new THREE.QuadraticBezierCurve3(
-      at(0.105, 0.195),
-      at(0.24, 0.265),
-      at(0.375, 0.19)
+      ...(woman
+        ? [at(0.125, 0.215), at(0.27, 0.3), at(0.385, 0.215)]
+        : [at(0.105, 0.195), at(0.24, 0.265), at(0.375, 0.19)])
     );
-    put(new THREE.TubeGeometry(curve, 10, 0.022, 6), m);
+    put(new THREE.TubeGeometry(curve, 10, woman ? 0.014 : 0.022, 6), m);
   });
 }

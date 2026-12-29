@@ -16,7 +16,7 @@ import {
   STEEL
 } from './materials.js';
 import { flameHair } from './flame-hair.js';
-import { hairCap, longHairShape } from './hair.js';
+import { hairCap, combedHair, longHairShape } from './hair.js';
 
 // rambut pendek
 function hairOnly({ hair }) {
@@ -65,11 +65,11 @@ function strawHat({ head, put, hair }) {
 }
 
 // bula molik: sanggul dengan hiasan kepala emas
-function bulaMolik({ put, both, hair }) {
-  hair(1.45);
+function bulaMolik({ put, both }) {
+  put(combedHair(0), hairMat(), 0, 0.03, -0.045);
   put(ball(0.3, 14, 12), hairMat(), 0, 0.78, -0.18);
   put(new THREE.TorusGeometry(0.46, 0.06, 8, 24, PI), metal(GOLD), 0, 0.86, 0.36).rotation.z = PI;
-  both((s) => put(ball(0.09, 8, 8), metal(GOLD), s * 0.64, -0.2, 0.08));
+  both((s) => put(ball(0.09, 8, 8), metal(GOLD), s * 0.63, -0.18, -0.01));
 }
 
 // destar: ikat kepala tenun
@@ -325,12 +325,16 @@ const HEADGEAR = [
 ];
 
 export function addHeadgear(parts) {
-  const { headgear, face, put } = parts;
+  const { headgear, face, put, woman } = parts;
   const hair = (len = 1.35) =>
     put(hairCap(len), hairMat(face === 5 && headgear !== 0 ? 0xd9d3c6 : HAIR), 0, 0.03, -0.045);
   const band = (r, h, y, m) =>
     put(new THREE.CylinderGeometry(r, r + 0.02, h, 26, 1, true), m, 0, y, 0);
   const longHair = () => {
+    if (woman) {
+      put(combedHair(1), hairMat(), 0, 0.03, -0.045);
+      return;
+    }
     hair(1.45);
     put(longHairShape(), hairMat(), 0, -0.3, -0.3);
   };

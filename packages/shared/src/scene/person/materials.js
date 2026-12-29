@@ -26,7 +26,7 @@ export const skinMat = (color, map = null) => {
   if (color === ROBOT_SKIN) {
     return metal(color);
   }
-  const k = 's' + color + !!map;
+  const k = 's' + color + map?.uuid;
   if (!mats.has(k)) {
     mats.set(k, surface(new THREE.MeshStandardMaterial({ color, map, roughness: 0.56 }), SKIN));
   }

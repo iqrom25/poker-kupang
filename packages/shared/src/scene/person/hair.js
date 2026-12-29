@@ -26,6 +26,43 @@ export function hairCap(len) {
   geo.computeVertexNormals();
   return geo;
 }
+const ease = (from, to, v) => {
+  const t = Math.min(1, Math.max(0, (v - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+// Rambut perempuan yang disisir: garis dahi melengkung rapi sampai atas telinga.
+// drop = panjang rambut yang jatuh lurus di samping dan belakang, 0 berarti disanggul.
+export function combedHair(drop) {
+  const cols = 96;
+  const rows = 48;
+  const geo = ball(1, cols, rows);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const turn = ((i % (cols + 1)) / cols) * PI * 2 - PI;
+    const side = Math.abs(turn);
+    const low = Math.min(1, Math.floor(i / (cols + 1)) / (rows - 1)); // baris terakhir ditumpuk, supaya ujungnya tidak bergerigi
+    const hairline = 1.02 + 0.5 * ease(0.35, 1.25, side) + 0.7 * ease(1.75, 2.3, side);
+    const fall = drop * ease(0.72, 1.05, side);
+    const reach = fall ? hairline + (PI / 2 - hairline) * ease(0.72, 1.05, side) : hairline;
+    // t melewati kepala dulu, sisanya jatuh ke bawah
+    const total = reach + fall / 0.665;
+    const t = Math.min(low * total, reach);
+    const down = low * total - t;
+    const strand = 1 + 0.012 * Math.sin(turn * 19 + Math.sin(turn * 7)) * Math.min(1, low * 3);
+    const parting =
+      1 - 0.02 * Math.exp(-((Math.sin(turn) * Math.sin(t)) ** 2) / 0.002) * Number(side < PI / 2);
+    const r = 0.665 * strand * parting;
+    const tuck = 1 - 0.13 * ease(0.3, 1.1, down * 0.665);
+    p.setXYZ(
+      i,
+      Math.sin(turn) * Math.sin(t) * r * tuck,
+      Math.cos(t) * r - down * 0.665,
+      Math.cos(turn) * Math.sin(t) * r * tuck * (side > PI / 2 ? 1.05 : 1)
+    );
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
 // Rambut panjang yang jatuh di punggung.
 export function longHairShape() {
   const geo = new THREE.CapsuleGeometry(0.47, 0.85, 10, 56, 14);

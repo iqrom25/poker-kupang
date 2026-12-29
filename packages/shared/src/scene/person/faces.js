@@ -1,7 +1,6 @@
 // Wajah, kacamata, topeng, dan janggut tokoh.
 import * as THREE from 'three';
 import { mat, flatMat, hairMat, metal, gloss, ball, PI, HAIR } from './materials.js';
-import { relief, faceZ, stretch } from './head-shape.js';
 import { addEyes, addBrows } from './eyes.js';
 
 // wajah polos
@@ -51,9 +50,9 @@ function visor({ headgear, accent, strip }) {
 }
 
 // Kumis: dua sapuan rambut dari bawah hidung ke sudut bibir.
-function addMoustache({ put, both }, m) {
+function addMoustache({ put, both, shape }, m) {
   both((s) => {
-    const at = (x, y, out) => new THREE.Vector3(s * x, y, faceZ(x, y) + out);
+    const at = (x, y, out) => new THREE.Vector3(s * x, y, shape.faceZ(x, y) + out);
     const curve = new THREE.QuadraticBezierCurve3(
       at(0.012, -0.29, 0.014),
       at(0.13, -0.285, 0.022),
@@ -147,7 +146,8 @@ function addAlienEyes({ put, both }) {
 }
 
 export function addFace(parts) {
-  const { headgear, face, put } = parts;
+  const { headgear, face, put, shape } = parts;
+  const { relief, stretch } = shape;
   const eyes = (brows) => {
     if (headgear === 12) {
       addAlienEyes(parts);
