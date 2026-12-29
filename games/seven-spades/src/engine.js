@@ -43,7 +43,10 @@ export function placements(board, c) {
       (a) => (a === 'atas' ? b.hi === 13 : b.lo === 2) && (!board.arah || board.arah === a)
     );
   }
-  return n === b.hi + 1 ? ['atas'] : n === b.lo - 1 ? ['bawah'] : [];
+  if (n === b.hi + 1) {
+    return ['atas'];
+  }
+  return n === b.lo - 1 ? ['bawah'] : [];
 }
 // Menaruh kartu di meja tanpa memeriksa aturan. Dipakai juga oleh bot untuk mencoba-coba.
 export function placeCard(board, c, side) {

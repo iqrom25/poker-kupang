@@ -155,10 +155,10 @@ export function check(t, hand, cards) {
   }
   return { play: p };
 }
-export const describe = (p) =>
-  p.type === 'run'
-    ? `seri ${p.len} kartu`
-    : p.type === 'single'
-      ? 'kartu satuan'
-      : TYPE_NAMES[p.type];
+export function describe(p) {
+  if (p.type === 'run') {
+    return `seri ${p.len} kartu`;
+  }
+  return p.type === 'single' ? 'kartu satuan' : TYPE_NAMES[p.type];
+}
 export const legalPlays = (t, hand) => allCombos(hand, t.cfg).filter((c) => check(t, hand, c).play);

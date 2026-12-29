@@ -1,5 +1,6 @@
 // Bot tingkat medium: memecah tangan menjadi langkah sesedikit mungkin, dan menahan kartu besar untuk merebut meja.
 import { allCombos, legalPlays, rank, isJoker, giftOptions, deadFine } from './engine.js';
+import { playout } from './playout.js';
 
 // Perkiraan jumlah giliran untuk menghabiskan kartu.
 function turnsLeft(hand, cfg) {
@@ -27,8 +28,8 @@ function turnsLeft(hand, cfg) {
   return f((1 << h.length) - 1);
 }
 const HURRY = 14;
-const power = (c) =>
-  isJoker(c) ? 9 : rank(c) === 15 ? 6 : rank(c) === 14 ? 4 : rank(c) === 13 ? 2 : 0;
+const POWER = { 13: 2, 14: 4, 15: 6, 16: 9 }; // nilai menahan K, A, 2, dan joker
+const power = (c) => POWER[rank(c)] ?? 0;
 
 function medium(t, hand) {
   const plays = legalPlays(t, hand);
@@ -98,9 +99,8 @@ function hard(t, hand) {
     return plays[0];
   }
   const known = new Set([...hand, ...(t.gone || [])]);
-  const pool = Array.from({ length: t.cfg.joker ? 54 : 52 }, (_, i) => i).filter(
-    (c) => !known.has(c)
-  );
+  const deckSize = t.cfg.joker ? 54 : 52;
+  const pool = Array.from({ length: deckSize }, (_, i) => i).filter((c) => !known.has(c));
   if (!t.passed || pool.length !== t.counts.reduce((a, n, i) => a + (i === t.me ? 0 : n), 0)) {
     return medium(t, hand);
   }
@@ -133,190 +133,6 @@ function hard(t, hand) {
     }
   });
   return moves[best];
-}
-// Satu ronde khayalan dengan pemain cepat. have[kursi][kartu] = 1 kalau dipegang. Hasilnya poinku di akhir ronde.
-function playout(t, hand, pool, move) {
-  const { cfg, me } = t;
-  const left = [...t.counts];
-  const passed = [...t.passed];
-  const order = [...t.order];
-  const pts = cfg.points === 'win' ? [5, 0, 0, 0] : [5, 3, 1, 0];
-  let at = 0;
-  let pile = t.pile;
-  let turn = me;
-  const have = left.map((n, s) => {
-    const h = new Uint8Array(54);
-    for (const c of s === me ? hand : pool.slice(at, (at += n))) {
-      h[c] = 1;
-    }
-    return h;
-  });
-  for (let guard = 0; guard < 400; guard++) {
-    const m = guard
-      ? pile
-        ? answer(have[turn], pile, left, turn, cfg)
-        : lead(have[turn], left[turn], cfg)
-      : move;
-    if (m) {
-      for (const c of m) {
-        have[turn][c] = 0;
-      }
-      left[turn] -= m.length;
-      pile = { ...shape(m), by: turn };
-      if (!left[turn]) {
-        order.push(turn);
-        if (turn === me) {
-          return pts[order.length - 1];
-        }
-        if (order.length === 3) {
-          return (
-            pts[3] -
-            deadFine(
-              cfg,
-              [52, 53].filter((c) => have[me][c])
-            )
-          );
-        }
-      }
-    } else {
-      passed[turn] = true;
-    }
-    let next = -1;
-    for (let k = 1; k <= 4; k++) {
-      const s = (turn + k) % 4;
-      if (left[s] && s !== pile.by && !passed[s]) {
-        next = s;
-        break;
-      }
-    }
-    if (next < 0) {
-      next = pile.by;
-      while (!left[next]) {
-        next = (next + 1) % 4;
-      }
-      pile = null;
-      passed.fill(false);
-    }
-    turn = next;
-  }
-  return 0;
-}
-const card = (r, s) => (r - 3) * 4 + s;
-function shape(m) {
-  const n = m.length;
-  const last = m[n - 1];
-  if (isJoker(last)) {
-    return { type: 'single', rank: 16, len: 1, suits: 0 };
-  }
-  let suits = 0;
-  let top = 0;
-  for (const c of m) {
-    suits |= 1 << (c & 3);
-    top = Math.max(top, rank(c));
-  }
-  return {
-    type: n === 1 ? 'single' : rank(m[0]) !== rank(m[1]) ? 'run' : ['pair', 'trips', 'quad'][n - 2],
-    rank: top,
-    len: n,
-    suits
-  };
-}
-function answer(h, pile, left, me, cfg) {
-  // lawan dengan yang terkecil; kartu besar kadang ditahan selama belum ada yang hampir habis
-  const danger = left.some((n, i) => i !== me && n > 0 && n <= 3);
-  const hold = !danger && left[me] > 4 && Math.random() < 0.5;
-  if (pile.rank === 16 || pile.type === 'quad') {
-    for (let r = pile.rank === 16 ? 3 : pile.rank + 1; r <= 15; r++) {
-      if (
-        h[card(r, 0)] &&
-        h[card(r, 1)] &&
-        h[card(r, 2)] &&
-        h[card(r, 3)] &&
-        !(r === 3 && cfg.law3 && left[me] !== 4)
-      ) {
-        return [0, 1, 2, 3].map((s) => card(r, s));
-      }
-    }
-    return null;
-  }
-  const { suits, len } = pile;
-  if (pile.type === 'run') {
-    const s = 31 - Math.clz32(suits);
-    let n = 0;
-    for (let r = pile.rank - len + 2; r <= 13; r++) {
-      n = h[card(r, s)] ? n + 1 : 0;
-      if (n >= len && r > pile.rank) {
-        return Array.from({ length: len }, (_, i) => card(r - len + 1 + i, s));
-      }
-    }
-    return null;
-  }
-  const ss = [0, 1, 2, 3].filter((s) => (suits >> s) & 1);
-  for (let r = pile.rank + 1; r <= 15; r++) {
-    if (ss.every((s) => h[card(r, s)])) {
-      return hold && r >= 14 ? null : ss.map((s) => card(r, s));
-    }
-  }
-  if (len === 1) {
-    const j = suits === 1 || suits === 4 ? 53 : 52;
-    if (h[j] && !hold) {
-      return [j];
-    }
-  }
-  return null;
-}
-function lead(h, n, cfg) {
-  // buka dengan kombinasi terpanjang yang memuat kartu terkecil
-  let first = -1;
-  let jokers = 0;
-  let threes = 0;
-  for (let c = 0; c < 4; c++) {
-    threes += h[c];
-  }
-  jokers = h[52] + h[53];
-  // joker hampir pasti merebut meja
-  if (jokers && n <= jokers + 1) {
-    return [h[52] ? 52 : 53];
-  }
-  const skip3 = cfg.law3 && threes && threes < n;
-  for (let c = skip3 ? 4 : 0; c < 52; c++) {
-    if (h[c]) {
-      first = c;
-      break;
-    }
-  }
-  if (first < 0) {
-    return h[52] ? [52] : h[53] ? [53] : null;
-  }
-  const r = rank(first);
-  let best = [0, 1, 2, 3].map((s) => card(r, s)).filter((c) => h[c]);
-  if (best.length === 2 && cfg.clean && (best[0] & 1) !== (best[1] & 1)) {
-    best = [first];
-  }
-  for (const c of best) {
-    const run = [c];
-    for (let k = c + 4; rank(k) <= 13 && h[k]; k += 4) {
-      run.push(k);
-    }
-    if (run.length >= 3 && run.length > best.length) {
-      best = run;
-    }
-  }
-  // seri penutup yang memuat 3
-  if (skip3) {
-    for (let s = 0; s < 4; s++) {
-      if (h[s]) {
-        const run = [s];
-        for (let k = s + 4; rank(k) <= 13 && h[k]; k += 4) {
-          run.push(k);
-        }
-        if (run.length >= 3 && run.length === n) {
-          return run;
-        }
-      }
-    }
-  }
-  return best;
 }
 // t = { cfg, pile, round, opening, counts, me }, untuk hard ditambah { passed, order, gone }. Mengembalikan daftar kartu, atau null untuk skip.
 export const chooseMove = (t, hand, level = 'medium') => ({ easy, medium, hard })[level](t, hand);
