@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LOCAL } from '../../avatar/avatar.js';
 import { buildPerson, disposePerson } from '../person.js';
 import { buildChair } from '../chairs.js';
+import { placeFanCard } from '../fan.js';
 import { contact } from '../gfx.js';
 import { BOARD } from './layout.js';
 
@@ -38,7 +39,8 @@ export function createOpponents(stage) {
         ? {
             y: (FAN_Y - PERSON_Y) / SIZE,
             z: (seat - fanAt()) / SIZE,
-            half: ((((n - 1) / 2) * 0.15 + 0.3) * fanSize) / SIZE
+            scale: fanSize / SIZE,
+            n
           }
         : null
     );
@@ -123,10 +125,7 @@ export function createOpponents(stage) {
       }
       fans[r].children.forEach((c, k) => {
         c.visible = k < n;
-        const a = k - (n - 1) / 2;
-        c.position.set(a * 0.15, -(Math.abs(a) ** 1.7) * 0.012, k * 0.012);
-        c.rotation.set(-0.25, 0, -a * 0.055);
-        c.scale.setScalar(0.92);
+        placeFanCard(c, k, n);
       });
     }
     stage.stale = Math.max(stage.stale, 1);

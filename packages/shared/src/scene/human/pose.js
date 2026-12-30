@@ -1,14 +1,8 @@
 // Sikap tokoh: badan bernapas, tangan memegang kartu lewat IK, kaki menapak di lantai, serta kepala dan mata yang mengikuti arah pandang.
 import * as THREE from 'three';
+import { GRIP, ONE_HAND, gripFan } from './grip.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const HOLD_CURL = [
-  [10, 20, 15],
-  [38, 42, 25],
-  [42, 45, 28],
-  [46, 48, 30],
-  [50, 50, 32]
-];
 const REST_CURL = [
   [8, 12, 10],
   [14, 20, 12],
@@ -25,9 +19,7 @@ const POSES = {
   // di pangkuan, untuk foto avatar
   lap: { wrist: [0.5, 0.42, 0.95], along: [-0.55, -0.35, 0.75], palm: [-0.2, -1, -0.2] },
   // di tepi meja
-  table: { wrist: [0.62, 1.0, 1.45], along: [-0.55, -0.12, 0.8], palm: [-0.1, -1, 0] },
-  // kartu terakhir dilempar ke tengah meja
-  play: { wrist: [0.2, 1.35, 2.3], along: [-0.1, -0.25, 1], palm: [0, -1, -0.1] }
+  table: { wrist: [0.85, 1.0, 1.4], along: [-0.55, -0.12, 0.8], palm: [-0.1, -1, 0] }
 };
 
 function mirrored(skeleton, { wrist, along, palm }) {
@@ -41,8 +33,8 @@ function mirrored(skeleton, { wrist, along, palm }) {
         wrist: V(wrist[0] * k, wrist[1], wrist[2]),
         turn: skeleton.handTurn(
           s,
-          [along[0] * k, along[1], along[2]],
-          [palm[0] * k, palm[1], palm[2]]
+          V(along[0] * k, along[1], along[2]),
+          V(palm[0] * k, palm[1], palm[2])
         )
       }
     ])
@@ -50,6 +42,7 @@ function mirrored(skeleton, { wrist, along, palm }) {
 }
 
 const wrist = V(0, 0, 0);
+const point = V(0, 0, 0);
 const turn = new THREE.Quaternion();
 const spin = new THREE.Quaternion();
 const eyeAim = new THREE.Euler();
@@ -60,32 +53,47 @@ export function createPose(skeleton) {
     Object.entries(POSES).map(([name, p]) => [name, mirrored(skeleton, p)])
   );
   const gaze = { yaw: 0, pitch: 0, wantYaw: 0, wantPitch: 0 };
-  let hold = null; // letak kipas kartu menurut badan: { y, z, half }
+  let hold = {}; // letak tangan yang sedang memegang kipas kartu
   let played = -10; // kapan kartu terakhir dimainkan
   let clock = 0;
 
-  // Kedua tangan memegang kipas dari sisi kiri dan kanan bawah: jari di balik kartu, ibu jari di depannya.
+  // cards = { y, z, scale, n }: letak kipas menurut badan, ukurannya, dan banyak kartunya. null = tidak memegang kartu.
   function setCards(cards) {
-    hold = cards;
+    hold = {};
     if (cards) {
-      poses.hold = mirrored(skeleton, {
-        wrist: [cards.half + 0.16, cards.y - 0.42, cards.z - 0.06],
-        along: [-0.62, 0.62, 0.32],
-        palm: [-0.25, 0.1, -1]
-      });
+      hold.L = gripFan(skeleton, 'L', cards);
+      hold.R = cards.n > ONE_HAND ? gripFan(skeleton, 'R', cards) : null;
     }
   }
+  // k = 0 di sikap biasa, 1 di puncak gerakan menurunkan kartu
   function arm(s, k) {
-    const base = poses[hold ? 'hold' : skeleton.seated ? 'table' : 'lap'][s];
+    const grip = hold[s];
+    const base = grip ?? poses[skeleton.seated ? 'table' : 'lap'][s];
+    const side = s === 'L' ? 1 : -1;
     wrist.copy(base.wrist);
     turn.copy(base.turn);
     if (k > 0) {
-      wrist.lerp(poses.play[s].wrist, k);
-      wrist.y += Math.sin(k * Math.PI) * 0.12;
-      turn.slerp(poses.play[s].turn, k);
+      // Tangan lepas ke samping dulu, baru maju di sebelah kipas, supaya tidak menembus kartunya.
+      const forward = THREE.MathUtils.smoothstep(k, 0.35, 1);
+      const aside = grip ? 0.45 * THREE.MathUtils.smoothstep(k, 0, 0.35) : 0;
+      wrist.add(point.set(side * aside, 0.1 * forward, 0.5 * forward));
+      turn.slerp(poses.table[s].turn, forward);
     }
-    wrist.y += Math.sin(clock * 1.5) * 0.008;
-    skeleton.reach(s, wrist, V(s === 'L' ? 0.75 : -0.75, -0.8, -0.45), turn);
+    if (!grip) {
+      wrist.y += Math.sin(clock * 1.5) * 0.008;
+    }
+    skeleton.reach(s, wrist, point.set(side * 0.75, -0.8, -0.45), turn);
+    fingers(s, grip, k);
+  }
+  function fingers(s, grip, k) {
+    const open = grip ? THREE.MathUtils.smoothstep(k, 0.3, 1) : 1;
+    skeleton.curlFingers(
+      s,
+      REST_CURL.map((rest, i) => rest.map((r, j) => THREE.MathUtils.lerp(GRIP.curl[i][j], r, open)))
+    );
+    if (grip && k < 0.5) {
+      skeleton.aimThumb(s, grip.thumb, turn);
+    }
   }
   // Duduk di kursi: telapak rata di lantai. Di tikar: bersila.
   function sit({ style, floor }) {
@@ -127,7 +135,7 @@ export function createPose(skeleton) {
   function step(t, dt) {
     clock = t;
     const breath = Math.sin(t * 1.5) * 0.012;
-    bones.spine.rotation.x = 0.05 + (hold ? 0.03 : 0);
+    bones.spine.rotation.x = 0.05 + (hold.L ? 0.03 : 0);
     bones.chest.rotation.x = 0.04 + breath;
     for (const [s, k] of [
       ['L', 1],
@@ -142,9 +150,6 @@ export function createPose(skeleton) {
     arm('R', k);
   }
   function settle() {
-    for (const s of ['L', 'R']) {
-      skeleton.curlFingers(s, hold ? HOLD_CURL : REST_CURL);
-    }
     step(clock, 10);
   }
   return {

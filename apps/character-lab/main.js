@@ -1,6 +1,6 @@
 // Pemeriksa karakter: memutar tokoh, mengganti avatar, dan menyalakan atau mematikan tiap metode.
 import { PRESETS } from '@dudumain/shared/avatar/avatar.js';
-import { createStudio, SHOTS } from './studio.js';
+import { CARDS, createStudio, SHOTS } from './studio.js';
 import { createInspector, METHODS } from './methods.js';
 
 const MOODS = [
@@ -10,8 +10,7 @@ const MOODS = [
   ['worry', 'Cemas'],
   ['surprise', 'Kaget']
 ];
-const FAN_SIZE = 0.62;
-const FAN_HALF = 0.9 * FAN_SIZE;
+const FAN_SIZE = 0.8;
 const $ = (id) => document.getElementById(id);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const defaults = () => Object.fromEntries(METHODS.map(([id, , , on]) => [id, on]));
@@ -95,10 +94,10 @@ function run(studio) {
   function moveCards(t) {
     const sway = still.matches ? 0 : 1;
     const y = 1.28 + Math.sin(t * 0.9) * 0.16 * sway;
-    const z = 1.95 + Math.sin(t * 0.6) * 0.22 * sway;
+    const z = 1.6 + Math.sin(t * 0.6) * 0.12 * sway;
     studio.fan.scale.setScalar(FAN_SIZE);
     studio.fan.position.set(0, y + studio.personY, z);
-    return { y, z, half: FAN_HALF };
+    return { y, z, scale: FAN_SIZE, n: CARDS };
   }
   function frame(now) {
     const t = now / 1000;

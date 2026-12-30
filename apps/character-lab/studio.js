@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildArena } from '@dudumain/shared/scene/arena.js';
 import { makeCards } from '@dudumain/shared/scene/cards.js';
 import { buildChair } from '@dudumain/shared/scene/chairs.js';
+import { placeFanCard } from '@dudumain/shared/scene/fan.js';
 import { shared } from '@dudumain/shared/scene/gfx.js';
 import { createGrade } from '@dudumain/shared/scene/grade.js';
 import { loadHuman } from '@dudumain/shared/scene/human/human-data.js';
@@ -11,7 +12,7 @@ import { buildPerson, disposePerson } from '@dudumain/shared/scene/person.js';
 import { createLighting } from '@dudumain/shared/scene/stage/lighting.js';
 
 const ARENA = 'teras';
-const CARDS = 9;
+export const CARDS = 9;
 const PERSON_Y = -0.9;
 export const SHOTS = {
   Wajah: { height: 1.05, distance: 3.6 },
@@ -31,10 +32,7 @@ function createFan(cards) {
   const fan = new THREE.Group();
   for (let k = 0; k < CARDS; k++) {
     const card = cards.table(-1);
-    const a = k - (CARDS - 1) / 2;
-    card.position.set(a * 0.15, -(Math.abs(a) ** 1.7) * 0.012, k * 0.012);
-    card.rotation.set(-0.25, 0, -a * 0.055);
-    card.scale.setScalar(0.92);
+    placeFanCard(card, k, CARDS);
     fan.add(card);
   }
   return fan;

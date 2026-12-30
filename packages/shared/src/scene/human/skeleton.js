@@ -55,7 +55,10 @@ function handRest(at, tips, s) {
       .normalize();
     axes[finger] = new THREE.Vector3().crossVectors(dir, palm).normalize();
   }
-  return { back: frame(along, palm).invert(), axes };
+  const thumb = at(`thumb2${s}`)
+    .sub(at(`thumb1${s}`))
+    .normalize();
+  return { back: frame(along, palm).invert(), axes, thumb };
 }
 
 const parentTurn = new THREE.Quaternion();
@@ -117,7 +120,12 @@ export function createSkeleton(sex) {
   }
   // Putaran tangan yang jarinya mengarah ke along dan telapaknya menghadap palm.
   const handTurn = (s, along, palm) =>
-    frame(V(along).normalize(), V(palm).normalize()).multiply(hands[s].back);
+    frame(along.clone().normalize(), palm.clone().normalize()).multiply(hands[s].back);
+  // Pangkal ibu jari diarahkan ke dir (menurut badan), untuk tangan yang putarannya turn.
+  function aimThumb(s, dir, turn) {
+    point.copy(dir).applyQuaternion(spare.copy(turn).invert());
+    bones[`thumb1${s}`].quaternion.setFromUnitVectors(hands[s].thumb, point);
+  }
   // curl = [ibu jari, telunjuk, tengah, manis, kelingking], masing-masing derajat tekuk tiga ruas
   function curlFingers(s, curl) {
     FINGERS.forEach((finger, i) => {
@@ -129,5 +137,6 @@ export function createSkeleton(sex) {
       }
     });
   }
-  return { bones, skeleton, at, reach, step, handTurn, curlFingers };
+  const handSize = at('handL').distanceTo(at('middle1L')) * 2; // 1 = tangan pria
+  return { bones, skeleton, at, handSize, reach, step, handTurn, aimThumb, curlFingers };
 }

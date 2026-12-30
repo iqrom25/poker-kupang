@@ -12,7 +12,7 @@ export const WIDE = {
   ],
   table: 1,
   seat: 6.7,
-  fan: 4.35,
+  fan: 4.8,
   fanSize: 1,
   glow: 3.75,
   glowSize: 1
