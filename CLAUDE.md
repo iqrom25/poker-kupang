@@ -1,4 +1,4 @@
-# Aturan kode Dudumain
+# Aturan kode Dudumaen
 
 Berlaku untuk semua perubahan kode di repo ini. `bun run verify` harus lulus sebelum push, dan dijalankan lagi oleh Vercel sebelum build.
 
@@ -13,7 +13,7 @@ Berlaku untuk semua perubahan kode di repo ini. `bun run verify` harus lulus seb
 
 - Nama variabel, fungsi, tipe, file, folder, kelas CSS, dan id memakai bahasa Inggris.
 - Komentar dan teks yang dibaca pemain memakai bahasa Indonesia.
-- Nama khas tidak diterjemahkan: Dudumain, Kupang, sasando, nama avatar.
+- Nama khas tidak diterjemahkan: Dudumaen, Kupang, sasando, nama avatar.
 
 ## Clean code
 

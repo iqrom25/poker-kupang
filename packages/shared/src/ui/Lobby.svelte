@@ -21,7 +21,7 @@
   async function copyInvite() {
     try {
       await navigator.clipboard.writeText(
-        `Ayo main ${game.info.title} di Dudumain! Kode undangan: ${v!.code}\n${location.origin}/${game.info.path}#${v!.code}`
+        `Ayo main ${game.info.title} di Dudumaen! Kode undangan: ${v!.code}\n${location.origin}/${game.info.path}#${v!.code}`
       );
       copyLabel = 'Tersalin';
     } catch {

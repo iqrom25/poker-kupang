@@ -1,4 +1,4 @@
-# Dudumain
+# Dudumaen
 
 Situs untuk beberapa permainan kartu. Halaman depannya memuat pilihan permainan: Poker Kupang (`/poker-kupang`), 7 Sekop (`/7-sekop`), dan TJ (`/tj`).
 
@@ -52,7 +52,7 @@ Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Sv
 
 | Folder | Isi |
 | --- | --- |
-| `apps/web` | Situs Dudumain: halaman depan (`src/routes/+page.svelte`) dan satu halaman untuk tiap permainan |
+| `apps/web` | Situs Dudumaen: halaman depan (`src/routes/+page.svelte`) dan satu halaman untuk tiap permainan |
 | `games/poker-kupang` | Poker Kupang: pengaturan (`config.js`), kombinasi kartu (`combos.js`), jalannya ronde (`engine.js`), bot (`bot.js`, `playout.js`), ruang (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
 | `games/seven-spades` | 7 Sekop, dengan susunan file yang sama |
 | `games/tj` | TJ, dengan susunan file yang sama. Kombinasi kartunya di `combos.js` |

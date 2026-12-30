@@ -12,7 +12,7 @@
 </section>
 <footer>
   <div>
-    <p class="name"><img src="./img/icon.svg" alt="" width="44" height="44" />Dudumain</p>
+    <p class="name"><img src="./img/icon.svg" alt="" width="44" height="44" />Dudumaen</p>
     <p>Game kartu gratis, tanpa uang, tanpa taruhan.</p>
   </div>
   <nav aria-label="Tautan bawah">
@@ -21,5 +21,5 @@
     <a href="./tj" data-sveltekit-reload>TJ</a>
     <a href="#how-to-play">Cara main</a>
   </nav>
-  <p class="made">© 2026 Dudumain. Dibuat dengan ♥.</p>
+  <p class="made">© 2026 Dudumaen. Dibuat dengan ♥.</p>
 </footer>

@@ -36,7 +36,7 @@ export default ts.config(
   ...svelte.configs.recommended,
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
-    plugins: { dudumain: { rules: { 'effect-needs-reason': effectNeedsReason } } },
+    plugins: { dudumaen: { rules: { 'effect-needs-reason': effectNeedsReason } } },
     rules: {
       // Satu perintah per baris, satu variabel per deklarasi, dan blok selalu memakai kurung kurawal.
       curly: 'error',
@@ -55,7 +55,7 @@ export default ts.config(
         'error',
         { argsIgnorePattern: '^_', caughtErrors: 'none' }
       ],
-      'dudumain/effect-needs-reason': 'error',
+      'dudumaen/effect-needs-reason': 'error',
 
       // Tidak cocok untuk situs ini: pindah halaman sengaja memuat ulang dengan alamat relatif,
       // dan Set di $state.raw selalu diganti utuh, tidak diubah di tempat.

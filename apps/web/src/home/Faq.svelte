@@ -1,7 +1,7 @@
 <script lang="ts">
   const FAQ = [
     {
-      question: 'Apa itu Dudumain?',
+      question: 'Apa itu Dudumaen?',
       answer:
         'Tempat main kartu di browser, sendiri lawan bot atau bareng teman. Sekarang ada Poker Kupang, 7 Sekop, dan TJ. Permainan kartu lain menyusul.'
     },

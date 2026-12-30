@@ -10,7 +10,7 @@
 </script>
 
 <div id="bar">
-  <a id="brand" href="#main"><img src="./img/icon.svg" alt="" width="40" height="40" />Dudumain</a>
+  <a id="brand" href="#main"><img src="./img/icon.svg" alt="" width="40" height="40" />Dudumaen</a>
   <nav
     id="menu"
     bind:this={menu}
@@ -28,7 +28,7 @@
   </button>
 </div>
 <header>
-  <h1>Dudumain</h1>
+  <h1>Dudumaen</h1>
   <p>Duduk dulu, baru main kartu.</p>
   <div id="people" aria-hidden="true">
     {#each PEOPLE as src (src)}<img {src} alt="" />{/each}

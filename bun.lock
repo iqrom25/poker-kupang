@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "dudumain",
+      "name": "dudumaen",
       "devDependencies": {
         "eslint": "10.17.0",
         "eslint-plugin-svelte": "3.24.1",

@@ -58,20 +58,20 @@
 </script>
 
 <svelte:head>
-  <title>Dudumain</title>
+  <title>Dudumaen</title>
   <!-- eslint-disable-next-line svelte/no-at-html-tags -- skrip tetap yang ditulis di atas -->
   {@html LEGACY_LINK_SCRIPT}
   <meta
     name="claude:search"
-    content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, yaitu Poker Kupang, 7 Sekop, atau TJ dalam 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di depan dinding tenun, dengan kartu biru, hijau, dan cokelat untuk ketiga permainan."
+    content="Halaman depan Dudumaen, tempat main kartu gratis di browser. Pemain memilih permainan, yaitu Poker Kupang, 7 Sekop, atau TJ dalam 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di depan dinding tenun, dengan kartu biru, hijau, dan cokelat untuk ketiga permainan."
   />
   <meta
     name="description"
     content="Main kartu gratis di browser, lawan bot atau bareng teman lewat kode undangan. Tanpa uang, tanpa taruhan."
   />
-  <meta property="og:site_name" content="Dudumain" /><meta
+  <meta property="og:site_name" content="Dudumaen" /><meta
     property="og:title"
-    content="Dudumain"
+    content="Dudumaen"
   /><meta property="og:type" content="website" />
   <meta
     property="og:description"

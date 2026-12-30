@@ -25,7 +25,7 @@
     </li>
     <li>
       <div class="scene message" aria-hidden="true">
-        <p>Ayo main Poker Kupang di Dudumain! Kode undangan: <b>NTT27</b></p>
+        <p>Ayo main Poker Kupang di Dudumaen! Kode undangan: <b>NTT27</b></p>
         <p>Gas, beta ikut!</p>
       </div>
       <h3>2. Kirim undangan</h3>
