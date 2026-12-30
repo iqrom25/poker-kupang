@@ -4,6 +4,8 @@
   import type { Game } from './game.svelte.ts';
   import TableHeader from '@dudumain/shared/ui/TableHeader.svelte';
   import SeatPill from '@dudumain/shared/ui/SeatPill.svelte';
+  import JokerCards from './JokerCards.svelte';
+  import JokerPeek from './JokerPeek.svelte';
   import SortIcon from '@dudumain/shared/ui/SortIcon.svelte';
   import TurnStatus from '@dudumain/shared/ui/TurnStatus.svelte';
 
@@ -18,7 +20,7 @@
   }
 </script>
 
-<div id="hud" hidden={game.screen !== 'game'}>
+<div id="hud" class={{ peek: v?.phase === 'peek' }} hidden={game.screen !== 'game'}>
   <TableHeader {game} />
   {#each rivals as { r, i } (r)}
     <div
@@ -30,14 +32,13 @@
     </div>
   {/each}
   <p id="toast" class={{ show: game.notices.visible }} role="status">{game.notices.text}</p>
+  {#if game.peekCount > 0}<JokerPeek {game} />{/if}
   <div id="bar">
     <div id="round-notes">
       {#if v}
         <p id="joker-note">
           {game.jokerHidden ? 'Joker ditutup' : 'Joker'}
-          {#each game.jokers as c (c)}<b class={{ red: E.isRed(c) }}>
-              {E.cardLabel(c)}
-            </b>{/each}
+          <JokerCards jokers={game.jokers} />
         </p>
         <p id="stock-note">Tumpukan {v.stockCount}</p>
         {#if !game.jokerHidden}

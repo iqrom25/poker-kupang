@@ -9,7 +9,7 @@ import { say, type Status } from '@dudumain/shared/ui/game-types.ts';
 import type { Cfg, Source, View } from './types.ts';
 
 const SUIT_ORDER = [1, 0, 3, 2]; // ♣ ♦ ♠ ♥, supaya merah dan hitam berselang
-const PEEK_SECONDS = 5; // ruang memberi sedikit lebih lama, supaya semua pemain kebagian 5 detik penuh
+const PEEK_SECONDS = 5; // ruang memberi sedikit lebih lama, untuk waktu kartu dibagikan
 const ROUND_END_TEXT = {
   complete: 'berhasil menyusun 7 kartu!',
   dealt: 'langsung jadi dari kartu awal!'
@@ -36,6 +36,11 @@ export class Game extends GameController<Cfg, View> {
   mustDraw = $derived(this.awaitingMe && this.v!.step === 'draw');
   mustDiscard = $derived(this.awaitingMe && this.v!.step === 'discard');
   jokerHidden = $derived(this.v?.phase === 'play' && this.v.open === null); // jokernya sudah ditutup dan harus dihafal
+  // Hitungan 5 sampai 1 di tengah layar saat jokernya harus dihafal, atau 0 kalau tidak tampil.
+  peekCount = $derived.by(() => {
+    const seconds = this.v?.phase === 'peek' ? (this.secondsLeft ?? 0) : 0;
+    return seconds <= PEEK_SECONDS ? seconds : 0;
+  });
   offer = $derived(this.mustDraw ? E.offeredCard(this.v!) : undefined); // buangan yang boleh kuambil
   jokers = $derived(this.v && this.v.phase !== 'lobby' ? E.jokersOf(this.v.open) : []);
   sorted = $derived.by(() => {
@@ -67,7 +72,7 @@ export class Game extends GameController<Cfg, View> {
       return say(this.notices.warning, 'warn');
     }
     if (v.phase === 'peek') {
-      return say('Hafalkan jokernya!', 'mine');
+      return say('Joker sedang dibuka');
     }
     if (v.phase !== 'play') {
       return say('Ronde selesai');
@@ -104,9 +109,6 @@ export class Game extends GameController<Cfg, View> {
   // ---------- keadaan baru dari ruang ----------
   protected hasDeadline(v: View) {
     return v.phase === 'peek' || super.hasDeadline(v);
-  }
-  protected longestCountdown() {
-    return this.v?.phase === 'peek' ? PEEK_SECONDS : Infinity;
   }
   protected announce(old: View | null, v: View) {
     const sameRound = old?.round === v.round;

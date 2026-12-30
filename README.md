@@ -110,7 +110,7 @@ Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sve
 - Nilai kartu yang tidak masuk kombinasi: A = 1, J/Q/K = 10, joker = 15, lainnya sesuai angka. Susunan terbaik dicari otomatis. Juara diurutkan dari jumlah terkecil, dan nilai yang sama berarti juara yang sama.
 - Pembuka ronde pertama diundi, sesudah itu juara 1 ronde sebelumnya. Kalau juara 1 lebih dari satu, diundi di antara mereka.
 - Pengaturan "Joker boleh dibuang": kalau mati, joker harus disimpan sampai ronde selesai.
-- Pengaturan "Hafalkan joker" (bawaannya mati): joker terlihat 5 detik di awal ronde sebelum ada yang jalan (fase `peek`), lalu ditutup sampai ronde selesai. Selama itu server tidak mengirim kartunya, dan joker selalu boleh dibuang supaya penolakan tidak membocorkannya. Bot selalu ingat jokernya.
+- Pengaturan "Hafalkan joker" (bawaannya mati): joker terlihat 5 detik di awal ronde sebelum ada yang jalan (fase `peek`, dengan hitungan besar di tengah layar), lalu ditutup sampai ronde selesai. Selama itu server tidak mengirim kartunya, dan joker selalu boleh dibuang supaya penolakan tidak membocorkannya. Bot selalu ingat jokernya.
 - Poin dan akhir permainan sama seperti 7 Sekop. Lewat batas waktu, langkah itu dijalankan otomatis.
 
 ## Gambar kartu
