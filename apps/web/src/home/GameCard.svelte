@@ -4,7 +4,7 @@
   interface Props {
     title: string;
     path: string;
-    kind: 'kupang' | 'spades';
+    kind: 'kupang' | 'spades' | 'tj';
     description: string;
     tags: Snippet;
     fan: Snippet;

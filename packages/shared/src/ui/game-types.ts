@@ -43,7 +43,9 @@ export type Info = {
   path: string; // id: nama permainan di server, path: alamat halamannya, misalnya 'poker-kupang'
   storagePrefix: string; // awalan simpanan di browser, supaya pengaturan dan permainan tersimpan tiap permainan tidak tertukar
   defaultSort?: 'rank' | 'suit'; // urutan kartu bawaan
+  rankSortName?: string; // nama urutan 'rank' di tombol Urut, bawaannya 'nilai'
   boardView?: boolean; // meja dilihat dari lebih atas, untuk kartu yang disusun berjajar
+  smallHand?: boolean; // kartu di tangan selalu sedikit, jadi cukup satu baris di HP
   Room: RoomModule;
   cleanCfg: (c: unknown) => unknown;
 };

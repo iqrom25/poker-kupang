@@ -1,0 +1,55 @@
+/* Tambahan untuk TJ di atas gaya bersama (packages/shared/src/ui). */
+#round-notes p {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 14px;
+  white-space: nowrap;
+}
+#round-notes #joker-note {
+  background: var(--ink);
+  color: #fff6e6;
+  font-weight: 600;
+}
+#joker-note b {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #fff;
+  color: #17171c;
+}
+#joker-note b.red {
+  color: #c2182b;
+}
+/* Kartu satu kombinasi disatukan dalam satu bingkai. */
+.card-chips .meld {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: #2a5a46;
+}
+#result .card-chips i.joker {
+  box-shadow: inset 0 0 0 2px #f0a51e;
+}
+@media (max-height: 520px) {
+  #stock-note {
+    display: none;
+  }
+}
+/* Tiga keterangan tetap sebaris di HP. */
+@media (max-width: 420px) {
+  #round-notes {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  #round-notes p {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  #joker-note b {
+    margin-left: 2px;
+    padding: 0 3px;
+  }
+}

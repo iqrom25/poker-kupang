@@ -6,6 +6,7 @@
   import RoundResult from './RoundResult.svelte';
   import boardImage from './images/home-board.webp';
   import GameTable from './GameTable.svelte';
+  import '@dudumain/shared/ui/penalty-game.css';
   import './seven-spades.css';
 
   const BANNER = { image: boardImage, title: 'Mari katong maen!', note: 'Lu jago? Buktikan!' };

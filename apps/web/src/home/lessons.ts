@@ -114,3 +114,46 @@ export const SPADES_LESSONS: Lesson[] = [
     ]
   }
 ];
+
+export const TJ_LESSONS: Lesson[] = [
+  {
+    name: 'Pair',
+    rule: 'Tiga atau empat kartu dengan angka yang sama.',
+    table: '9♠ 9♥',
+    choices: [
+      { cards: '10♠', ok: false, why: 'Gambarnya sama dengan 9♠, tapi butuh 8♠ atau J♠ lagi.' },
+      { cards: '9♦', ok: true, why: 'Tiga kartu 9 sudah menjadi pair.' },
+      { cards: '8♥', ok: false, why: 'Angkanya beda, jadi belum menjadi pair.' }
+    ]
+  },
+  {
+    name: 'Seri',
+    rule: 'Tiga kartu atau lebih yang berurutan dan segambar.',
+    table: '4♥ 5♥',
+    choices: [
+      { cards: '6♥', ok: true, why: '4♥ 5♥ 6♥ berurutan dan segambar.' },
+      { cards: '6♠', ok: false, why: 'Berurutan, tapi gambarnya bukan ♥.' },
+      { cards: '8♥', ok: false, why: 'Segambar, tapi meloncati 6 dan 7.' }
+    ]
+  },
+  {
+    name: 'Kartu A',
+    rule: 'Di seri, A hanya bisa di bawah: A-2-3 boleh, Q-K-A tidak.',
+    table: 'Q♣ K♣',
+    choices: [
+      { cards: 'A♣', ok: false, why: 'Q-K-A bukan seri di TJ. A hanya bisa sebelum 2.' },
+      { cards: '2♣', ok: false, why: 'Seri tidak berputar dari K ke 2.' },
+      { cards: 'J♣', ok: true, why: 'J♣ Q♣ K♣ berurutan dan segambar.' }
+    ]
+  },
+  {
+    name: 'Joker',
+    rule: 'Kartu yang terbuka di meja 5♥, jadi 5♦, 5♣, dan 5♠ adalah joker. Joker bisa menjadi kartu apa saja.',
+    table: '8♠ 10♠',
+    choices: [
+      { cards: '9♥', ok: false, why: 'Angkanya pas, tapi gambarnya bukan ♠.' },
+      { cards: '5♦', ok: true, why: '5♦ joker, jadi bisa mengisi tempat 9♠.' },
+      { cards: 'Q♠', ok: false, why: 'Masih kurang 9♠ dan J♠.' }
+    ]
+  }
+];

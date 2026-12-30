@@ -12,6 +12,7 @@
     "@dudumain/shared": "workspace:*",
     "@dudumain/poker-kupang": "workspace:*",
     "@dudumain/seven-spades": "workspace:*",
+    "@dudumain/tj": "workspace:*",
     "@dudumain/server": "workspace:*"
   },
   "devDependencies": {

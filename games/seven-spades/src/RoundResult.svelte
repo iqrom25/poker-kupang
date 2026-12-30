@@ -28,14 +28,14 @@
   });
 </script>
 
-<ResultDialog {game} {note} class="seven-spades">
+<ResultDialog {game} {note} class="by-penalty">
   {#if v && a}{#each ranking as s (s)}
       <li class={{ winner: places[s] === 1 }}>
         <b>{places[s]}</b>
         <div>
           <img alt="" src={game.portraits([v.seats[s].av])[0]} />
           <p>
-            {game.names(s)}<small class="closed">
+            {game.names(s)}<small class="card-chips">
               <span>Nilai {a.penalties[s]}</span>{#each closedCards(s) as c (c)}<i
                   class={{ red: E.isRed(c) }}
                 >

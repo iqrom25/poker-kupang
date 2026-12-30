@@ -3,7 +3,7 @@
     {
       question: 'Apa itu Dudumain?',
       answer:
-        'Tempat main kartu di browser, sendiri lawan bot atau bareng teman. Sekarang ada Poker Kupang dan 7 Sekop. Permainan kartu lain menyusul.'
+        'Tempat main kartu di browser, sendiri lawan bot atau bareng teman. Sekarang ada Poker Kupang, 7 Sekop, dan TJ. Permainan kartu lain menyusul.'
     },
     {
       question: 'Apakah pakai uang?',
@@ -24,7 +24,7 @@
     {
       question: 'Aturan di tempat kami sedikit beda. Bisa diubah?',
       answer:
-        'Sebagian bisa. Di Pengaturan Poker Kupang kamu bisa menyalakan joker, Hukum 3, atau hukuman juara 4, dan mengatur jumlah ronde, target poin, serta level bot. Di 7 Sekop kamu bisa mengatur jumlah ronde, target poin, dan level bot.'
+        'Sebagian bisa. Di Pengaturan Poker Kupang kamu bisa menyalakan joker, Hukum 3, atau hukuman juara 4, dan mengatur jumlah ronde, target poin, serta level bot. Di 7 Sekop dan TJ kamu bisa mengatur jumlah ronde, target poin, dan level bot. Di TJ kamu juga bisa memilih apakah joker boleh dibuang.'
     }
   ];
 </script>

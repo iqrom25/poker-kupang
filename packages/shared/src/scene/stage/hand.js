@@ -5,17 +5,19 @@ import { V } from './common.js';
 import { listenHand } from './hand-input.js';
 
 const Z = V(0, 0, 1);
+const FRAME_CARD = 54; // bentuk punggung kartu, sedikit dibesarkan menjadi bingkai
 
 // Ukuran kartu dan jarak antar kartu untuk n kartu di layar ini.
-function measure({ width: W, height: H }, n) {
+function measure({ width: W, height: H, smallHand }, n) {
   const phone = W < 640;
-  const rows = phone && n > 7 && H > 560 ? 2 : 1;
+  const twoRows = phone && !smallHand && H > 560;
+  const rows = twoRows && n > 7 ? 2 : 1;
   const per = Math.ceil(n / rows);
   let cw = rows === 2 || phone ? Math.min(W * 0.19, 88) : Math.min(116, H * 0.15);
   cw = Math.min(cw, H * 0.17);
   const step = Math.min(cw * (rows === 2 ? 0.82 : 0.7), (W - 28 - cw) / Math.max(1, per - 1));
   // tinggi tetap selama ronde supaya kamera tidak bergeser. Kalau tinggal satu baris, kartunya naik ke tengah ruang itu
-  const need = phone && H > 560 ? 2 : 1;
+  const need = twoRows ? 2 : 1;
   return { cw, ch: cw * CARD_H, rows, per, step, rowH: cw * 0.82, need };
 }
 
@@ -27,6 +29,7 @@ export function createHand(stage, { onTap, onReorder }) {
   let sel = new Set();
   let playable = null;
   let focus = -1;
+  let marked = new Set();
   let size = {};
 
   function metrics() {
@@ -94,12 +97,22 @@ export function createHand(stage, { onTap, onReorder }) {
       }
     });
   }
-  function set(h, playSet, selected, focusIndex = -1) {
+  // Bingkai emas untuk kartu istimewa, misalnya joker di TJ.
+  const frameMaterial = new THREE.MeshBasicMaterial({ color: 0xf0a51e, toneMapped: false });
+  function addFrame(m) {
+    const frame = new THREE.Mesh(cards.geos[FRAME_CARD], frameMaterial);
+    frame.scale.set(1.1, 1.075, 1);
+    frame.position.z = -0.002;
+    m.add(frame);
+  }
+  // playSet = kartu yang bisa dimainkan (yang lain diredupkan), atau null. markedCards = kartu yang dibingkai.
+  function set(h, playSet, selected, focusIndex = -1, markedCards = new Set()) {
     hand = h;
     input.keep(h);
     playable = playSet;
     sel = selected;
     focus = focusIndex;
+    marked = markedCards;
     for (const [c, m] of meshes) {
       if (!h.includes(c)) {
         hud.remove(m);
@@ -112,6 +125,9 @@ export function createHand(stage, { onTap, onReorder }) {
         m.position.set(stage.width / 2, stage.height * 0.6, 40);
         m.scale.setScalar(size.cw * 0.6 || 40);
         m.userData.fresh = true;
+        if (marked.has(c)) {
+          addFrame(m);
+        }
         hud.add(m);
         meshes.set(c, m);
       }
@@ -134,6 +150,7 @@ export function createHand(stage, { onTap, onReorder }) {
     metrics,
     layout,
     dragging: () => !!input.dragging(),
+    covers: input.covers, // sentuhan ini mengenai kartu tangan
     // Titik 3D yang tampak persis di posisi kartu tangan
     startOf(c) {
       const s = lastPos.get(c);

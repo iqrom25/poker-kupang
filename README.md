@@ -1,6 +1,6 @@
 # Dudumain
 
-Situs untuk beberapa permainan kartu. Halaman depannya memuat pilihan permainan: Poker Kupang (`/poker-kupang`) dan 7 Sekop (`/7-sekop`).
+Situs untuk beberapa permainan kartu. Halaman depannya memuat pilihan permainan: Poker Kupang (`/poker-kupang`), 7 Sekop (`/7-sekop`), dan TJ (`/tj`).
 
 ## Poker Kupang
 
@@ -9,6 +9,10 @@ Game kartu 3D untuk 4 pemain dengan Three.js. Bisa melawan bot, atau bersama tem
 ## 7 Sekop
 
 Permainan menyambung kartu dari angka 7 untuk 4 pemain, dengan meja, bot, dan main bersama yang sama. Juara 1 adalah yang nilai kartu tertutupnya terkecil.
+
+## TJ
+
+Permainan ambil dan buang kartu untuk 4 pemain, dengan meja, bot, dan main bersama yang sama. Yang lebih dulu menyusun 7 kartunya menjadi pair dan seri menjadi juara 1.
 
 ## Hosting di Vercel
 
@@ -51,6 +55,7 @@ Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Sv
 | `apps/web` | Situs Dudumain: halaman depan (`src/routes/+page.svelte`) dan satu halaman untuk tiap permainan |
 | `games/poker-kupang` | Poker Kupang: pengaturan (`config.js`), kombinasi kartu (`combos.js`), jalannya ronde (`engine.js`), bot (`bot.js`, `playout.js`), ruang (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
 | `games/seven-spades` | 7 Sekop, dengan susunan file yang sama |
+| `games/tj` | TJ, dengan susunan file yang sama. Kombinasi kartunya di `combos.js` |
 | `packages/shared` | Yang dipakai semua permainan, lihat tabel di bawah |
 | `packages/server` | Layanan ruang main bersama, tanpa ketergantungan pada Vercel |
 | `api/room.js` | Fungsi Vercel yang menghubungkan layanan itu dengan Redis |
@@ -58,7 +63,7 @@ Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Sv
 | Isi `packages/shared/src` | Kegunaan |
 | --- | --- |
 | `cards`, `avatar` | Dek dan kocokan kartu, pilihan avatar |
-| `room` | Kursi, kepemilikan, batas waktu, obrolan, dan penyaring pengaturan |
+| `room` | Kursi, kepemilikan, batas waktu, obrolan, poin ronde, dan penyaring pengaturan |
 | `client`, `audio` | Sambungan ke server dan simpanan browser, bunyi dan obrolan suara |
 | `scene` | Adegan 3D: `scene.js` menyusun bagian di `stage` (meja, kartu, kamera, lawan), `arena` (tempat main), dan `person` (tokoh) |
 | `ui` | Kerangka halaman (`GamePage.svelte`), pengendalinya (`game-controller.svelte.ts`), dan komponen bersama |
@@ -95,6 +100,17 @@ Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sve
 - Juara ronde diurutkan dari nilai kartu tertutup yang terkecil, lalu mendapat 5, 3, 1, 0 poin (atau 1 poin untuk juara 1 saja), sama seperti Poker Kupang. Nilai yang sama berarti juara dan poin yang sama, dan urutan berikutnya dilewati.
 - Permainan berakhir sesudah sekian ronde, saat ada yang mencapai target poin, atau endless (tanpa poin). Poin terbanyak menang.
 - Lewat batas waktu: satu kartu dimainkan otomatis.
+
+## Aturan TJ
+
+- 7 kartu tiap pemain, 1 kartu dibuka di tengah, dan 23 kartu menjadi tumpukan. Tiga kartu lain yang seangka dengan kartu terbuka menjadi joker. Kartu terbuka tidak bisa diambil.
+- Tiap giliran: ambil 1 kartu dari tumpukan atau dari buangan pemain tepat sebelumnya, lalu buang 1. Kartu yang baru diambil dari buangan tidak bisa langsung dibuang lagi.
+- Pair: 3 atau 4 kartu berangka sama. Seri: minimal 3 kartu berurutan dan segambar. A hanya di bawah (A-2-3). Joker menjadi kartu apa saja, boleh lebih dari satu dalam satu kombinasi.
+- Ronde selesai begitu ketujuh kartu seorang pemain masuk kombinasi sesudah ia membuang, atau langsung kalau 7 kartu awalnya sudah jadi. Kalau tumpukan habis, pengambil terakhir membuang 1 kartu, lalu ronde selesai.
+- Nilai kartu yang tidak masuk kombinasi: A = 1, J/Q/K = 10, joker = 15, lainnya sesuai angka. Susunan terbaik dicari otomatis. Juara diurutkan dari jumlah terkecil, dan nilai yang sama berarti juara yang sama.
+- Pembuka ronde pertama diundi, sesudah itu juara 1 ronde sebelumnya. Kalau juara 1 lebih dari satu, diundi di antara mereka.
+- Pengaturan "Joker boleh dibuang": kalau mati, joker harus disimpan sampai ronde selesai.
+- Poin dan akhir permainan sama seperti 7 Sekop. Lewat batas waktu, langkah itu dijalankan otomatis.
 
 ## Gambar kartu
 

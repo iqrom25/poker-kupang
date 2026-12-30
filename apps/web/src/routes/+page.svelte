@@ -63,7 +63,7 @@
   {@html LEGACY_LINK_SCRIPT}
   <meta
     name="claude:search"
-    content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, yaitu Poker Kupang atau 7 Sekop dalam 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di depan dinding tenun, dengan kartu biru dan hijau untuk kedua permainan."
+    content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, yaitu Poker Kupang, 7 Sekop, atau TJ dalam 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di depan dinding tenun, dengan kartu biru, hijau, dan cokelat untuk ketiga permainan."
   />
   <meta
     name="description"
@@ -115,6 +115,20 @@
       {/snippet}
       {#snippet fan()}
         {#each ['6♠', '7♠', '8♠'] as k (k)}<i style={cardPosition(k)}></i>{/each}
+      {/snippet}
+    </GameCard>
+    <GameCard
+      kind="tj"
+      title="TJ"
+      path="tj"
+      description="Ambil satu, buang satu, sampai 7 kartumu jadi pair dan seri. Awas joker di tangan lawan!"
+    >
+      {#snippet tags()}
+        <li class="hot">Baru</li>
+        <li>Susun kombinasi</li>
+      {/snippet}
+      {#snippet fan()}
+        {#each ['9♦', '9♠', '9♥'] as k (k)}<i style={cardPosition(k)}></i>{/each}
       {/snippet}
     </GameCard>
     <form id="invite" onsubmit={join}>

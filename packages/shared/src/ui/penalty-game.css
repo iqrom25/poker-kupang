@@ -1,0 +1,55 @@
+/* Untuk permainan yang juaranya diurutkan dari nilai kartu terkecil: keterangan di atas tombol, dan isi papan hasil. */
+#round-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+#round-notes:empty {
+  display: none;
+}
+#result.by-penalty li {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+#result.by-penalty li:first-child {
+  background: var(--soft);
+}
+#result.by-penalty li.winner {
+  background: var(--gold);
+}
+#result.by-penalty li p {
+  line-height: 1.3;
+}
+#result.by-penalty li small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+}
+#result.by-penalty li strong {
+  text-align: right;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+#result.by-penalty .card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+}
+#result.by-penalty .card-chips i {
+  font-style: normal;
+  font-weight: 700;
+  background: #fff;
+  border-radius: 5px;
+  padding: 0 5px;
+  color: #17171c;
+}
+#result.by-penalty .card-chips i.red {
+  color: #c2182b;
+}
+@media (max-height: 520px) {
+  #round-notes {
+    grid-column: 1 / -1;
+  }
+}

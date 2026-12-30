@@ -84,6 +84,7 @@ export abstract class GameController<
   protected abstract isWinner(): boolean; // aku pemenang di papan hasil
   abstract tap(c: number): void;
   abstract playSelected(): void;
+  protected tapTable(_from: 'stock' | 'discard') {} // tumpukan atau buangan di meja diketuk
   protected onOtherKey(_e: KeyboardEvent): boolean {
     return false;
   }
@@ -96,7 +97,7 @@ export abstract class GameController<
     if (this.manual) {
       return 'Urut: bebas';
     }
-    return this.sortBy === 'rank' ? 'Urut: nilai' : 'Urut: gambar';
+    return this.sortBy === 'rank' ? `Urut: ${this.info.rankSortName ?? 'nilai'}` : 'Urut: gambar';
   });
   names(i: number) {
     return i === this.v!.me ? 'Kamu' : this.v!.seats[i].name;
@@ -126,8 +127,10 @@ export abstract class GameController<
       const { createScene } = await import('../scene/scene.js');
       this.scene = await createScene(canvas, {
         onTap: (c: number) => this.tap(c),
+        onTableTap: (from: 'stock' | 'discard') => this.tapTable(from),
         arena: this.cfg.arena,
         boardView: !!this.info.boardView,
+        smallHand: !!this.info.smallHand,
         quality: storage.get('gfx', undefined),
         onReorder: (h: number[]) => {
           this.manual = h;

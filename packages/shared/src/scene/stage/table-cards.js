@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CARD_H } from '../card-paper.js';
 import { pileSpots, discardSpots, LEAN } from '../../cards/pile.js';
+import { createStartOf, flat, putAt, relativeTo } from './card-moves.js';
 import { V, calm } from './common.js';
 import { BOARD } from './layout.js';
 
@@ -9,17 +10,6 @@ const TRICK_CARD = 1.9; // ukuran kartu di tumpukan putaran
 
 const DISCARD_CARD = 1.45; // ukuran kartu yang dibuang di awal ronde
 const DISCARD_GAP_MS = 170; // jeda antar kartu yang dibuang
-
-const flat = (a, lean = 0) =>
-  new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + lean, 0, a));
-const facing = (dx, dz) =>
-  new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(dx, dz), 0));
-const putAt = (o, { p, q, s }) => {
-  o.position.copy(p);
-  o.quaternion.copy(q);
-  o.scale.setScalar(s);
-};
-const relativeTo = (me) => (seat) => (seat - me + 4) % 4;
 
 // Letak tiap kartu di satu kolom papan. offset = jarak dari ujung atas kolom, lift = tinggi tambahan di atas meja.
 function openColumn(last) {
@@ -53,14 +43,7 @@ export function createTableCards(stage, hand) {
   Object.assign(ghostMaterial, { transparent: true, opacity: 0.3, depthWrite: false });
   const flip = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI);
 
-  // Tempat berangkat kartu c yang dimainkan pemain di letak r: dari tanganku, atau dari kipas kartunya.
-  function startOf(r, c) {
-    const { dir, fan } = stage.layout;
-    const [dx, dz] = dir[r];
-    return (
-      (r === 0 && hand.startOf(c)) || { p: V(dx * fan, 0.9, dz * fan), q: facing(dx, dz), s: 0.7 }
-    );
-  }
+  const startOf = createStartOf(stage, hand);
 
   // Kartu putaran sebelumnya disapu ke seberang meja.
   function sweep(want) {

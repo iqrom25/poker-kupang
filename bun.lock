@@ -20,6 +20,7 @@
         "@dudumain/server": "workspace:*",
         "@dudumain/seven-spades": "workspace:*",
         "@dudumain/shared": "workspace:*",
+        "@dudumain/tj": "workspace:*",
       },
       "devDependencies": {
         "@sveltejs/adapter-static": "^4.0.2",
@@ -43,6 +44,15 @@
     },
     "games/seven-spades": {
       "name": "@dudumain/seven-spades",
+      "dependencies": {
+        "@dudumain/shared": "workspace:*",
+      },
+      "peerDependencies": {
+        "svelte": "^5",
+      },
+    },
+    "games/tj": {
+      "name": "@dudumain/tj",
       "dependencies": {
         "@dudumain/shared": "workspace:*",
       },
@@ -75,6 +85,8 @@
     "@dudumain/seven-spades": ["@dudumain/seven-spades@workspace:games/seven-spades"],
 
     "@dudumain/shared": ["@dudumain/shared@workspace:packages/shared"],
+
+    "@dudumain/tj": ["@dudumain/tj@workspace:games/tj"],
 
     "@dudumain/web": ["@dudumain/web@workspace:apps/web"],
 

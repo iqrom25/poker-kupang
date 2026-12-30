@@ -51,3 +51,20 @@ export const BOARD = {
   closedAngle: 0.62,
   closedSize: 0.74
 };
+
+// Meja ambil dan buang. spots = letak buangan tiap pemain, dihitung dari sudut pandangku seperti dir.
+export const DRAW_TABLE = {
+  size: 1.6,
+  lean: 0.16,
+  lift: 0.022,
+  stockX: -0.95,
+  openX: 0.95,
+  spots: [
+    [0, 2.75],
+    [-3.1, 0],
+    [0, -2.75],
+    [3.1, 0]
+  ],
+  shownDiscards: 4, // kartu teratas yang digambar di tiap buangan
+  cardsPerLayer: 2 // satu lembar di tumpukan mewakili dua kartu, supaya ringan di HP
+};

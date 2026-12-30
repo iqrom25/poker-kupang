@@ -2,7 +2,12 @@
   import CardRow from './CardRow.svelte';
   import type { Lesson } from './lessons.ts';
 
-  const { lessons, question }: { lessons: Lesson[]; question: string } = $props();
+  interface Props {
+    lessons: Lesson[];
+    question: string;
+    tableTitle?: string;
+  }
+  const { lessons, question, tableTitle = 'Di meja' }: Props = $props();
   let current = $state(0);
   let picked = $state(-1);
   const lesson = $derived(lessons[current]);
@@ -21,7 +26,7 @@
   </div>
   <p class="rule">{lesson.rule}</p>
   <div class="on-table">
-    <h4>Di meja</h4>
+    <h4>{tableTitle}</h4>
     <CardRow cards={lesson.table} />
   </div>
   <div class="in-hand">

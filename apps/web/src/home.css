@@ -8,6 +8,7 @@
   --gold: #f0b93a;
   --kupang: #263b60;
   --spades: #2a5a46;
+  --tj: #7a3b12;
 
   --ground: #fbeed2;
   --band: #f3dfb6;
@@ -172,7 +173,7 @@ section {
   padding-block: calc(26px + clamp(28px, 4.5vh, 48px)) clamp(36px, 6vh, 64px);
   background: url(./images/woven.svg) center top / auto 34px repeat-x;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
 article {
@@ -191,6 +192,15 @@ article {
 }
 article.spades {
   background: var(--spades);
+}
+article.tj {
+  background: var(--tj);
+}
+/* Tiga kartu berjajar: kipasnya pindah ke atas tulisan supaya tulisannya tidak sempit. */
+@media (min-width: 861px) {
+  article {
+    grid-template: 'tags' auto 'fan' auto 'about' 1fr 'play' auto / minmax(0, 1fr);
+  }
 }
 article h2 {
   font-size: clamp(27px, 3.2vw, 38px);
@@ -281,7 +291,7 @@ button:active {
   transform: rotate(var(--r));
   transition: transform 0.2s;
 }
-.spades .card-fan i {
+:is(.spades, .tj) .card-fan i {
   background: url(./images/cards-small.webp) calc(var(--x) * 100% / 7) calc(var(--y) * 100% / 6) /
     800% 700% !important;
 }

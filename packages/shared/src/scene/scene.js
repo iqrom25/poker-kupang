@@ -12,6 +12,7 @@ import { createTurnGlow } from './stage/turn-glow.js';
 import { createCameraRig } from './stage/camera.js';
 import { createHand } from './stage/hand.js';
 import { createTableCards } from './stage/table-cards.js';
+import { createDrawTable } from './stage/draw-table.js';
 import { createSnapshots } from './stage/snapshots.js';
 
 function createRenderer(canvas) {
@@ -27,7 +28,7 @@ function createRenderer(canvas) {
   return renderer;
 }
 // Keadaan yang dipakai bersama oleh semua bagian panggung.
-async function createStage(canvas, boardView) {
+async function createStage(canvas, { boardView, smallHand }) {
   const renderer = createRenderer(canvas);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
   camera.layers.enable(1);
@@ -40,6 +41,7 @@ async function createStage(canvas, boardView) {
     cards: await makeCards(Math.min(8, renderer.capabilities.getMaxAnisotropy())),
     tweens: createTweens(),
     boardView, // meja dilihat dari lebih atas
+    smallHand, // kartu tangan selalu cukup satu baris, juga di HP
     layout: WIDE,
     width: 1,
     height: 1,
@@ -76,9 +78,9 @@ function labelPos({ camera, layout, narrow, width, height }, rel) {
 
 export async function createScene(
   canvas,
-  { onTap, onReorder, arena = 'pantai', boardView = false, quality }
+  { onTap, onTableTap, onReorder, arena = 'pantai', boardView = false, smallHand = false, quality }
 ) {
-  const stage = await createStage(canvas, boardView);
+  const stage = await createStage(canvas, { boardView, smallHand });
   const { renderer, camera, scene, tweens } = stage;
   const hudCamera = new THREE.OrthographicCamera(0, 1, 1, 0, -500, 500);
   const world = createWorld(stage, quality);
@@ -104,6 +106,7 @@ export async function createScene(
   const rig = createCameraRig(stage);
   const hand = createHand(stage, { onTap, onReorder });
   const tableCards = createTableCards(stage, hand);
+  const drawTable = createDrawTable(stage, hand, onTableTap);
   const snapshots = createSnapshots(stage, { frame: () => frame() });
   stage.busy = () => tweens.active() || rig.moving() || hand.dragging();
 
@@ -171,6 +174,11 @@ export async function createScene(
   return {
     setHand: hand.set,
     ...tableCards,
+    ...drawTable,
+    clearTable: () => {
+      tableCards.clearTable();
+      drawTable.clearDrawTable();
+    },
     setCounts: opponents.setCounts,
     setPeople: opponents.setPeople,
     setTurn: glow.setTurn,

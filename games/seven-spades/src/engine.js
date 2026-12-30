@@ -3,8 +3,9 @@ import { SUITS, SUIT_NAMES, rank, suit, isRed, cardLabel } from '@dudumain/share
 import { ARENAS } from '@dudumain/shared/scene/arenas.js';
 import { cleanCfg } from './config.js';
 import { shuffle } from '@dudumain/shared/cards/shuffle.js';
+import { placings, scoreRound } from '@dudumain/shared/room/scoring.js';
 export * from './config.js';
-export { SUITS, SUIT_NAMES, suit, isRed, cardLabel, ARENAS };
+export { SUITS, SUIT_NAMES, suit, isRed, cardLabel, ARENAS, placings };
 
 // Nilai kartu di susunan: 2 sampai K = 2..13, dan A = 14. A adalah kartu penutup: turun di bawah 2 atau di atas K.
 export const cardValue = (c) => (rank(c) === 15 ? 2 : rank(c));
@@ -191,24 +192,11 @@ export function play(S, seat, m) {
   }
   return finishRound(S, null);
 }
-// Urutan dari angka terkecil. Angka yang sama berarti juara yang sama, dan urutan sesudahnya dilewati: 1, 1, 3, 4.
-export const placings = (p) => p.map((x) => 1 + p.filter((y) => y < x).length);
 function finishRound(S, cleanSeat) {
   // cleanSeat = kursi yang menghabiskan kartu tanpa menutup, atau null
-  const c = S.cfg;
   const totals = S.hands.map((h, s) => totalPenalty([...h, ...S.closed[s]], S.board.aceSide));
   const places = placings(totals);
-  const earned = places.map((j) => (c.points === 'win' ? [1, 0, 0, 0] : [5, 3, 1, 0])[j - 1]); // juara yang sama mendapat poin yang sama
-  S.result = { cleanSeat, penalties: totals, places, earned };
-  if (c.end !== 'endless') {
-    S.scores = S.scores.map((x, i) => x + earned[i]);
-  }
-  S.wins = S.wins.map((x, i) => x + (places[i] === 1 ? 1 : 0));
-  S.phase =
-    (c.end === 'rounds' && S.round >= c.rounds) ||
-    (c.end === 'points' && Math.max(...S.scores) >= c.target)
-      ? 'over'
-      : 'end';
+  S.result = { cleanSeat, penalties: totals, places, earned: scoreRound(S, places) };
   return { ok: true };
 }
 

@@ -122,6 +122,7 @@ export function listenHand(canvas, { stage, cards, meshOf, size, slot, layout, o
 
   return {
     hovered: () => hovered,
+    covers: (e) => hit(e) >= 0,
     dragging: () => (press?.moved ? press : null),
     // Kartu yang sedang dipegang sudah tidak ada di tangan: lepaskan.
     keep(h) {

@@ -18,6 +18,7 @@
   <nav aria-label="Tautan bawah">
     <a href="./poker-kupang" data-sveltekit-reload>Poker Kupang</a>
     <a href="./7-sekop" data-sveltekit-reload>7 Sekop</a>
+    <a href="./tj" data-sveltekit-reload>TJ</a>
     <a href="#how-to-play">Cara main</a>
   </nav>
   <p class="made">© 2026 Dudumain. Dibuat dengan ♥.</p>

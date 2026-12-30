@@ -1,22 +1,29 @@
 <script lang="ts">
   import CardRow from './CardRow.svelte';
   import PracticeTable from './PracticeTable.svelte';
-  import { KUPANG_LESSONS, SPADES_LESSONS } from './lessons.ts';
+  import { KUPANG_LESSONS, SPADES_LESSONS, TJ_LESSONS } from './lessons.ts';
 
-  const SPADES_HASH = '#how-to-play-7-sekop';
+  type GameName = 'kupang' | 'spades' | 'tj';
+  const LINKS: Record<string, GameName> = {
+    '#how-to-play-7-sekop': 'spades',
+    '#how-to-play-tj': 'tj'
+  };
   const PENALTIES = [
     ['7♦', '100'],
     ['8♦', '80'],
     ['6♦', '60'],
     ['3♦', '3']
   ];
-  let game = $state<'kupang' | 'spades'>('kupang');
+  const TJ_PENALTIES = [
+    ['A♠', '1'],
+    ['7♥', '7'],
+    ['K♣', '10']
+  ];
+  let game = $state<GameName>('kupang');
   function followHash() {
-    if (location.hash === SPADES_HASH) {
-      game = 'spades';
-    }
+    game = LINKS[location.hash] ?? game;
   }
-  // Alamat halaman hanya bisa dibaca di browser: link lama ke cara main 7 Sekop membuka tab-nya.
+  // Alamat halaman hanya bisa dibaca di browser: link ke cara main sebuah permainan membuka tab-nya.
   $effect(followHash);
 </script>
 
@@ -36,6 +43,14 @@
       onclick={() => (game = 'spades')}
     >
       7 Sekop
+    </button>
+    <button
+      id="how-to-play-tj"
+      class="tj"
+      aria-pressed={game === 'tj'}
+      onclick={() => (game = 'tj')}
+    >
+      TJ
     </button>
   </div>
 
@@ -74,6 +89,34 @@
     </div>
     <p>
       Habis tanpa pernah menutup kartu? Ronde langsung berakhir, dan sisa kartu lawan ikut dihitung.
+    </p>
+  </div>
+
+  <div class="lesson tj" hidden={game !== 'tj'}>
+    <h3>Susun 7 kartu jadi kombinasi</h3>
+    <p>
+      Tiap pemain memegang 7 kartu. Saat giliranmu, ambil satu dari tumpukan atau dari buangan
+      pemain sebelum kamu, lalu buang satu.
+    </p>
+    <PracticeTable
+      lessons={TJ_LESSONS}
+      question="Kartu mana yang melengkapi?"
+      tableTitle="Di tanganmu"
+    />
+    <div class="penalties">
+      <h4>Nilai kartu yang belum jadi</h4>
+      <ul>
+        {#each TJ_PENALTIES as [card, value] (card)}
+          <li><CardRow cards={card} /><b>{value}</b></li>
+        {/each}
+      </ul>
+      <p>
+        J, Q, dan K bernilai 10. Joker yang tidak terpakai bernilai 15. Kartu lain sesuai angkanya.
+      </p>
+    </div>
+    <p>
+      Ketujuh kartumu jadi semua? Kamu langsung juara 1. Kalau tumpukan habis lebih dulu, jumlah
+      nilai terkecil yang juara.
     </p>
   </div>
 </section>
