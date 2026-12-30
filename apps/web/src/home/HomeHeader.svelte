@@ -29,7 +29,7 @@
 </div>
 <header>
   <h1>Dudumaen</h1>
-  <p>Duduk dulu, baru main kartu.</p>
+  <p>Duduk dolo, baru maen kartu.</p>
   <div id="people" aria-hidden="true">
     {#each PEOPLE as src (src)}<img {src} alt="" />{/each}
   </div>
