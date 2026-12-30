@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 const VERTEX =
   'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const BLUR = '.0032'; // jari-jari kabur terbesar dibanding tinggi gambar. Kecil saja, supaya tempatnya tetap dikenali
 const LEVELS = 5; // berapa kali gambar diperkecil untuk pendar
 
 // Mengecilkan gambar setengah ukuran. Nilai yang sangat terang dibatasi supaya kilau kecil tidak berkedip.
@@ -13,7 +14,7 @@ const SPREAD = `varying vec2 vUv; uniform sampler2D image; uniform vec2 px;
   void main() { vec3 s = vec3(0.0); for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { float k = (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0); s += texture2D(image, vUv + vec2(i, j) * px).rgb * k; } gl_FragColor = vec4(s / 16.0, .5); }`;
 // Seberapa buram titik di jarak tertentu: 0 sampai batas fokus, 1 di latar jauh.
 const FOCUS = `uniform sampler2D depth; uniform vec2 nf; uniform float focus;
-  float blurAt(vec2 u) { float z = nf.x * nf.y / (nf.y - texture2D(depth, u).r * (nf.y - nf.x)); return smoothstep(focus, focus * 2.4, z); }`;
+  float blurAt(vec2 u) { float z = nf.x * nf.y / (nf.y - texture2D(depth, u).r * (nf.y - nf.x)); return smoothstep(focus, focus * 4.0, z); }`;
 // Bokeh: contoh disebar di cakram sebesar kaburnya. Contoh yang tajam diabaikan, supaya tokoh di depan tidak ikut melebar ke latar.
 const BOKEH = `varying vec2 vUv; uniform sampler2D image; uniform vec2 px; uniform int taps; ${FOCUS}
   void main() {
@@ -22,7 +23,7 @@ const BOKEH = `varying vec2 vUv; uniform sampler2D image; uniform vec2 px; unifo
     if (here > 0.0) for (int i = 0; i < 24; i++) {
       if (i >= taps) break;
       float r = sqrt((float(i) + .5) / float(taps)), t = float(i) * 2.39996 + turn;
-      vec2 u = vUv + vec2(cos(t), sin(t)) * r * here * 7.0 * px;
+      vec2 u = vUv + vec2(cos(t), sin(t)) * r * here * ${BLUR} / px.y * px;
       vec3 c = min(texture2D(image, u).rgb, vec3(5.0)); float k = blurAt(u) * (1.0 + min(3.0, dot(c, vec3(.3))));
       s += c * k; w += k;
     }
