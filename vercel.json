@@ -4,5 +4,6 @@
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bun run verify && bun run build",
   "outputDirectory": "apps/web/build",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [{ "source": "/kupang", "destination": "/poker-kupang", "permanent": true }]
 }

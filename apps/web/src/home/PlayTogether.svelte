@@ -45,7 +45,7 @@
   </ol>
   <div class="closing">
     <p>Sambil main, kalian bisa kirim chat dan emot, atau menyalakan mic untuk ngobrol.</p>
-    <a class="main" href="./kupang" data-sveltekit-reload>Buka Poker Kupang</a>
+    <a class="main" href="./poker-kupang" data-sveltekit-reload>Buka Poker Kupang</a>
     <a class="main" href="./7-sekop" data-sveltekit-reload>Buka 7 Sekop</a>
   </div>
 </section>

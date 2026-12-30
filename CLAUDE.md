@@ -34,7 +34,7 @@ Berlaku untuk semua perubahan kode di repo ini. `bun run verify` harus lulus seb
 
 Situs sudah live. Nama-nama ini tersimpan di browser pemain, di Redis, atau di link yang sudah dibagikan:
 
-- Alamat `/kupang`, `/7-sekop`, `/api/room`, link undangan `#KODE`, dan pengalihan `/#KODE`.
+- Alamat `/poker-kupang`, `/7-sekop`, pengalihan `/kupang` ke `/poker-kupang` (di `vercel.json`), `/api/room`, link undangan `#KODE`, dan pengalihan `/#KODE`.
 - Kunci simpanan browser `pk.*` dan `pk.7sekop.*`, serta awalan Redis `pk:`.
 - Nilai `kupang`, `sekop`, dan id arena `pantai`, `sekolah`, `ronda`, `teras`.
 - Field keadaan ruang (`S`), tampilan pemain (`View`), dan perintah ke server (`a`, `cek`, `close`, dan seterusnya).

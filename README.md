@@ -1,6 +1,6 @@
 # Dudumain
 
-Situs untuk beberapa permainan kartu. Halaman depannya memuat pilihan permainan: Poker Kupang (`/kupang`) dan 7 Sekop (`/7-sekop`).
+Situs untuk beberapa permainan kartu. Halaman depannya memuat pilihan permainan: Poker Kupang (`/poker-kupang`) dan 7 Sekop (`/7-sekop`).
 
 ## Poker Kupang
 

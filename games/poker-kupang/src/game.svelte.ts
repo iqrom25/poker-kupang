@@ -33,7 +33,7 @@ export class Game extends GameController<Cfg, View> {
     super({
       id: 'kupang',
       title: 'Poker Kupang',
-      path: 'kupang',
+      path: 'poker-kupang',
       storagePrefix: '',
       Room,
       cleanCfg: E.cleanCfg

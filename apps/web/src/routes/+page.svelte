@@ -24,7 +24,7 @@
   const LEGACY_LINK_SCRIPT = `<script>{
     const section = ${JSON.stringify(OLD_SECTIONS)}[location.hash];
     if (section) location.replace(section);
-    else if (/^#[a-z0-9]{5}$/i.test(location.hash)) location.replace('./kupang' + location.hash);
+    else if (/^#[a-z0-9]{5}$/i.test(location.hash)) location.replace('./poker-kupang' + location.hash);
   }<\/script>`;
 
   let code = $state('');
@@ -83,11 +83,11 @@
 <HomeHeader />
 <main>
   <section id="main">
-    <!-- Permainan baru: tambah satu <GameCard> di sini, dengan halamannya sendiri seperti routes/kupang. Alamatnya dicatat di packages/shared/src/client/pages.js -->
+    <!-- Permainan baru: tambah satu <GameCard> di sini, dengan halamannya sendiri seperti routes/poker-kupang. Alamatnya dicatat di packages/shared/src/client/pages.js -->
     <GameCard
       kind="kupang"
       title="Poker Kupang"
-      path="kupang"
+      path="poker-kupang"
       description="Habiskan kartumu lebih dulu dari 3 lawan. Main berempat, kursi kosong otomatis diisi bot."
     >
       {#snippet tags()}

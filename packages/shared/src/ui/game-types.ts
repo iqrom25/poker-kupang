@@ -40,7 +40,7 @@ export type Scene = Awaited<ReturnType<(typeof import('../scene/scene.js'))['cre
 export type Info = {
   id: string;
   title: string;
-  path: string; // id: nama permainan di server, path: alamat halamannya, misalnya 'kupang'
+  path: string; // id: nama permainan di server, path: alamat halamannya, misalnya 'poker-kupang'
   storagePrefix: string; // awalan simpanan di browser, supaya pengaturan dan permainan tersimpan tiap permainan tidak tertukar
   defaultSort?: 'rank' | 'suit'; // urutan kartu bawaan
   boardView?: boolean; // meja dilihat dari lebih atas, untuk kartu yang disusun berjajar

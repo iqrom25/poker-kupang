@@ -16,7 +16,7 @@
     <p>Game kartu gratis, tanpa uang, tanpa taruhan.</p>
   </div>
   <nav aria-label="Tautan bawah">
-    <a href="./kupang" data-sveltekit-reload>Poker Kupang</a>
+    <a href="./poker-kupang" data-sveltekit-reload>Poker Kupang</a>
     <a href="./7-sekop" data-sveltekit-reload>7 Sekop</a>
     <a href="#how-to-play">Cara main</a>
   </nav>
