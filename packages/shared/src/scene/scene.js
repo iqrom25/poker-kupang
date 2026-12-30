@@ -147,9 +147,10 @@ export async function createScene(
     const t = now / 1000;
     last = now;
     rig.step(dt, t);
+    // Tanpa animasi, waktu arena berhenti, tapi atapnya tetap disembunyikan kalau kamera di atasnya.
+    stage.arena.update(calm.matches ? 0 : t, camera.position);
     if (!calm.matches) {
       shared.gfxTime.value = t;
-      stage.arena.update(t, camera.position);
       opponents.animate(t, glow.turn());
       glow.animate(t);
     }
