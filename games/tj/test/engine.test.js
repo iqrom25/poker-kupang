@@ -189,6 +189,34 @@ const JUNK = [
   assert.equal(discardJoker({ discardJoker: false }), 'Joker tidak boleh dibuang.');
 }
 {
+  // hafalkan joker: terlihat dulu, lalu ditutup sampai ronde selesai
+  const S = E.newMatch({ hideJoker: true, discardJoker: false }, seats);
+  do {
+    E.deal(S);
+  } while (S.phase !== 'peek');
+  assert.equal(E.publicView(S).open, S.open);
+  assert(E.draw(S, S.turn, 'stock').err);
+  E.closeJoker(S);
+  assert.equal(E.publicView(S).open, null);
+  // tidak ada tanda joker dari tampilan pemain, dan kombinasi tanpa joker tetap terbaca
+  assert.deepEqual(E.jokersOf(null), []);
+  assert.equal(E.isJoker(k('3♥'), null), false);
+  assert.equal(E.arrange(kk('4♥ 5♥ 6♥ K♠'), null).total, 10);
+  Object.assign(S, {
+    turn: 0,
+    open: k('5♥'),
+    hands: ['5♣ 9♦ 7♠ 3♥ A♣ J♦ 8♥', ...JUNK.slice(1)].map(kk)
+  });
+  S.stock = kk('Q♥ 2♥ 10♥ K♥');
+  E.draw(S, 0, 'stock');
+  assert(E.discard(S, 0, k('5♣')).ok); // ditolak berarti membocorkan joker
+  // sesudah ronde selesai kartunya dibuka lagi
+  S.stock = [];
+  E.draw(S, 1, 'discard');
+  E.discard(S, 1, k('K♦'));
+  assert.equal(S.result.reason === 'stock' && E.publicView(S).open, k('5♥'));
+}
+{
   // tujuh kartu jadi sesudah membuang: ronde selesai, yang lain diurutkan dari sisa terkecil
   const S = setup(
     [

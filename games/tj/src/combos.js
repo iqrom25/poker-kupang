@@ -1,5 +1,6 @@
 // Kombinasi TJ: pair (3 atau 4 kartu berangka sama) dan seri (3 kartu atau lebih berurutan, satu gambar).
 // Joker = kartu yang angkanya sama dengan kartu terbuka di meja (open). Joker boleh menjadi kartu apa saja.
+// open = null: jokernya sedang ditutup, jadi tidak ada kartu yang dianggap joker.
 import { rank, suit } from '@dudumain/shared/cards/deck.js';
 
 // A = 1, jadi A-2-3 adalah seri sedangkan Q-K-A bukan.
@@ -9,9 +10,11 @@ export const cardOf = (value, s) => (value <= 2 ? value + 10 : value - 3) * 4 + 
 
 export const HIGHEST_VALUE = 13;
 export const JOKER_PENALTY = 15;
-export const isJoker = (c, open) => cardValue(c) === cardValue(open);
+export const isJoker = (c, open) => open !== null && cardValue(c) === cardValue(open);
 export const jokersOf = (open) =>
-  [0, 1, 2, 3].map((s) => cardOf(cardValue(open), s)).filter((c) => c !== open);
+  open === null
+    ? []
+    : [0, 1, 2, 3].map((s) => cardOf(cardValue(open), s)).filter((c) => c !== open);
 // Nilai kartu yang tidak masuk kombinasi.
 export const penalty = (c, open) => (isJoker(c, open) ? JOKER_PENALTY : Math.min(10, cardValue(c)));
 

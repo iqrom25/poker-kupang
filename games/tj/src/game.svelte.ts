@@ -9,6 +9,7 @@ import { say, type Status } from '@dudumain/shared/ui/game-types.ts';
 import type { Cfg, Source, View } from './types.ts';
 
 const SUIT_ORDER = [1, 0, 3, 2]; // ♣ ♦ ♠ ♥, supaya merah dan hitam berselang
+const PEEK_SECONDS = 5; // ruang memberi sedikit lebih lama, supaya semua pemain kebagian 5 detik penuh
 const ROUND_END_TEXT = {
   complete: 'berhasil menyusun 7 kartu!',
   dealt: 'langsung jadi dari kartu awal!'
@@ -34,6 +35,7 @@ export class Game extends GameController<Cfg, View> {
   awaitingMe = $derived(this.v?.phase === 'play' && this.v.turn === this.v.me);
   mustDraw = $derived(this.awaitingMe && this.v!.step === 'draw');
   mustDiscard = $derived(this.awaitingMe && this.v!.step === 'discard');
+  jokerHidden = $derived(this.v?.phase === 'play' && this.v.open === null); // jokernya sudah ditutup dan harus dihafal
   offer = $derived(this.mustDraw ? E.offeredCard(this.v!) : undefined); // buangan yang boleh kuambil
   jokers = $derived(this.v && this.v.phase !== 'lobby' ? E.jokersOf(this.v.open) : []);
   sorted = $derived.by(() => {
@@ -53,7 +55,9 @@ export class Game extends GameController<Cfg, View> {
     const kept = this.mustDiscard ? v.hand.filter((c) => c !== this.selected) : v.hand;
     return E.arrange(kept, v.open).total;
   });
-  winning = $derived(this.mustDiscard && this.selected !== undefined && this.myPenalty === 0);
+  winning = $derived(
+    this.mustDiscard && !this.jokerHidden && this.selected !== undefined && this.myPenalty === 0
+  );
   status = $derived.by((): Status => {
     const v = this.v;
     if (!v || v.phase === 'lobby') {
@@ -61,6 +65,9 @@ export class Game extends GameController<Cfg, View> {
     }
     if (this.notices.warning) {
       return say(this.notices.warning, 'warn');
+    }
+    if (v.phase === 'peek') {
+      return say('Hafalkan jokernya!', 'mine');
     }
     if (v.phase !== 'play') {
       return say('Ronde selesai');
@@ -95,6 +102,12 @@ export class Game extends GameController<Cfg, View> {
   }
 
   // ---------- keadaan baru dari ruang ----------
+  protected hasDeadline(v: View) {
+    return v.phase === 'peek' || super.hasDeadline(v);
+  }
+  protected longestCountdown() {
+    return this.v?.phase === 'peek' ? PEEK_SECONDS : Infinity;
+  }
   protected announce(old: View | null, v: View) {
     const sameRound = old?.round === v.round;
     if (v.last && sameRound) {

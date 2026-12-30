@@ -34,12 +34,15 @@
     <div id="round-notes">
       {#if v}
         <p id="joker-note">
-          Joker {#each game.jokers as c (c)}<b class={{ red: E.isRed(c) }}>
+          {game.jokerHidden ? 'Joker ditutup' : 'Joker'}
+          {#each game.jokers as c (c)}<b class={{ red: E.isRed(c) }}>
               {E.cardLabel(c)}
             </b>{/each}
         </p>
         <p id="stock-note">Tumpukan {v.stockCount}</p>
-        <p id="my-penalty">Nilai sisa <b>{game.myPenalty}</b></p>
+        {#if !game.jokerHidden}
+          <p id="my-penalty">Nilai sisa <b>{game.myPenalty}</b></p>
+        {/if}
       {/if}
     </div>
     <TurnStatus {game} count={v?.hand.length ?? 0} />
@@ -50,7 +53,7 @@
       <button
         id="hint"
         class="quiet"
-        hidden={!v?.cfg.hint}
+        hidden={!v?.cfg.hint || v.cfg.hideJoker}
         disabled={!game.awaitingMe}
         onclick={() => game.suggest()}
       >

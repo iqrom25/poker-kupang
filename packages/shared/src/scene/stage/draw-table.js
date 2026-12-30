@@ -7,6 +7,7 @@ import { DRAW_TABLE } from './layout.js';
 
 const GLOW_CARD = 54; // bentuk punggung kartu, dipakai sebagai bingkai bercahaya
 const FLY_MS = 420;
+const FLIP = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI);
 
 export function createDrawTable(stage, hand, onTap) {
   const { scene, cards, tweens } = stage;
@@ -76,6 +77,29 @@ export function createDrawTable(stage, hand, onTap) {
     }
     stockCount = count;
   }
+  // Kartu penentu joker. open = null: ditutup. Kartunya dibalik di tempat.
+  function drawOpen(open) {
+    const faceUp = spotAt(openX, 0, 0);
+    const faceDown = { ...faceUp, q: faceUp.q.clone().multiply(FLIP) };
+    const target = open === null ? faceDown : faceUp;
+    let o = onTable.get('open');
+    if (o && open !== null && o.userData.card !== open) {
+      // Tadi belum tahu kartunya, karena masuk saat sudah ditutup.
+      remove('open');
+      o = add('open', open, faceDown);
+    } else if (!o) {
+      o = open === null ? add('open', -1, faceUp) : add('open', open, target);
+      o.userData.card = open;
+      o.userData.shown = open !== null;
+      return;
+    }
+    const shown = open !== null;
+    if (o.userData.shown !== shown) {
+      tweens.start(o, target, FLY_MS, { arc: 1 });
+    }
+    o.userData.shown = shown;
+    o.userData.card = open ?? o.userData.card;
+  }
   function drawDiscards(discards, relOf, by) {
     const want = new Set();
     discards.forEach((pile, seat) => {
@@ -107,14 +131,12 @@ export function createDrawTable(stage, hand, onTap) {
       }
     }
   }
-  // stock = sisa tumpukan, open = kartu terbuka, discards = buangan tiap kursi, by = kursi yang baru melangkah atau -1.
+  // stock = sisa tumpukan, open = kartu terbuka atau null kalau ditutup, discards = buangan tiap kursi, by = kursi yang baru melangkah atau -1.
   function setDrawTable({ stock, open, discards, by, me }) {
     const relOf = relativeTo(me);
     const mover = by < 0 ? -1 : relOf(by);
     drawStock(stock, mover);
-    if (!onTable.has('open')) {
-      add('open', open, spotAt(openX, 0, 0));
-    }
+    drawOpen(open);
     drawDiscards(discards, relOf, mover);
     stage.stale = Math.max(stage.stale, 1);
   }

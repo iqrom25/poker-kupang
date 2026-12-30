@@ -200,7 +200,13 @@ export abstract class GameController<
   #countdown() {
     const n =
       this.v && this.#deadline
-        ? Math.max(0, Math.ceil((this.#deadline - performance.now()) / 1000))
+        ? Math.max(
+            0,
+            Math.min(
+              this.longestCountdown(),
+              Math.ceil((this.#deadline - performance.now()) / 1000)
+            )
+          )
         : null;
     if (n === this.secondsLeft) {
       return;
@@ -209,6 +215,9 @@ export abstract class GameController<
     if (n !== null && n > 0 && n <= 5 && this.awaitingMe) {
       this.playSound('tick');
     }
+  }
+  protected longestCountdown() {
+    return Infinity; // angka terbesar yang ditampilkan di hitung mundur
   }
   // hitung mundur ditampilkan
   protected hasDeadline(v: V): boolean {

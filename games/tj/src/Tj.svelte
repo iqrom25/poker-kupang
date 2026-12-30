@@ -12,7 +12,12 @@
   const BANNER = { image: boardImage, title: 'Mari katong maen!', note: 'Lu jago? Buktikan!' };
   const game = new Game();
   const c = $derived(game.cfg);
-  const hiddenOpts = $derived({ rounds: c.end !== 'rounds', target: c.end !== 'points' });
+  const hiddenOpts = $derived({
+    rounds: c.end !== 'rounds',
+    target: c.end !== 'points',
+    discardJoker: c.hideJoker,
+    hint: c.hideJoker
+  });
 </script>
 
 <GamePage {game} rules={RULES_HTML} opts={OPTS} limits={LIMITS} {hiddenOpts} banner={BANNER}>

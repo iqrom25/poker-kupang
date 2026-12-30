@@ -29,7 +29,6 @@ export function createHand(stage, { onTap, onReorder }) {
   let sel = new Set();
   let playable = null;
   let focus = -1;
-  let marked = new Set();
   let size = {};
 
   function metrics() {
@@ -104,6 +103,16 @@ export function createHand(stage, { onTap, onReorder }) {
     frame.scale.set(1.1, 1.075, 1);
     frame.position.z = -0.002;
     m.add(frame);
+    m.userData.frame = frame;
+  }
+  // Bingkai bisa hilang di tengah ronde, misalnya saat joker ditutup.
+  function updateFrame(m, on) {
+    if (on && !m.userData.frame) {
+      addFrame(m);
+    } else if (!on && m.userData.frame) {
+      m.remove(m.userData.frame);
+      m.userData.frame = null;
+    }
   }
   // playSet = kartu yang bisa dimainkan (yang lain diredupkan), atau null. markedCards = kartu yang dibingkai.
   function set(h, playSet, selected, focusIndex = -1, markedCards = new Set()) {
@@ -112,7 +121,6 @@ export function createHand(stage, { onTap, onReorder }) {
     playable = playSet;
     sel = selected;
     focus = focusIndex;
-    marked = markedCards;
     for (const [c, m] of meshes) {
       if (!h.includes(c)) {
         hud.remove(m);
@@ -125,12 +133,10 @@ export function createHand(stage, { onTap, onReorder }) {
         m.position.set(stage.width / 2, stage.height * 0.6, 40);
         m.scale.setScalar(size.cw * 0.6 || 40);
         m.userData.fresh = true;
-        if (marked.has(c)) {
-          addFrame(m);
-        }
         hud.add(m);
         meshes.set(c, m);
       }
+      updateFrame(meshes.get(c), markedCards.has(c));
     }
     layout();
   }

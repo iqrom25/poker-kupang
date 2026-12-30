@@ -5,6 +5,7 @@ export type Source = 'stock' | 'discard';
 export type Cfg = {
   arena: string;
   discardJoker: boolean;
+  hideJoker: boolean;
   hint: boolean;
   bot: string;
   points: string;
@@ -15,7 +16,7 @@ export type Cfg = {
 };
 export type View = BaseView<Cfg> & {
   step: 'draw' | 'discard';
-  open: number;
+  open: number | null; // null selama jokernya ditutup
   discards: number[][];
   stockCount: number;
   drawn: { c: number; from: Source } | null;

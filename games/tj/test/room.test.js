@@ -90,4 +90,28 @@ for (;;) {
   assert.equal(room.S.hands[0].length, 8);
   assert.equal(room.due, t + 60000);
 }
+{
+  // hafalkan joker: dibuka sebentar untuk semua, tetap sesuai jadwal walau ada yang masuk, lalu hilang dari tampilan
+  let t = 5000;
+  const room = R.createRoom({
+    cfg: { hideJoker: true },
+    name: 'A',
+    token: 'a',
+    code: 'AAAAA',
+    now: t
+  });
+  do {
+    R.act(room, 0, { a: 'reset' }, t);
+    R.act(room, 0, { a: 'next' }, t);
+  } while (room.S.phase !== 'peek');
+  assert.equal(room.due, t + R.PEEK_MS);
+  assert.equal(R.view(room, 0, t).open, room.S.open);
+  R.join(room, 'B', 'b', t + 2000);
+  assert.equal(room.due, t + R.PEEK_MS);
+  t = room.due;
+  assert(R.tick(room, t));
+  assert.equal(room.S.phase, 'play');
+  assert.equal(R.view(room, 0, t).open, null);
+  assert.equal(R.view(room, 1, t).open, null);
+}
 console.log(`OK: TJ main bersama 4 orang, ${rounds} ronde, ${moves} langkah.`);

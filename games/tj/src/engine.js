@@ -34,6 +34,7 @@ const emptyTable = () => ({
   known: [[], [], [], []], // kartu yang semua orang tahu ada di tangan tiap pemain, karena diambil dari buangan
   step: 'draw', // 'draw': harus mengambil kartu | 'discard': harus membuang kartu
   drawn: null, // kartu yang baru diambil: { c, from: 'stock' | 'discard' }
+  until: null, // batas akhir fase 'peek', diisi oleh ruang
   result: null,
   last: null
 });
@@ -52,13 +53,22 @@ export function deal(S) {
   S.open = deck.pop();
   S.stock = deck;
   S.turn = starter;
-  S.phase = 'play';
+  S.phase = S.cfg.hideJoker ? 'peek' : 'play'; // 'peek': semua pemain melihat jokernya dulu, belum ada yang boleh jalan
   S.seq++;
   // 7 kartu awal yang langsung jadi menang saat itu juga
   if (S.hands.some((hand) => isComplete(hand, S.open))) {
     finishRound(S, 'dealt');
   }
 }
+
+// Joker sudah cukup lama terlihat: kartunya ditutup dan permainan dimulai.
+export function closeJoker(S) {
+  S.phase = 'play';
+  S.until = null;
+  S.seq++;
+  return { ok: true };
+}
+const jokerHidden = (S) => S.cfg.hideJoker && S.phase === 'play';
 
 // Buangan yang boleh diambil pemain yang sedang giliran: hanya yang terbaru dari pemain tepat sebelumnya. undefined kalau belum ada.
 export const offeredCard = (t) => t.discards[previousSeat(t.turn)].at(-1);
@@ -89,6 +99,9 @@ export function draw(S, seat, from) {
   return { ok: true };
 }
 
+// Saat joker harus dihafal, membuangnya selalu boleh. Kalau ditolak, penolakannya membocorkan kartu mana yang joker.
+export const canDiscardJoker = (cfg) => cfg.discardJoker || cfg.hideJoker;
+
 // Alasan kartu c tidak boleh dibuang, atau null. t = keadaan S atau tampilan pemain.
 export function discardError(t, hand, c) {
   if (!hand.includes(c)) {
@@ -97,7 +110,7 @@ export function discardError(t, hand, c) {
   if (t.drawn?.from === 'discard' && t.drawn.c === c) {
     return 'Kartu yang baru diambil dari buangan tidak bisa langsung dibuang lagi.';
   }
-  if (!t.cfg.discardJoker && isJoker(c, t.open)) {
+  if (!canDiscardJoker(t.cfg) && isJoker(c, t.open)) {
     return 'Joker tidak boleh dibuang.';
   }
   return null;
@@ -153,7 +166,7 @@ export function publicView(S) {
     seq: S.seq,
     turn: S.turn,
     step: S.step,
-    open: S.open,
+    open: jokerHidden(S) ? null : S.open,
     discards: S.discards,
     stockCount: S.stock.length,
     last: S.last,

@@ -6,9 +6,15 @@ import { createRoomModule, isAuto } from '@dudumain/shared/room/room.js';
 // Bot mengambil lalu membuang, dengan jeda supaya kedua geraknya sempat terlihat.
 const BOT_MS = { draw: 900, discard: 1100 };
 const BOT_EXTRA_MS = 500;
+// Lama joker terlihat kalau harus dihafal: 5 detik, ditambah waktu sampai kartunya tampil di layar semua pemain.
+export const PEEK_MS = 6500;
 
 function autoDelay(room, now, limit) {
   const { S } = room;
+  if (S.phase === 'peek') {
+    S.until ??= now + PEEK_MS; // tetap walau ada pemain yang datang atau pergi
+    return Math.max(1, S.until - now);
+  }
   if (S.phase !== 'play') {
     return null;
   }
@@ -41,6 +47,9 @@ function gameMove(S, seat, m) {
 }
 // Bot, pemain yang terputus, dan pemain yang kehabisan waktu.
 function autoPlay({ S }) {
+  if (S.phase === 'peek') {
+    return E.closeJoker(S);
+  }
   const s = S.seats[S.turn];
   const level = s.bot ? S.cfg.bot : 'medium';
   return gameMove(S, S.turn, chooseMove(turnInfo(S), S.hands[S.turn], level));

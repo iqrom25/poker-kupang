@@ -5,6 +5,7 @@ import { createConfigCleaner } from '@dudumain/shared/room/clean-config.js';
 export const DEFAULT_CFG = {
   arena: 'pantai', // latar tempat main, tidak mengubah aturan
   discardJoker: true, // joker boleh dibuang, dan pemain berikutnya boleh mengambilnya
+  hideJoker: false, // joker hanya terlihat di awal ronde, lalu ditutup dan harus dihafal
   hint: false, // tombol Saran yang memilihkan langkah
   bot: 'medium', // kepintaran bot: easy, medium, hard
   points: 'rank', // 'win': juara 1 = 1 poin | 'rank': 5-3-1-0
@@ -16,6 +17,7 @@ export const DEFAULT_CFG = {
 const CHOICES = {
   arena: ARENAS.map((a) => a[0]),
   discardJoker: [true, false],
+  hideJoker: [true, false],
   hint: [true, false],
   bot: ['easy', 'medium', 'hard'],
   points: ['win', 'rank'],
