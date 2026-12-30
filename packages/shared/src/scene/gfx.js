@@ -67,7 +67,10 @@ export const shared = {
   gfxTime: { value: 0 },
   gfxMirror: { value: null },
   gfxMirrorMat: { value: new THREE.Matrix4() },
-  gfxMirrorOn: { value: 0 }
+  gfxMirrorOn: { value: 0 },
+  // Cahaya tepi dari belakang tokoh, lampu ketiga sesudah matahari dan cahaya pengisi. Hanya mengenai bahan tokoh.
+  gfxRim: { value: new THREE.Color(0, 0, 0) },
+  gfxRimFrom: { value: new THREE.Vector3(0, 0.4, -1) }
 };
 
 // Menambah noise dan pantulan ke bahan yang sudah ada tanpa mengganti gayanya.
@@ -108,7 +111,7 @@ export function surface(
       '#include <common>',
       `#include <common>
       varying vec3 vGfxP; varying vec3 vGfxN; varying vec4 vGfxM; uniform sampler2D gfxNoise; uniform sampler2D gfxMirror; uniform float gfxTime; uniform float gfxMirrorOn; uniform vec3 gfxScale; uniform vec4 gfxFx; // gfxFx = tonjolan, variasi warna, pantulan, kabur
-      ${own ? 'uniform mat3 normalMatrix;' : ''}
+      ${own ? 'uniform mat3 normalMatrix; uniform vec3 gfxRim; uniform vec3 gfxRimFrom;' : ''}
       vec3 gfxSlope; float gfxH;
       void gfxSample() {
         vec3 p = vGfxP * gfxScale, a = abs(vGfxN);
@@ -140,6 +143,13 @@ export function surface(
         '#include <opaque_fragment>',
         `float edge = 1.0 - clamp(dot(normalize(vViewPosition), nonPerturbedNormal), 0.0, 1.0);
         outgoingLight += diffuseColor.rgb * vec3(.42, .13, .08) * (.05 + edge * edge * .5) * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse);\n#include <opaque_fragment>`
+      );
+    }
+    if (own) {
+      fs = fs.replace(
+        '#include <opaque_fragment>',
+        `float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0) * smoothstep(-.1, .7, dot(normal, normalize(mat3(viewMatrix) * gfxRimFrom)));
+        outgoingLight += gfxRim * rim * (.12 + diffuseColor.rgb);\n#include <opaque_fragment>`
       );
     }
     if (mirror) {

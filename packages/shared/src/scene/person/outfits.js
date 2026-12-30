@@ -1,6 +1,6 @@
 // Pakaian tokoh di atas baju polosnya.
 import * as THREE from 'three';
-import { mat, flatMat, metal, sashMat, V2, lathe, ball, PI, GOLD } from './materials.js';
+import { mat, flatMat, metal, sashMat, lathe, ball, PI, GOLD } from './materials.js';
 
 // selempang tenun
 function sash({ shirt, accent, body }) {
@@ -15,18 +15,28 @@ function sash({ shirt, accent, body }) {
   o.rotation.z = 0.22;
 }
 
+// Garis luar yang dirapatkan, supaya kainnya mengikuti lekuk bahu.
+function smooth(points, count) {
+  const curve = new THREE.SplineCurve(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  return curve.getPoints(count).map(({ x, y }) => [x, y]);
+}
+
 // jubah
 function cape({ accent, body, both }) {
   const o = body(
     lathe(
-      [
-        [1.5, -0.95],
-        [1.34, 0.2],
-        [1.12, 1.1],
-        [0.62, 1.72],
-        [0.44, 1.95]
-      ],
-      24,
+      smooth(
+        [
+          [1.5, -0.95],
+          [1.34, 0.2],
+          [1.24, 1.0],
+          [1.02, 1.52],
+          [0.66, 1.84],
+          [0.56, 2.02]
+        ],
+        18
+      ),
+      48,
       PI * 0.36,
       PI * 1.28
     ),
@@ -36,7 +46,7 @@ function cape({ accent, body, both }) {
     -0.06
   );
   o.scale.z = 0.85;
-  both((s) => body(ball(0.12, 12, 8), metal(GOLD), s * 0.42, 1.52, 0.42));
+  both((s) => body(ball(0.065, 12, 8), metal(GOLD), s * 0.34, 1.46, 0.42));
 }
 
 // zirah dengan pelindung bahu
@@ -72,54 +82,15 @@ function armour({ accent, body, both }) {
   d.rotation.x = PI / 2 - 0.2;
 }
 
-// jas dengan dasi
-function suit({ shirt, accent, body }) {
-  const tri = new THREE.Shape(
-    V2([
-      [-0.36, 1.62],
-      [0.36, 1.62],
-      [0, 0.5]
-    ])
-  );
-  const tie = new THREE.Shape(
-    V2([
-      [-0.08, 1.5],
-      [0.08, 1.5],
-      [0.13, 0.82],
-      [0, 0.66],
-      [-0.13, 0.82]
-    ])
-  );
-  const a = body(new THREE.ShapeGeometry(tri), mat(0xffffff, { side: 2 }), 0, 0.1, 0.74);
-  const b = body(
-    new THREE.ShapeGeometry(tie),
-    mat(accent === shirt ? 0xb3202c : accent, { side: 2 }),
-    0,
-    0.1,
-    0.78
-  );
-  a.rotation.x = b.rotation.x = -0.3;
-  a.position.z = 1.05;
-  b.position.z = 1.08;
-}
-
-// baju silat: kerah menyilang, ikat pinggang tenun dengan ujung menjuntai
-function silatShirt({ shirt, accent, body, both }) {
+// ikat pinggang tenun baju silat, dengan simpul dan ujung menjuntai
+function silatBelt({ shirt, accent, body, both }) {
   const cloth = sashMat(accent, shirt);
+  const o = body(new THREE.CylinderGeometry(1.06, 1.08, 0.3, 40, 1, true), cloth, 0, 0.2, 0);
+  o.scale.z = 0.73;
+  body(ball(0.13, 12, 10), mat(accent), 0.42, 0.2, 0.72);
   both((s) => {
-    const o = body(new THREE.CapsuleGeometry(0.075, 0.74, 4, 10), mat(accent), s * 0.2, 1.15, 0.61);
-    o.rotation.set(-0.49, 0, -s * 0.5);
-  });
-  const o = body(new THREE.CylinderGeometry(1.09, 1.13, 0.34, 28, 1, true), cloth, 0, 0.2, 0);
-  o.scale.z = 0.75;
-  body(ball(0.17, 12, 10), mat(accent), 0.42, 0.2, 0.8);
-  both((s) => {
-    const e = body(new THREE.PlaneGeometry(0.2, 0.75), cloth, 0.42 + s * 0.13, -0.2, 0.88);
+    const e = body(new THREE.PlaneGeometry(0.18, 0.6, 1, 4), cloth, 0.42 + s * 0.11, -0.1, 0.74);
     e.rotation.z = s * 0.16;
-  });
-  both((s) => {
-    const c = body(new THREE.TorusGeometry(0.215, 0.06, 8, 16), mat(accent), s * 0.78, 0.87, 0.93);
-    c.rotation.set(0.5, 0, 0);
   });
 }
 
@@ -166,8 +137,8 @@ function shellArmour({ shirt, accent, body, both }) {
   body(new THREE.TorusGeometry(0.46, 0.13, 8, 22), metal(shirt), 0, 1.68, 0).rotation.x = PI / 2;
 }
 
-// Urutannya sama dengan pilihan 'Pakaian' di avatar/avatar.js. null = polos.
-const OUTFITS = [sash, cape, armour, suit, null, silatShirt, shellArmour];
+// Urutannya sama dengan pilihan 'Pakaian' di avatar/avatar.js. null = tidak ada tambahan di atas bajunya.
+const OUTFITS = [sash, cape, armour, null, null, silatBelt, shellArmour];
 
 export function addOutfit(parts) {
   OUTFITS[parts.outfit]?.(parts);

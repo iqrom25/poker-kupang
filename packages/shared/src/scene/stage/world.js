@@ -6,7 +6,7 @@ import { shared } from '../gfx.js';
 import { createLighting } from './lighting.js';
 
 const GRAPHICS = { high: 2, phone: 1 }; // 0 = darurat, tanpa pantulan. Lihat effects.js.
-const FOCUS = 22; // jarak dari kamera saat latar mulai buram
+const BEHIND = 3.2; // latar mulai buram sejauh ini di belakang lawan yang paling jauh
 const SLOW_MS = 38; // rata-rata waktu tiap gambar yang dianggap tersendat (di bawah 26 per detik)
 
 // quality kosong = pilih sendiri: HP mulai dari versi ringan, laptop dari versi penuh.
@@ -19,7 +19,7 @@ export function createWorld(stage, quality) {
   // Beberapa HP lama tidak bisa menggambar ke tekstur HDR.
   const hdr = renderer.extensions.has('EXT_color_buffer_float');
   const effects = createEffects(renderer, hdr);
-  const grade = createGrade(renderer, effects.depthTexture);
+  const grade = createGrade(renderer);
   const film = () => hdr && level > 0; // mutu darurat digambar langsung ke layar
 
   function setArena(id) {
@@ -46,6 +46,10 @@ export function createWorld(stage, quality) {
     shared.gfxMirrorOn.value = q ? 1 : 0;
     stage.stale = 3;
   }
+
+  // Meja dan semua pemain selalu tajam, berapa pun jarak kameranya.
+  const focusDistance = ({ position }) =>
+    Math.hypot(position.x, position.y - 1, position.z + stage.layout.seat) + BEHIND;
 
   // Pantulan lantai dihitung selang-seling di HP, dan jarang saat meja tenang.
   function mirrorDue(live) {
@@ -84,7 +88,7 @@ export function createWorld(stage, quality) {
       effects.occlude(scene, cam, !main || stage.menu || due(3), target);
     }
     if (target) {
-      grade.finish(cam, level > 1 ? FOCUS : 0);
+      grade.finish(cam, focusDistance(cam));
     }
   }
   function resize() {

@@ -1,0 +1,146 @@
+:root {
+  --maroon: #5d0f1b;
+  --cream: #fff6e6;
+  --gold: #ffd76a;
+  color-scheme: dark;
+  font:
+    15px/1.35 system-ui,
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template: 1fr / 1fr 340px;
+  background: #1d0a0d;
+  color: var(--cream);
+  overflow: hidden;
+}
+#view {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#status {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--maroon);
+}
+#status:empty {
+  display: none;
+}
+#panel {
+  background: var(--maroon);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+#methods {
+  list-style: none;
+  margin: 0;
+  padding: 0 14px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+#methods li + li {
+  border-top: 1px solid #ffffff24;
+}
+#methods label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 9px 0;
+  cursor: pointer;
+}
+#methods b {
+  font-weight: 650;
+}
+#methods small {
+  grid-column: 1;
+  opacity: 0.8;
+}
+#methods input {
+  grid-area: 1 / 2 / span 2;
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 13px;
+  background: #ffffff33;
+  position: relative;
+  cursor: pointer;
+}
+#methods input::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 20px;
+  border-radius: 50%;
+  background: var(--cream);
+  transition: translate 0.15s;
+}
+#methods input:checked {
+  background: #e2a72e;
+}
+#methods input:checked::after {
+  translate: 18px;
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: #ffffff1f;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 11px;
+  cursor: pointer;
+}
+select option {
+  color: #000;
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #3a0a12;
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  body {
+    grid-template: 52dvh 1fr / 1fr;
+  }
+  .bar {
+    padding: 8px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #methods input::after {
+    transition: none;
+  }
+}

@@ -1,6 +1,7 @@
 // Foto kecil untuk menu, dirender di kanvas utama lalu langsung disalin.
 import * as THREE from 'three';
 import { pen } from '../canvas.js';
+import { shared } from '../gfx.js';
 import { createEnvironment } from './lighting.js';
 import { buildPerson, disposePerson } from '../person.js';
 
@@ -53,8 +54,11 @@ export function createSnapshots(stage, { frame }) {
     const g = buildPerson(avatar);
     g.rotation.y = -0.28;
     studio.add(g);
+    const rimLight = shared.gfxRim.value.clone();
+    shared.gfxRim.value.set(0, 0, 0); // studio ini sudah punya lampu tepi sendiri
     renderer.clear();
     renderer.render(studio, lens);
+    shared.gfxRim.value.copy(rimLight);
     pen(c).drawImage(canvas, 0, canvas.height - px, px, px, 0, 0, PORTRAIT_PX, PORTRAIT_PX);
     studio.remove(g);
     disposePerson(g);

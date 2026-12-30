@@ -1,6 +1,8 @@
 // Cahaya tiap arena: matahari berbayang, cahaya pengisi dari arah pemain, pantulan sekeliling, dan udara yang memudarkan benda jauh.
 import * as THREE from 'three';
+import { shared } from '../gfx.js';
 
+const RIM = 0.9; // kuat cahaya tepi tokoh dibanding matahari arena
 const FILL_FROM = [2, 6, 12]; // arah cahaya pengisi kalau arena tidak mengaturnya sendiri
 
 function createSun() {
@@ -60,6 +62,9 @@ export function createLighting({ renderer, scene }) {
       fill.color.set(light.fill[0]);
       fill.intensity = light.fill[1];
       fill.position.set(...(light.fill[2] ?? FILL_FROM));
+      // Cahaya tepi datang dari seberang matahari, di belakang tokoh.
+      shared.gfxRim.value.set(light.rim ?? color).multiplyScalar(RIM);
+      shared.gfxRimFrom.value.set(-from[0], 6, -Math.abs(from[2]) - 4).normalize();
       if (!saved.has(id)) {
         saved.set(id, createEnvironment(renderer, light.around, color, from));
       }

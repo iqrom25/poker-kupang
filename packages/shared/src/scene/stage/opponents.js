@@ -1,8 +1,7 @@
 // Tiga lawan di seberang meja, bayangannya, dan kipas kartu tertutup di depan mereka.
 import * as THREE from 'three';
 import { LOCAL } from '../../avatar/avatar.js';
-import { buildPerson, disposePerson, HEAD_Y } from '../person.js';
-import { setLids } from '../person/eyes.js';
+import { buildPerson, disposePerson } from '../person.js';
 import { buildChair } from '../chairs.js';
 import { contact } from '../gfx.js';
 import { BOARD } from './layout.js';
@@ -10,6 +9,10 @@ import { BOARD } from './layout.js';
 const FAN_CARDS = 16;
 const SIZE = 1.12;
 const PERSON_Y = -0.9;
+const FAN_Y = 0.72;
+const EYE_Y = 1.95; // tinggi mata lawan di dunia
+const HAPPY_SECONDS = 2.2; // senyum sesudah menurunkan kartu
+const FEW_CARDS = 2;
 
 export function createOpponents(stage) {
   const { scene, cards } = stage;
@@ -20,8 +23,27 @@ export function createOpponents(stage) {
   const keys = [];
   const avatars = [];
   const chairs = [null, null, null, null];
+  const counts = [0, 0, 0, 0];
+  const smileUntil = [0, 0, 0, 0];
+  let last = 0;
   const fanAt = () => (stage.boardView ? BOARD.fan * stage.layout.table : stage.layout.fan);
 
+  // Tangan lawan memegang kipas kartunya, atau diletakkan di tepi meja kalau kartunya habis.
+  function holdCards(i) {
+    const { seat, fanSize } = stage.layout;
+    const n = counts[i];
+    const { pose } = people[i].userData.person;
+    pose.setCards(
+      n
+        ? {
+            y: (FAN_Y - PERSON_Y) / SIZE,
+            z: (seat - fanAt()) / SIZE,
+            half: ((((n - 1) / 2) * 0.15 + 0.3) * fanSize) / SIZE
+          }
+        : null
+    );
+    pose.settle();
+  }
   function sit(i) {
     const { dir, seat, fanSize } = stage.layout;
     const [dx, dz] = dir[i];
@@ -33,7 +55,7 @@ export function createOpponents(stage) {
       o?.rotation.set(0, y, 0);
     }
     if (f) {
-      f.position.set(dx * fanAt(), 0.72, dz * fanAt());
+      f.position.set(dx * fanAt(), FAN_Y, dz * fanAt());
       f.rotation.y = y;
       f.scale.setScalar(fanSize);
     }
@@ -42,6 +64,9 @@ export function createOpponents(stage) {
       scene.add(shadows[i]);
     }
     shadows[i].position.set(dx * seat, stage.arena.floor + 0.05, dz * seat);
+    if (g) {
+      holdCards(i);
+    }
   }
   // list = avatar untuk letak 1, 2, dan 3
   function setPeople(list) {
@@ -85,9 +110,17 @@ export function createOpponents(stage) {
     setPeople([...avatars]);
     [1, 2, 3].forEach(sit);
   }
-  function setCounts(counts, me) {
+  function setCounts(list, me) {
     for (let r = 1; r < 4; r++) {
-      const n = counts[(me + r) % 4];
+      const n = list[(me + r) % 4];
+      if (n < counts[r]) {
+        people[r].userData.person.pose.play();
+        smileUntil[r] = last + HAPPY_SECONDS;
+      }
+      if (n !== counts[r]) {
+        counts[r] = n;
+        holdCards(r);
+      }
       fans[r].children.forEach((c, k) => {
         c.visible = k < n;
         const a = k - (n - 1) / 2;
@@ -98,14 +131,52 @@ export function createOpponents(stage) {
     }
     stage.stale = Math.max(stage.stale, 1);
   }
-  // Kepala menoleh pelan. Yang sedang giliran bergerak lebih cepat.
+  // Yang sedang giliran melihat kartunya dan meja bergantian; yang lain melihat pemain yang sedang giliran.
+  function lookTarget(i, t, turnRel) {
+    const beat = (t * 0.21 + i * 0.37) % 1;
+    if (turnRel === i) {
+      return beat < 0.6 ? cardsOf(i) : [0, 0, 0];
+    }
+    if (turnRel < 0 || beat < 0.35) {
+      return beat < 0.7 ? [0, 0, 0] : cardsOf(i);
+    }
+    const [dx, dz] = stage.layout.dir[turnRel];
+    return [dx * stage.layout.seat, EYE_Y, dz * stage.layout.seat];
+  }
+  function cardsOf(i) {
+    const [dx, dz] = stage.layout.dir[i];
+    return [dx * fanAt(), FAN_Y, dz * fanAt()];
+  }
+  function lookAt(i, [x, y, z]) {
+    const [dx, dz] = stage.layout.dir[i];
+    const { seat } = stage.layout;
+    const [rx, rz] = [x - dx * seat, z - dz * seat];
+    const forward = -(rx * dx + rz * dz);
+    const left = -(rx * dz - rz * dx);
+    people[i].userData.person.pose.look(
+      Math.atan2(left, forward),
+      Math.atan2(EYE_Y - y, Math.hypot(rx, rz))
+    );
+  }
+  function moodOf(i, t, turnRel) {
+    if (t < smileUntil[i]) {
+      return 'happy';
+    }
+    if (turnRel === i) {
+      return 'think';
+    }
+    const danger = counts.some((n, k) => k !== i && k > 0 && n > 0 && n <= FEW_CARDS);
+    return danger ? 'worry' : 'calm';
+  }
   function animate(t, turnRel) {
+    const dt = Math.min(0.1, Math.max(0, t - last));
+    last = t;
     for (let i = 1; i < 4; i++) {
-      const h = people[i].userData.head;
-      const on = turnRel === i;
-      h.rotation.y = Math.sin(t * (on ? 1.6 : 0.5) + i * 2) * (on ? 0.16 : 0.3);
-      setLids(h, (t * 0.23 + i * 0.37) % 1 < 0.035 ? 1 : 0); // berkedip
-      h.position.y = HEAD_Y + (on ? Math.abs(Math.sin(t * 3)) * 0.04 : 0);
+      const { pose, expression } = people[i].userData.person;
+      lookAt(i, lookTarget(i, t, turnRel));
+      pose.step(t, dt);
+      expression.set(moodOf(i, t, turnRel));
+      expression.step(t, dt, i);
     }
   }
 

@@ -1,10 +1,9 @@
 // Kursi pemain: kayu pantai, kursi sekolah, dan kursi rotan. Ukurannya sama dengan ukuran tokoh, sandarannya di arah -z.
 import * as THREE from 'three';
-import { HIP } from './person/legs.js';
 import { mat, strawMat, PI } from './person/materials.js';
 import { mergeStill } from './merge-still.js';
 
-const SEAT = HIP - 0.12; // tengah papan dudukan
+const SEAT = -0.67; // tengah papan dudukan
 
 function toolkit() {
   const g = new THREE.Group();

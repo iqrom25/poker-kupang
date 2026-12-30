@@ -56,6 +56,7 @@ Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Sv
 | `games/poker-kupang` | Poker Kupang: pengaturan (`config.js`), kombinasi kartu (`combos.js`), jalannya ronde (`engine.js`), bot (`bot.js`, `playout.js`), ruang (`room.js`), pengendali (`game.svelte.ts`), dan tampilannya |
 | `games/seven-spades` | 7 Sekop, dengan susunan file yang sama |
 | `games/tj` | TJ, dengan susunan file yang sama. Kombinasi kartunya di `combos.js` |
+| `apps/character-lab` | Halaman pemeriksa tokoh 3D (wireframe, UV, tulang, ekspresi, cahaya). Tidak ikut situs. Jalankan dengan `bun run --cwd apps/character-lab dev` |
 | `packages/shared` | Yang dipakai semua permainan, lihat tabel di bawah |
 | `packages/server` | Layanan ruang main bersama, tanpa ketergantungan pada Vercel |
 | `api/room.js` | Fungsi Vercel yang menghubungkan layanan itu dengan Redis |
@@ -65,7 +66,7 @@ Satu repo untuk semua permainan (monorepo dengan Bun workspaces). Tampilannya Sv
 | `cards`, `avatar` | Dek dan kocokan kartu, pilihan avatar |
 | `room` | Kursi, kepemilikan, batas waktu, obrolan, poin ronde, dan penyaring pengaturan |
 | `client`, `audio` | Sambungan ke server dan simpanan browser, bunyi dan obrolan suara |
-| `scene` | Adegan 3D: `scene.js` menyusun bagian di `stage` (meja, kartu, kamera, lawan), `arena` (tempat main), dan `person` (tokoh) |
+| `scene` | Adegan 3D: `scene.js` menyusun bagian di `stage` (meja, kartu, kamera, lawan), `arena` (tempat main), `person` (topi, wajah, dan pakaian tokoh), dan `human` (badan, tulang, sikap, dan ekspresinya) |
 | `ui` | Kerangka halaman (`GamePage.svelte`), pengendalinya (`game-controller.svelte.ts`), dan komponen bersama |
 
 Aturan menulis kode di repo ini ada di [CLAUDE.md](CLAUDE.md).
@@ -120,3 +121,7 @@ Di Poker Kupang dan 7 Sekop, pemain bisa menyiapkan langkah sebelum gilirannya. 
 ## Gambar kartu
 
 `packages/shared/assets/cards.webp` berisi 52 kartu, 2 joker, dan punggungnya dalam satu gambar. Untuk menggantinya, siapkan gambar tiap kelompok lalu jalankan `tools/cards.py` (petunjuk ada di dalamnya).
+
+## Tokoh 3D
+
+`packages/shared/assets/human` berisi model manusia dan teksturnya, dibuat dari data MakeHuman (CC0) dengan `tools/human.py` (petunjuk ada di dalamnya). Satu badan pria dan satu badan wanita dipakai untuk semua avatar.

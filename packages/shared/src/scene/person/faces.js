@@ -1,23 +1,18 @@
 // Wajah, kacamata, topeng, dan janggut tokoh.
 import * as THREE from 'three';
-import { mat, flatMat, hairMat, metal, gloss, ball, PI, HAIR } from './materials.js';
-import { addEyes, addBrows } from './eyes.js';
+import { mat, flatMat, hairMat, metal, gloss, ball, PI } from './materials.js';
 
 // wajah polos
-function plainFace({ eyes }) {
-  eyes();
-}
+function plainFace() {}
 
 // kacamata hitam
-function glasses(parts) {
-  const { put, both } = parts;
+function glasses({ put, both }) {
   const dark = gloss(0x0b0908);
-  addBrows(parts);
   both((s) => {
-    const l = put(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 18), dark, s * 0.232, 0.06, 0.6);
+    const l = put(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 18), dark, s * 0.232, 0.06, 0.655);
     l.rotation.set(PI / 2, 0, -s * 0.2);
   });
-  put(new THREE.BoxGeometry(0.16, 0.04, 0.05), dark, 0, 0.1, 0.66);
+  put(new THREE.BoxGeometry(0.16, 0.04, 0.05), dark, 0, 0.1, 0.715);
   both((s) => {
     const b = put(new THREE.BoxGeometry(0.025, 0.04, 0.62), dark, s * 0.5, 0.1, 0.32);
     b.rotation.y = -s * 0.4;
@@ -35,14 +30,13 @@ function eyeMask({ accent, put, both, strip }) {
 }
 
 // masker ninja
-function ninjaMask({ shirt, eyes, strip }) {
-  eyes();
-  strip(mat(shirt, { side: 2 }), 1.6, 1.1, 0.65);
+function ninjaMask({ shirt, strip }) {
+  strip(mat(shirt, { side: 2 }), 1.6, 1.15, 0.675);
 }
 
 // visor
 function visor({ headgear, accent, strip }) {
-  strip(mat(0x2b2830, { side: 2 }), 1.2, 0.5, 0.645);
+  strip(mat(0x2b2830, { side: 2 }), 1.2, 0.58, 0.645);
   strip(flatMat(0x7fe3f0, { side: 2, bright: 3 }), 1.36, 0.17, 0.66);
   if (headgear === 5) {
     strip(metal(accent, { side: 2 }), 1.75, 0.8, 0.64);
@@ -50,15 +44,15 @@ function visor({ headgear, accent, strip }) {
 }
 
 // Kumis: dua sapuan rambut dari bawah hidung ke sudut bibir.
-function addMoustache({ put, both, shape }, m) {
+function addMoustache({ snug, both, faceZ }, m) {
   both((s) => {
-    const at = (x, y, out) => new THREE.Vector3(s * x, y, shape.faceZ(x, y) + out);
+    const at = (x, y, out) => new THREE.Vector3(s * x, y, faceZ(x, y) + out);
     const curve = new THREE.QuadraticBezierCurve3(
       at(0.012, -0.29, 0.014),
       at(0.13, -0.285, 0.022),
       at(0.24, -0.38, 0.014)
     );
-    put(new THREE.TubeGeometry(curve, 12, 0.042, 8), m);
+    snug(new THREE.TubeGeometry(curve, 12, 0.042, 8), m);
   });
 }
 
@@ -84,16 +78,14 @@ function beardShape(length) {
   return geo;
 }
 function beard(parts) {
-  const { headgear, put, eyes } = parts;
-  const m = hairMat(headgear === 0 ? HAIR : 0xd9d3c6);
-  eyes(m);
-  put(beardShape(headgear === 7 ? 1.2 : 0.7), m);
+  const { headgear, hairColor, snug } = parts;
+  const m = hairMat(hairColor);
+  snug(beardShape(headgear === 7 ? 1.2 : 0.7), m);
   addMoustache(parts, m);
 }
 
 // penutup sebelah mata
-function eyePatch({ put, dark, eyes }) {
-  eyes();
+function eyePatch({ put, dark }) {
   const l = put(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 16), dark, -0.232, 0.06, 0.585);
   l.rotation.set(PI / 2, 0, 0.2);
   const t = put(new THREE.TorusGeometry(0.63, 0.025, 6, 36), dark, 0, 0.1, 0);
@@ -102,7 +94,6 @@ function eyePatch({ put, dark, eyes }) {
 
 // kumis
 function moustache(parts) {
-  parts.eyes();
   addMoustache(parts, hairMat());
 }
 
@@ -146,29 +137,15 @@ function addAlienEyes({ put, both }) {
 }
 
 export function addFace(parts) {
-  const { headgear, face, put, shape } = parts;
-  const { relief, stretch } = shape;
-  const eyes = (brows) => {
-    if (headgear === 12) {
-      addAlienEyes(parts);
-      return;
-    }
-    addEyes(parts);
-    addBrows(parts, brows);
-  };
-  // Lembaran yang menempel di depan wajah dan mengikuti tonjolan hidung.
+  const { headgear, face, snug } = parts;
+  if (headgear === 12) {
+    addAlienEyes(parts);
+  }
+  // Lembaran yang menempel di depan wajah. snug = ikut lekuk hidung dan pipi, bukan hanya bentuk kepalanya.
   const strip = (m, from, h, r = 0.625) => {
-    const geo = ball(r, 48, 14, PI * 0.5 - 1.15, 2.3, from, h);
-    const p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const bump = Math.max(0, relief(p.getX(i) * 0.97, stretch(p.getY(i)) * 1.07));
-      const y = stretch(p.getY(i));
-      p.setXYZ(i, p.getX(i), y, p.getZ(i) + bump * 1.05 + 0.07 * Math.max(0, -y));
-    }
-    geo.computeVertexNormals();
-    const o = put(geo, m);
+    const o = snug(ball(r, 64, 24, PI * 0.5 - 1.15, 2.3, from, h), m);
     o.scale.set(0.97, 1.07, 0.97);
     return o;
   };
-  FACES[face]({ ...parts, eyes, strip });
+  FACES[face]({ ...parts, strip });
 }

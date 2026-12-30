@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { makeCards } from './cards.js';
 import { contact, shared } from './gfx.js';
+import { loadHuman } from './human/human-data.js';
+import { loadHumanTextures } from './human/human-materials.js';
 import { V, calm } from './stage/common.js';
 import { WIDE, TALL } from './stage/layout.js';
 import { buildTable } from './stage/table.js';
@@ -32,13 +34,19 @@ async function createStage(canvas, { boardView, smallHand }) {
   const renderer = createRenderer(canvas);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
   camera.layers.enable(1);
+  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const [cards] = await Promise.all([
+    makeCards(anisotropy),
+    loadHuman(),
+    loadHumanTextures(anisotropy)
+  ]);
   return {
     canvas,
     renderer,
     camera,
     scene: new THREE.Scene(),
     hud: new THREE.Scene(), // kartu tangan
-    cards: await makeCards(Math.min(8, renderer.capabilities.getMaxAnisotropy())),
+    cards,
     tweens: createTweens(),
     boardView, // meja dilihat dari lebih atas
     smallHand, // kartu tangan selalu cukup satu baris, juga di HP

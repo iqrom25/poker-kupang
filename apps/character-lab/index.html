@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Karakter 3D Dudumaen</title>
+    <meta
+      name="claude:search"
+      content="Halaman pemeriksa karakter 3D game kartu Dudumaen. Pilih satu dari 18 karakter, putar dengan jari, lalu nyalakan atau matikan wireframe, UV checker, skinning, IK, normal, roughness, ekspresi wajah, cahaya, bayangan, dan depth of field."
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Karakter 3D, geser untuk memutar"></canvas>
+    <p id="status" role="status">Memuat karakter…</p>
+    <aside id="panel">
+      <div class="bar">
+        <label class="who"
+          >Karakter
+          <select id="preset"></select
+        ></label>
+        <button id="reset" type="button">Reset</button>
+        <div class="group" role="group" aria-label="Jarak kamera" id="shots"></div>
+      </div>
+      <ul id="methods"></ul>
+      <div class="bar">
+        <div class="group" role="group" aria-label="Ekspresi" id="moods"></div>
+      </div>
+    </aside>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
