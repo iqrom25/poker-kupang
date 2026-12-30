@@ -423,7 +423,7 @@ details p {
   padding-block: 40px 0;
   background: var(--band);
 }
-#invitation > div:last-child {
+#invitation > div {
   padding-bottom: 40px;
 }
 #invitation .main {
@@ -431,49 +431,10 @@ details p {
   background: var(--maroon);
   color: var(--cream);
 }
-.gathering {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  overflow: hidden;
-  padding-bottom: 17%;
-}
-.gathering img {
+#invitation img {
   display: block;
-  width: 29%;
-  margin: 0 -2.5%;
-}
-.gathering img:first-child,
-.gathering img:nth-child(4) {
-  translate: 0 20%;
-}
-.round-table {
-  position: absolute;
-  bottom: -18%;
-  left: 3%;
-  width: 94%;
-  height: 58%;
-  display: flex;
-  justify-content: center;
-  padding-top: 4.5%;
-  border-radius: 50%;
-  border-top: 8px solid #6b2a1c;
-  background: #a01f2b;
-  box-shadow:
-    inset 0 3px 0 var(--gold),
-    inset 0 11px 0 var(--cream),
-    inset 0 14px 0 var(--gold);
-}
-.round-table i {
-  width: 11%;
-  height: fit-content;
-  aspect-ratio: 256/358;
-  margin: 0 1%;
-  border-radius: 4px;
-  background: url(../images/cards-small.webp) calc(var(--x) * 100% / 7) calc(var(--y) * 100% / 6) /
-    800% 700%;
-  box-shadow: 0 2px 4px #14060a66;
-  transform: perspective(300px) rotateX(48deg);
+  width: 100%;
+  height: auto;
 }
 footer {
   --focus: var(--gold);
@@ -577,7 +538,7 @@ footer a {
   .closing .main {
     flex: 1 1 100%;
   }
-  #invitation > div:last-child {
+  #invitation > div {
     grid-row: 1;
     padding-bottom: 0;
   }
