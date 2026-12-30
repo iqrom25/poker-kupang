@@ -5,7 +5,6 @@
   import person4 from '../images/person-4.webp';
   import person5 from '../images/person-5.webp';
 
-  const { onInvite }: { onInvite: () => void } = $props();
   const PEOPLE = [person1, person2, person3, person4, person5];
   let menu: HTMLElement;
 </script>
@@ -24,7 +23,6 @@
     <a href="#places">Tempat</a>
     <a href="#faq">Tanya jawab</a>
   </nav>
-  <a id="have-code" href="#invite" onclick={onInvite}>Punya kode</a>
   <button id="menu-button" popovertarget="menu" aria-label="Buka menu">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
   </button>

@@ -21,18 +21,6 @@
   --feature-text: var(--cream);
   --feature-heading: #f8cf6f;
 }
-:root[data-ground='red'] {
-  --ground: #5c1019;
-  --band: #4a0d17;
-  --text: var(--cream);
-  --heading: #f8cf6f;
-  --kupang-heading: #f8cf6f;
-  --spades-heading: #f8cf6f;
-  --rule: #fff6e633;
-  --feature: #f3dfb6;
-  --feature-text: var(--ink);
-  --feature-heading: var(--maroon);
-}
 * {
   box-sizing: border-box;
   min-width: 0;
@@ -109,15 +97,6 @@ p {
 #menu a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-#have-code {
-  flex: none;
-  padding: 0 16px;
-  border: 1px solid #fff6e673;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 16px;
-  line-height: 42px;
 }
 #menu-button {
   display: none;

@@ -136,7 +136,7 @@
   </div>
 {/snippet}
 
-<HomeHeader onInvite={() => input.focus()} />
+<HomeHeader />
 <main>
   <section id="main">
     <!-- Permainan baru: tambah satu <GameCard> di sini, dengan halamannya sendiri seperti routes/kupang. Alamatnya dicatat di packages/shared/src/client/pages.js -->
