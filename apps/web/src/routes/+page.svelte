@@ -1,59 +1,16 @@
 <script lang="ts">
   import '../home.css';
+  import '../home/sections.css';
+  import { cardPosition } from '../home/card-position.ts';
+  import Faq from '../home/Faq.svelte';
   import GameCard from '../home/GameCard.svelte';
+  import HowToPlay from '../home/HowToPlay.svelte';
+  import Places from '../home/Places.svelte';
+  import PlayTogether from '../home/PlayTogether.svelte';
+  import HomeFooter from '../home/HomeFooter.svelte';
   import HomeHeader from '../home/HomeHeader.svelte';
   import { findRoomGame, normCode } from '@dudumain/shared/client/net.js';
   import { pagePath } from '@dudumain/shared/client/pages.js';
-  import person1 from '../images/person-1.webp';
-  import person3 from '../images/person-3.webp';
-  import person4 from '../images/person-4.webp';
-  import person5 from '../images/person-5.webp';
-  import beachImage from '../images/place-pantai.webp';
-  import guardPostImage from '../images/place-ronda.webp';
-  import terraceImage from '../images/place-teras.webp';
-  import schoolImage from '../images/place-sekolah.webp';
-
-  const COMBO_ROWS = [
-    ['Satuan', '5♠', 'K♠'],
-    ['2 daun', '5♣ 5♦', '8♣ 8♦'],
-    ['3 daun', '6♦ 6♣ 6♥', 'J♦ J♣ J♥'],
-    ['Seri', '4♣ 5♣ 6♣', '9♣ 10♣ J♣'],
-    ['4 daun', '7♦ 7♣ 7♥ 7♠', 'Q♦ Q♣ Q♥ Q♠']
-  ];
-  const PLACES = [
-    [beachImage, 'Meja kartu di tepi pantai saat matahari terbenam', 'Pinggir pantai'],
-    [guardPostImage, 'Meja kartu di pos ronda pada malam hari', 'Pos ronda'],
-    [terraceImage, 'Meja kartu di teras rumah', 'Teras rumah'],
-    [schoolImage, 'Meja kartu di ruang kelas', 'Sekolah']
-  ];
-  const SAMPLE_SEATS: [string, string, string, boolean][] = [
-    [person3, 'Kamu', 'Pemilik ruang', true],
-    [person4, 'Temanmu', 'Siap', true],
-    [person1, 'Tante Meri', 'Bot', false],
-    [person5, 'Kaka Ento', 'Bot', false]
-  ];
-  const FAQ = [
-    [
-      'Apa itu Dudumain?',
-      'Tempat main kartu di browser, sendiri lawan bot atau bareng teman. Sekarang ada Poker Kupang dan 7 Sekop. Permainan kartu lain menyusul.'
-    ],
-    [
-      'Apakah pakai uang?',
-      'Tidak. Mainnya gratis, tanpa uang dan tanpa taruhan. Poin di dalam game hanya untuk menentukan juara.'
-    ],
-    [
-      'Perlu daftar atau pasang aplikasi?',
-      'Tidak. Buka lewat browser di HP atau laptop, isi nama, lalu main.'
-    ],
-    [
-      'Bisa main kalau temannya kurang dari empat?',
-      'Bisa. Kursi yang kosong diisi bot. Kalau ada teman yang keluar di tengah permainan, bot melanjutkan kartunya.'
-    ],
-    [
-      'Aturan di tempat kami sedikit beda. Bisa diubah?',
-      'Sebagian bisa. Di Pengaturan Poker Kupang kamu bisa menyalakan joker, Hukum 3, atau hukuman juara 4, dan mengatur jumlah ronde, target poin, serta level bot. Di 7 Sekop kamu bisa mengatur jumlah ronde, target poin, dan level bot.'
-    ]
-  ];
 
   // Dijalankan sebelum halaman digambar. Link undangan lama berbentuk /#KODE, saat Poker Kupang masih di halaman depan.
   // #tanya dan #cara7 dulu nama bagian halaman ini. Panjangnya juga lima huruf, jadi diarahkan dulu ke nama barunya.
@@ -69,13 +26,6 @@
     if (section) location.replace(section);
     else if (/^#[a-z0-9]{5}$/i.test(location.hash)) location.replace('./kupang' + location.hash);
   }<\/script>`;
-
-  // Letak kartu di images/cards-small.webp, urutannya sama dengan packages/shared/src/cards/deck.js.
-  const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
-  const cardPosition = (k: string) => {
-    const n = RANKS.indexOf(k.slice(0, -1)) * 4 + '♦♣♥♠'.indexOf(k.slice(-1));
-    return `--x:${n % 8};--y:${n >> 3}`;
-  };
 
   let code = $state('');
   let message = $state('');
@@ -129,12 +79,6 @@
   />
   <meta name="theme-color" content="#4a0d17" />
 </svelte:head>
-
-{#snippet cards(text: string, ordered = false)}
-  <div class={['cards', { ordered }]} role="img" aria-label={text}>
-    {#each text.split(' ') as k (k)}<i style={cardPosition(k)}></i>{/each}
-  </div>
-{/snippet}
 
 <HomeHeader />
 <main>
@@ -196,132 +140,10 @@
     </form>
   </section>
 
-  <section id="how-to-play">
-    <h2>Cara main Poker Kupang</h2>
-    <p>Kartu dibagi rata ke empat pemain. Yang habis duluan jadi juara 1, yang terakhir juara 4.</p>
-    <h3>Urutan kartu</h3>
-    <p>
-      Kartu 3 paling kecil dan 2 paling besar. Joker lebih besar lagi, kalau dinyalakan di
-      Pengaturan.
-    </p>
-    {@render cards('3♥ 4♥ 5♥ 6♥ 7♥ 8♥ 9♥ 10♥ J♥ Q♥ K♥ A♥ 2♥', true)}
-    <h3>Yang boleh diturunkan</h3>
-    <p>
-      Lawan dengan bentuk yang sama, lebih besar, dan bergambar sama. Tidak punya? Skip dulu sampai
-      meja bersih.
-    </p>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Bentuk</th><th scope="col">Contoh</th><th scope="col">
-            Bisa dilawan dengan
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each COMBO_ROWS as [name, example, beatenBy] (name)}
-          <tr>
-            <th scope="row">{name}</th><td>{@render cards(example)}</td><td>
-              {@render cards(beatenBy)}
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-    <p>
-      Kalau tidak ada yang bisa melawan, pemilik kartu terakhir bebas menurunkan apa saja. Aturan
-      lengkapnya ada di tombol Cara main di dalam game.
-    </p>
-  </section>
+  <HowToPlay />
+  <PlayTogether />
+  <Places />
 
-  <section id="how-to-play-7-sekop">
-    <h2>Cara main 7 Sekop</h2>
-    <p>
-      Kartu dibagi rata, lalu pemegang 7♠ membuka. Bergiliran, tiap pemain menurunkan satu kartu.
-    </p>
-    <div class="steps">
-      <div>
-        <h3>Sambung</h3>
-        <p>
-          Lanjutkan susunan di meja, naik atau turun, dengan gambar yang sama. Kartu 7 boleh membuka
-          gambar baru.
-        </p>
-        {@render cards('5♠ 6♠ 7♠ 8♠ 9♠')}
-      </div>
-      <div>
-        <h3>Tutup</h3>
-        <p>
-          Tidak ada yang bisa turun? Tutup satu kartu. Isinya rahasia, dan nilainya dihitung di
-          akhir ronde.
-        </p>
-        {@render cards('3♦')}
-      </div>
-      <div>
-        <h3>Akhiri dengan A</h3>
-        <p>
-          A turun sesudah 2 atau sesudah K, dan gambar itu langsung selesai. Pilihan A pertama harus
-          diikuti A gambar lain.
-        </p>
-        {@render cards('Q♥ K♥ A♥')}
-      </div>
-    </div>
-    <p>
-      Habis tanpa pernah menutup kartu? Ronde langsung berakhir, dan sisa kartu lawan ikut dihitung.
-      Nilai terbesar ada di 7 (100), 8 (80), dan 6 (60). Jumlah nilai terkecil jadi juara 1.
-    </p>
-  </section>
-
-  <section id="play-together">
-    <div>
-      <h2>Main bareng teman</h2>
-      <ol>
-        <li>
-          <b>Buat ruang.</b> Buka permainannya, isi nama, pilih avatar, lalu tekan Buat ruang bersama
-          teman.
-        </li>
-        <li>
-          <b>Kirim undangan.</b> Tekan Salin undangan dan tempel di grup kalian. Isinya link dan kode
-          ruang.
-        </li>
-        <li><b>Mulai.</b> Tidak perlu menunggu berempat, karena bot mengisi kursi yang kosong.</li>
-      </ol>
-      <p>Sambil main, kalian bisa kirim chat dan emot, atau menyalakan mic untuk ngobrol.</p>
-    </div>
-    <div id="sample-room" role="img" aria-label="Contoh ruang berisi dua teman dan dua bot">
-      <p>Contoh ruang</p>
-      <ul>
-        {#each SAMPLE_SEATS as [src, name, note, present] (name)}<li class={{ present }}>
-            <img {src} alt="" loading="lazy" /><b>{name}</b><span>{note}</span>
-          </li>{/each}
-      </ul>
-    </div>
-  </section>
-
-  <section id="places">
-    <h2>Pilih tempat mainnya</h2>
-    <div>
-      {#each PLACES as [src, alt, name] (name)}<figure>
-          <img {src} {alt} loading="lazy" width="800" height="512" />
-          <figcaption>{name}</figcaption>
-        </figure>{/each}
-    </div>
-  </section>
-
-  <section id="faq">
-    <h2>Tanya jawab</h2>
-    <div>
-      {#each FAQ as [question, answer], i (question)}
-        <details open={!i}>
-          <summary>{question}</summary>
-          <p>{answer}</p>
-        </details>
-      {/each}
-    </div>
-    <a class="main" href="./kupang" data-sveltekit-reload>Main Poker Kupang</a>
-    <a class="main" href="./7-sekop" data-sveltekit-reload>Main 7 Sekop</a>
-  </section>
+  <Faq />
 </main>
-<footer>
-  <p>Dudumain</p>
-  <p>Game kartu gratis, tanpa uang, tanpa taruhan.</p>
-</footer>
+<HomeFooter />

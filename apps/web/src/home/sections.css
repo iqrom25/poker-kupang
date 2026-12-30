@@ -1,0 +1,607 @@
+/* Bagian halaman depan di bawah kartu permainan, sampai footer. */
+#how-to-play {
+  background: var(--band);
+}
+h4 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cards {
+  display: flex;
+}
+.cards i {
+  flex: none;
+  width: var(--card, 76px);
+  aspect-ratio: 256/358;
+  border-radius: calc(var(--card, 76px) * 0.07);
+  background: url(../images/cards-small.webp) calc(var(--x) * 100% / 7) calc(var(--y) * 100% / 6) /
+    800% 700%;
+  box-shadow: -1px 1px 4px #14060a66;
+}
+.cards i + i {
+  margin-left: calc(var(--card, 76px) * -0.56);
+}
+.game-tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 28px;
+  padding: 0 20px;
+}
+.game-tabs button {
+  scroll-margin-top: 80px;
+  border-radius: 16px 16px 0 0;
+  background: #fff6e6;
+  color: var(--ink);
+  font:
+    400 21px/1.2 'Lilita One',
+    Impact,
+    sans-serif;
+}
+.game-tabs button[aria-pressed='true'] {
+  background: var(--kupang);
+  color: var(--cream);
+}
+.game-tabs .spades[aria-pressed='true'] {
+  background: var(--spades);
+}
+.lesson {
+  --focus: var(--cream);
+  padding: clamp(20px, 3.4vw, 40px);
+  border-radius: 20px;
+  background: var(--kupang);
+  color: var(--cream);
+}
+.lesson.spades {
+  background: var(--spades);
+}
+.lesson h3 {
+  margin: 0 0 8px;
+  font-size: clamp(27px, 3.2vw, 38px);
+}
+.lesson > p {
+  max-width: 66ch;
+}
+.practice {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 20px 32px;
+  margin: 26px 0 32px;
+}
+.practice .rule {
+  grid-column: 1 / -1;
+  max-width: 66ch;
+  font-size: 18px;
+  font-weight: 600;
+}
+.lesson-names {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lesson-names button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: #fff6e624;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.lesson-names button[aria-pressed='true'] {
+  background: var(--cream);
+  color: var(--ink);
+}
+.on-table {
+  --card: clamp(74px, 8vw, 100px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 16px 22px;
+  border: 10px solid #6b2a1c;
+  border-radius: 110px;
+  background: #a01f2b;
+  box-shadow:
+    inset 0 0 0 3px var(--gold),
+    inset 0 0 0 9px var(--cream),
+    inset 0 0 0 12px var(--gold);
+}
+.in-hand {
+  --card: clamp(56px, 5.4vw, 70px);
+  align-self: center;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.choices button {
+  padding: 10px;
+  border: 2px solid #fff6e64d;
+  border-radius: 14px;
+  background: #fff6e614;
+  transition: translate 0.15s;
+}
+.choices .right {
+  translate: 0 -6px;
+  border-color: var(--gold);
+  background: #f0b93a4d;
+}
+.choices .wrong {
+  border-color: #ffb3a3;
+  border-style: dashed;
+}
+.answer {
+  min-height: 3em;
+  margin-top: 14px;
+}
+.order {
+  margin-bottom: 24px;
+}
+.order .cards {
+  justify-content: space-between;
+}
+.order .cards i {
+  width: 7.4%;
+  border-radius: 5px;
+}
+.order .cards i + i {
+  margin-left: 0;
+}
+.order p {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.penalties {
+  --card: 62px;
+  margin-bottom: 24px;
+}
+.penalties ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.penalties li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font:
+    400 34px/1 'Lilita One',
+    Impact,
+    sans-serif;
+}
+.penalties li b {
+  font-weight: 400;
+}
+
+#play-together {
+  --focus: var(--cream);
+  background: var(--maroon);
+  color: var(--cream);
+}
+#play-together h2 {
+  color: #f8cf6f;
+}
+#play-together ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 28px;
+  margin: 28px 0 36px;
+  padding: 0;
+  list-style: none;
+}
+#play-together h3 {
+  margin: 18px 0 6px;
+}
+.scene {
+  height: 230px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--cream);
+  color: var(--ink);
+}
+.pick-avatar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: #f3d999;
+}
+.pick-avatar img {
+  width: 34%;
+  margin: 0 -3%;
+}
+.pick-avatar img:nth-child(2) {
+  z-index: 1;
+  width: 62%;
+  margin: 0 -10%;
+}
+.message {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px;
+  line-height: 1.4;
+}
+.message p {
+  max-width: 88%;
+  padding: 12px 16px;
+  border-radius: 16px 16px 4px;
+  background: var(--spades);
+  color: var(--cream);
+  align-self: flex-end;
+}
+.message b {
+  display: block;
+  font:
+    400 32px/1.2 'Lilita One',
+    Impact,
+    sans-serif;
+  letter-spacing: 0.06em;
+  color: #ffd879;
+}
+.message p + p {
+  align-self: flex-start;
+  border-radius: 16px 16px 16px 4px;
+  background: #f1dfc2;
+  color: var(--ink);
+}
+.seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+}
+.seats div {
+  display: grid;
+  grid-template: 'face name' 1fr 'face note' 1fr / 44px minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #f1dfc2;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.seats .present {
+  background: var(--spades);
+  color: var(--cream);
+}
+.seats img {
+  grid-area: face;
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  background: #ffcf8c;
+}
+.seats b {
+  align-self: end;
+}
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.closing p {
+  flex: 1 1 320px;
+  max-width: 48ch;
+  margin-right: auto;
+}
+
+.viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  margin: 24px 0 16px;
+}
+figure {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--deep);
+  color: var(--cream);
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: show-place 0.3s;
+}
+@keyframes show-place {
+  from {
+    opacity: 0;
+  }
+}
+figcaption {
+  padding: 14px 20px 18px;
+}
+figcaption b {
+  display: block;
+  font:
+    400 26px/1.2 'Lilita One',
+    Impact,
+    sans-serif;
+}
+.place-list {
+  display: grid;
+  gap: 10px;
+}
+.place-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px;
+  border: 2px solid var(--rule);
+  border-radius: 16px;
+  background: #fffaf0;
+  text-align: left;
+}
+.place-list img {
+  width: 124px;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.place-list button[aria-pressed='true'] {
+  border-color: var(--maroon);
+  background: var(--maroon);
+  color: var(--cream);
+}
+
+#faq {
+  padding-top: 0;
+}
+details {
+  margin-top: 12px;
+  border: 2px solid var(--rule);
+  border-radius: 16px;
+  background: #fffaf0;
+  overflow: hidden;
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 60px;
+  padding: 12px 20px;
+  font-size: 19px;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:focus-visible {
+  outline-offset: -5px;
+  border-radius: 14px;
+}
+summary b {
+  font-weight: 600;
+  margin-right: auto;
+}
+summary span {
+  flex: none;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--band);
+  font-size: 15px;
+  line-height: 28px;
+}
+summary svg {
+  flex: none;
+  width: 16px;
+  fill: none;
+  stroke: var(--maroon);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.15s;
+}
+[open] > summary {
+  background: #f8e3cf;
+}
+[open] > summary svg {
+  rotate: 180deg;
+}
+details p {
+  max-width: 74ch;
+  padding: 14px 20px 20px;
+}
+
+#invitation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 64px;
+  align-items: center;
+  padding-block: 40px 0;
+  background: var(--band);
+}
+#invitation > div:last-child {
+  padding-bottom: 40px;
+}
+#invitation .main {
+  margin: 6px 0 12px;
+  background: var(--maroon);
+  color: var(--cream);
+}
+.gathering {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding-bottom: 17%;
+}
+.gathering img {
+  display: block;
+  width: 29%;
+  margin: 0 -2.5%;
+}
+.gathering img:first-child,
+.gathering img:nth-child(4) {
+  translate: 0 20%;
+}
+.round-table {
+  position: absolute;
+  bottom: -18%;
+  left: 3%;
+  width: 94%;
+  height: 58%;
+  display: flex;
+  justify-content: center;
+  padding-top: 4.5%;
+  border-radius: 50%;
+  border-top: 8px solid #6b2a1c;
+  background: #a01f2b;
+  box-shadow:
+    inset 0 3px 0 var(--gold),
+    inset 0 11px 0 var(--cream),
+    inset 0 14px 0 var(--gold);
+}
+.round-table i {
+  width: 11%;
+  height: fit-content;
+  aspect-ratio: 256/358;
+  margin: 0 1%;
+  border-radius: 4px;
+  background: url(../images/cards-small.webp) calc(var(--x) * 100% / 7) calc(var(--y) * 100% / 6) /
+    800% 700%;
+  box-shadow: 0 2px 4px #14060a66;
+  transform: perspective(300px) rotateX(48deg);
+}
+footer {
+  --focus: var(--gold);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px 48px;
+  align-items: center;
+  padding: 58px max(20px, (100% - 1080px)/2) calc(24px + env(safe-area-inset-bottom, 0px));
+  background: url(../images/woven.svg) center top / auto 34px repeat-x var(--deep);
+  color: var(--cream);
+}
+footer .name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  font:
+    400 28px/1 'Lilita One',
+    Impact,
+    sans-serif;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+footer a {
+  color: inherit;
+  font-weight: 600;
+  line-height: 44px;
+  text-underline-offset: 4px;
+}
+.made {
+  grid-column: 1 / -1;
+  padding-top: 18px;
+  border-top: 1px solid #fff6e633;
+  font-size: 15px;
+}
+@media (max-width: 860px) {
+  .practice,
+  .viewer,
+  #play-together ol,
+  #invitation,
+  footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .in-hand {
+    align-self: start;
+  }
+  .place-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .place-list button {
+    flex-direction: column;
+    gap: 6px;
+    padding: 5px 5px 8px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .place-list img {
+    width: 100%;
+    height: auto;
+  }
+}
+@media (max-width: 560px) {
+  #how-to-play {
+    padding-inline: 12px;
+  }
+  #how-to-play > h2,
+  #how-to-play > p {
+    padding-inline: 8px;
+  }
+  .game-tabs {
+    padding: 0 12px;
+  }
+  .game-tabs button {
+    flex: 1;
+    padding: 14px 8px;
+    font-size: 19px;
+  }
+  .lesson {
+    padding: 22px 16px;
+  }
+  .in-hand {
+    --card: 50px;
+  }
+  .choices button {
+    padding: 7px;
+  }
+  .order .cards i {
+    width: 14.8%;
+  }
+  .order .cards i + i {
+    margin-left: -7.7%;
+  }
+  .penalties ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .closing .main {
+    flex: 1 1 100%;
+  }
+  #invitation > div:last-child {
+    grid-row: 1;
+    padding-bottom: 0;
+  }
+  summary {
+    padding: 12px 14px;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+  summary span {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+  details p {
+    padding: 12px 14px 16px;
+  }
+}
+@media (max-width: 370px) {
+  .seats div {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 6px;
+    font-size: 14px;
+  }
+  .seats img {
+    width: 34px;
+    height: 34px;
+  }
+}
