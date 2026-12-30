@@ -1,0 +1,130 @@
+/* Halaman awal permainan: papan bergambar, nama, dan tombol mulai. */
+#home {
+  align-content: start;
+}
+#home h1 {
+  font-size: 44px;
+}
+#home button,
+#all-games {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#home button[hidden] {
+  display: none;
+}
+#homeform > button,
+#home .quiet,
+#home input {
+  min-height: 48px;
+  border: 2px solid #7d142040;
+  box-shadow: 0 2px 4px #3a0c1214;
+}
+#homeform > button.big {
+  border-color: transparent;
+}
+#home input {
+  border-radius: 12px;
+}
+#home #join {
+  background: #efcf98;
+}
+#all-games {
+  margin: 0;
+  padding: 6px 14px 6px 10px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+}
+#all-games .button-icon,
+.face .button-icon {
+  width: 14px;
+  height: 14px;
+}
+#home .face {
+  position: relative;
+  display: block;
+  padding: 0 0 12px;
+  background: none;
+}
+#home .face span {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1.5px solid #7d142040;
+  border-radius: 99px;
+  background: var(--paper);
+}
+.name-field {
+  position: relative;
+}
+.name-field input {
+  padding-right: 44px;
+}
+.name-field .button-icon {
+  position: absolute;
+  right: 14px;
+  top: calc(50% - 10px);
+  pointer-events: none;
+}
+/* Papan memenuhi lebar halaman, dengan pita tenun di bawahnya. */
+.banner {
+  position: relative;
+  container-type: inline-size;
+  margin: calc(-1 * max(24px, var(--sat))) -32px 8px;
+  padding-bottom: 12px;
+  background: url('../../assets/woven-strip.svg') bottom left / auto 12px repeat-x;
+}
+.banner img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 672 / 227;
+}
+.banner strong,
+.banner span {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  white-space: nowrap;
+  font-family: 'Lilita One', Impact, sans-serif;
+  font-weight: 400;
+  line-height: 1;
+  word-spacing: 0.1em;
+}
+.banner strong {
+  top: 16cqw;
+  color: #fbe3b8;
+  font-size: 7cqw;
+  text-shadow: 0 0.06em 0.08em #14251a;
+}
+.banner span {
+  top: 26.7cqw;
+  rotate: -0.8deg;
+  color: #2c4a38;
+  font-size: 4.2cqw;
+}
+@media (max-width: 760px) {
+  #home.with-banner {
+    top: 0;
+    max-height: none;
+    border-top: 0;
+  }
+  .banner {
+    margin: -20px -20px 4px;
+  }
+}
+/* HP yang direbahkan terlalu pendek untuk papan. */
+@media (max-height: 520px) {
+  .banner {
+    display: none;
+  }
+}
