@@ -125,3 +125,5 @@ Di Poker Kupang dan 7 Sekop, pemain bisa menyiapkan langkah sebelum gilirannya. 
 ## Tokoh 3D
 
 `packages/shared/assets/human` berisi model manusia dan teksturnya, dibuat dari data MakeHuman (CC0) dengan `tools/human.py` (petunjuk ada di dalamnya). Satu badan pria dan satu badan wanita dipakai untuk semua avatar.
+
+Gambar tokoh di halaman depan (`apps/web/src/images/person-*.webp` dan `people-at-table.webp`) dipotret di `apps/character-lab/home-images.html`. Gambar tempat (`place-*.webp` dan `packages/shared/assets/arena-*.webp`) dipotret dengan `arenaShot` di adegan permainan. Buat ulang semuanya kalau tokohnya berubah.
