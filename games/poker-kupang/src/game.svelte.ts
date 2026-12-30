@@ -7,7 +7,9 @@ import { cleanAvatar } from '@dudumain/shared/avatar/avatar.js';
 import { GameController } from '@dudumain/shared/ui/game-controller.svelte.ts';
 import { say, type Status } from '@dudumain/shared/ui/game-types.ts';
 import type { Timer } from '@dudumain/shared/ui/game-types.ts';
-import type { Cfg, Play, View } from './types.ts';
+import { PreMove } from '@dudumain/shared/ui/pre-move.svelte.ts';
+import { prepareError, turnError } from './pre-move.js';
+import type { Cfg, Play, PreparedMove, View } from './types.ts';
 export { pt } from '@dudumain/shared/ui/setting-options.ts';
 
 export const cardsText = (c: number[]) => c.map(E.cardLabel).join(' ');
@@ -42,6 +44,16 @@ export class Game extends GameController<Cfg, View> {
 
   #threesThrown = $state(false); // di fase buang, kartu 3 sudah lepas dari tangan
   #throwTimer?: Timer;
+  preMove = new PreMove<PreparedMove>({
+    isMyTurn: () => this.myTurn,
+    error: (move) => turnError(this.#ctx(), this.v!.hand, move),
+    play: (move) => this.#play(move),
+    onCancel: (reason) => {
+      this.sel = new Set();
+      this.playSound('turn');
+      this.toast(`Langkah yang disiapkan batal. ${reason}`, 3400);
+    }
+  });
 
   // ---------- turunan dari keadaan ruang ----------
   // jumlah kartu tiap kursi; kartu 3 yang sudah dilempar tidak dihitung
@@ -54,6 +66,10 @@ export class Game extends GameController<Cfg, View> {
   });
   myTurn = $derived(this.v?.phase === 'play' && this.v.turn === this.v.me);
   myGift = $derived(this.v?.phase === 'gift' && this.v.turn === this.v.me);
+  // sedang menunggu giliran, jadi boleh menyiapkan langkah
+  canPrepare = $derived(this.v?.phase === 'play' && !this.myTurn && this.v.hand.length > 0);
+  canPrepareSkip = $derived(this.canPrepare && !this.v!.passed[this.v!.me]);
+  preparedCards = $derived(this.preMove.move?.skip ? [] : (this.preMove.move?.cards ?? []));
   playable = $derived.by(() => {
     const v = this.v;
     if (this.myTurn) {
@@ -115,6 +131,9 @@ export class Game extends GameController<Cfg, View> {
     }
   });
   #myTurnText(v: View) {
+    if (this.preMove.move) {
+      return this.#preparedText();
+    }
     if (!v.pile) {
       return v.opening && v.round === 1
         ? 'Giliranmu: buka dengan 4♣'
@@ -127,10 +146,16 @@ export class Game extends GameController<Cfg, View> {
   }
   #waitingText(v: View) {
     const turn = `Giliran ${this.names(v.turn)}`;
+    if (this.preMove.move) {
+      return `${turn}. ${this.#preparedText()}`;
+    }
     if (!v.hand.length) {
       return `Kamu juara ${v.order.indexOf(v.me) + 1}. ${turn}`;
     }
     return turn + (v.passed[v.me] ? ', kamu menunggu meja bersih' : '');
+  }
+  #preparedText() {
+    return `${this.preMove.move!.skip ? 'Skip' : cardsText(this.preparedCards)} sudah disiapkan`;
   }
   flags = $derived(this.v ? cfgText(this.v.cfg) : '');
 
@@ -176,7 +201,8 @@ export class Game extends GameController<Cfg, View> {
     if (old && old.order.length < v.order.length) {
       this.toast(`${this.names(v.order.at(-1)!)} juara ${v.order.length}!`);
     }
-    if (v.turn === v.me && (old?.turn !== v.me || old?.phase !== 'play')) {
+    const turnStarts = v.turn === v.me && (old?.turn !== v.me || old?.phase !== 'play');
+    if (turnStarts && !this.preMove.move) {
       this.playSound('turn');
     }
   }
@@ -204,6 +230,11 @@ export class Game extends GameController<Cfg, View> {
     if (v.shown && !old?.shown) {
       this.playSound('card');
     }
+    // sudah skip, misalnya karena kehabisan waktu selagi sambungan putus: langkahnya tidak terbawa ke putaran berikutnya
+    if (v.passed[v.me] && !old?.passed[v.me]) {
+      this.preMove.clear();
+    }
+    this.preMove.take(old, v);
   }
   resultOrder() {
     const v = this.v!;
@@ -224,12 +255,35 @@ export class Game extends GameController<Cfg, View> {
     if (fresh) {
       scene.setTrick(v.trick, v.seq, v.me);
     }
-    scene.setHand(this.sorted, this.playable, this.sel, this.focus);
+    scene.setHand(this.sorted, this.playable, this.sel, this.focus, new Set(this.preparedCards));
     scene.setCounts(this.counts, v.me);
     scene.setTurn(['play', 'gift'].includes(v.phase) ? (v.turn - v.me + 4) % 4 : -1);
   }
 
   // ---------- langkah pemain ----------
+  // Pilihan berubah berarti langkah yang disiapkan batal.
+  protected select(cards: Iterable<number>) {
+    this.preMove.clear();
+    super.select(cards);
+  }
+  #play(move: PreparedMove) {
+    if (!move.skip) {
+      this.send({ a: 'play', c: move.cards });
+      return;
+    }
+    this.sel = new Set();
+    this.playSound('skip');
+    this.send({ a: 'pass' });
+  }
+  #prepare(cards: number[]) {
+    const v = this.v!;
+    const err = prepareError({ ...this.#ctx(), passed: v.passed }, v.hand, cards);
+    if (err) {
+      return this.warn(err);
+    }
+    this.preMove.set({ cards });
+    this.draw(false);
+  }
   tap(c: number) {
     const v = this.v;
     if (!v || v.phase === 'lobby') {
@@ -253,7 +307,11 @@ export class Game extends GameController<Cfg, View> {
     }
     this.select(sel);
   }
+  // Tombol utama, atau Enter: menurunkan kartu, menyiapkannya sebelum giliran, atau membatalkan yang sudah disiapkan.
   playSelected() {
+    if (this.preparedCards.length) {
+      return this.select([]);
+    }
     const c = [...this.sel];
     if (!c.length || !this.v) {
       return;
@@ -262,6 +320,9 @@ export class Game extends GameController<Cfg, View> {
       this.send({ a: 'gift', c: c[0] });
       return;
     }
+    if (this.canPrepare) {
+      return this.#prepare(c);
+    }
     if (!this.myTurn) {
       return;
     }
@@ -269,13 +330,20 @@ export class Game extends GameController<Cfg, View> {
     if (r.err) {
       return this.warn(r.err);
     }
-    this.send({ a: 'play', c });
+    this.#play({ cards: c });
   }
   skip() {
+    if (this.preMove.move?.skip) {
+      return this.select([]);
+    }
+    if (this.canPrepareSkip) {
+      this.select([]);
+      this.preMove.set({ skip: true });
+      return;
+    }
     if (this.myTurn && this.v!.pile) {
-      this.sel = new Set();
-      this.playSound('skip');
-      this.send({ a: 'pass' });
+      this.preMove.clear();
+      this.#play({ skip: true });
     }
   }
   suggest() {

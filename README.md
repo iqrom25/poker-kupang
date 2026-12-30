@@ -101,6 +101,10 @@ Pindah antara halaman depan dan permainan selalu memuat ulang halaman (`data-sve
 - Permainan berakhir sesudah sekian ronde, saat ada yang mencapai target poin, atau endless (tanpa poin). Poin terbanyak menang.
 - Lewat batas waktu: satu kartu dimainkan otomatis.
 
+## Pre-move
+
+Di Poker Kupang dan 7 Sekop, pemain bisa menyiapkan langkah sebelum gilirannya. Langkah itu hanya disimpan di browsernya (`packages/shared/src/ui/pre-move.svelte.ts`), lalu dikirim sebagai langkah biasa sekitar 1 detik sesudah gilirannya tiba. Aturan sahnya ada di `pre-move.js` tiap permainan. Langkah yang tidak sah lagi batal, tidak pernah diganti langkah lain.
+
 ## Aturan TJ
 
 - 7 kartu tiap pemain, 1 kartu dibuka di tengah, dan 23 kartu menjadi tumpukan. Tiga kartu lain yang seangka dengan kartu terbuka menjadi joker. Kartu terbuka tidak bisa diambil.

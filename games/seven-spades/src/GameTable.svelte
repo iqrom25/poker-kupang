@@ -10,11 +10,19 @@
   const { game }: { game: Game } = $props();
   const v = $derived(game.v?.phase === 'lobby' ? null : game.v);
   const rivals = $derived([1, 2, 3].map((r) => ({ r, i: v ? (v.me + r) % 4 : 0 }))); // r: letak dari sudut pandangku, i: nomor kursi
+  const canAct = $derived(game.awaitingMe || game.canPrepare);
   const playLabel = $derived.by(() => {
+    if (game.preMove.move) {
+      return 'Batal';
+    }
+    if (game.willClose) {
+      return 'Siapkan tutup';
+    }
     if (game.mustClose) {
       return 'Tutup kartu';
     }
-    return game.selected === undefined ? 'Turunkan' : 'Turunkan (1)';
+    const verb = game.canPrepare ? 'Siapkan' : 'Turunkan';
+    return game.selected === undefined ? verb : `${verb} (1)`;
   });
 </script>
 
@@ -60,17 +68,25 @@
         Saran
       </button>
       {#if game.choosingSide}
-        <button id="close-low" class="big" onclick={() => game.playSelected('low')}>
+        <button
+          id="close-low"
+          class={['big', { prepare: game.canPrepare }]}
+          onclick={() => game.playSelected('low')}
+        >
           Tutup bawah
         </button>
-        <button id="close-high" class="big" onclick={() => game.playSelected('high')}>
+        <button
+          id="close-high"
+          class={['big', { prepare: game.canPrepare }]}
+          onclick={() => game.playSelected('high')}
+        >
           Tutup atas
         </button>
       {:else}
         <button
           id="play"
-          class="big"
-          disabled={!game.awaitingMe || game.selected === undefined}
+          class={['big', { prepare: game.canPrepare, prepared: !!game.preMove.move }]}
+          disabled={!canAct || game.selected === undefined}
           onclick={() => game.playSelected()}
         >
           {playLabel}

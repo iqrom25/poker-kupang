@@ -16,6 +16,7 @@ export type Board = {
   rows: ({ lo: number; hi: number; ace: AceSide | null } | null)[];
   aceSide: AceSide | null;
 };
+export type PreparedMove = { c: number; side?: AceSide; closed?: true };
 export type View = BaseView<Cfg> & {
   board: Board;
   opening: boolean;

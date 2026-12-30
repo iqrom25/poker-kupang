@@ -6,7 +6,9 @@ import { cfgText } from './settings.ts';
 import { cleanAvatar } from '@dudumain/shared/avatar/avatar.js';
 import { GameController } from '@dudumain/shared/ui/game-controller.svelte.ts';
 import { say, type Status } from '@dudumain/shared/ui/game-types.ts';
-import type { Cfg, AceSide, View } from './types.ts';
+import { PreMove } from '@dudumain/shared/ui/pre-move.svelte.ts';
+import { prepare, turnError, willClose } from './pre-move.js';
+import type { Cfg, AceSide, PreparedMove, View } from './types.ts';
 
 const SUIT_ORDER = [1, 0, 3, 2]; // urutan gambar di tangan dan di meja: ♣ ♦ ♠ ♥, supaya merah dan hitam berselang
 
@@ -32,10 +34,24 @@ export class Game extends GameController<Cfg, View> {
     });
   }
 
+  preMove = new PreMove<PreparedMove>({
+    isMyTurn: () => this.awaitingMe,
+    error: (move) => turnError(this.v!, this.v!.hand, move),
+    play: (move) => this.#play(move),
+    onCancel: (reason) => {
+      this.playSound('turn');
+      this.#preselect(this.v!);
+      this.toast(`Langkah yang disiapkan batal. ${reason}`, 3400);
+    }
+  });
+
   // ---------- turunan dari keadaan ruang ----------
   awaitingMe = $derived(this.v?.phase === 'play' && this.v.turn === this.v.me);
+  // sedang menunggu giliran, jadi boleh menyiapkan langkah
+  canPrepare = $derived(this.v?.phase === 'play' && !this.awaitingMe && this.v.hand.length > 0);
   playable = $derived(this.awaitingMe ? E.playableCards(this.v!, this.v!.hand) : []);
   mustClose = $derived(this.awaitingMe && !this.playable.length); // tidak ada yang bisa turun, jadi harus menutup kartu
+  willClose = $derived(this.canPrepare && willClose(this.v!, this.v!.hand)); // langkah yang disiapkan adalah menutup kartu
   sorted = $derived.by(() => {
     const v = this.v;
     if (!v) {
@@ -54,7 +70,10 @@ export class Game extends GameController<Cfg, View> {
   selected = $derived([...this.sel][0]);
   // A yang bisa ditutup di dua sisi
   choosingSide = $derived(
-    this.awaitingMe && this.selected !== undefined && !this.mustClose
+    (this.awaitingMe || this.canPrepare) &&
+      this.selected !== undefined &&
+      !this.mustClose &&
+      !this.preMove.move
       ? E.placements(this.v!.board, this.selected).length > 1
       : false
   );
@@ -71,11 +90,10 @@ export class Game extends GameController<Cfg, View> {
       return say('Ronde selesai');
     }
     if (!this.awaitingMe) {
-      return say(
-        v.hand.length
-          ? `Giliran ${this.names(v.turn)}`
-          : `Kartumu habis. Giliran ${this.names(v.turn)}`
-      );
+      return say(this.#waitingText(v));
+    }
+    if (this.preMove.move) {
+      return say(this.#preparedText(), 'mine');
     }
     if (v.opening) {
       return say('Giliranmu: buka dengan 7♠', 'mine');
@@ -92,6 +110,21 @@ export class Game extends GameController<Cfg, View> {
         )
       : say('Giliranmu: turunkan 1 kartu', 'mine');
   });
+  #waitingText(v: View) {
+    const turn = `Giliran ${this.names(v.turn)}`;
+    if (!v.hand.length) {
+      return `Kartumu habis. ${turn}`;
+    }
+    return this.preMove.move ? `${turn}. ${this.#preparedText()}` : turn;
+  }
+  #preparedText() {
+    const { c, side, closed } = this.preMove.move!;
+    if (closed) {
+      return `Tutup ${E.cardLabel(c)} sudah disiapkan`;
+    }
+    const where = side ? ` tutup ${E.SIDE_NAMES[side]}` : '';
+    return `${E.cardLabel(c)}${where} sudah disiapkan`;
+  }
   flags = $derived(this.v ? cfgText(this.v.cfg) : '');
 
   // ---------- keadaan baru dari ruang ----------
@@ -104,9 +137,13 @@ export class Game extends GameController<Cfg, View> {
         this.toast(aceText(move.c, move.side!, !!old.board.aceSide), 3400);
       }
     }
+    const wasMyTurn = old?.phase === 'play' && old.turn === v.me && sameRound;
     if (!this.awaitingMe) {
-      this.sel = new Set();
-    } else if (old?.turn !== v.me || old.phase !== 'play' || !sameRound) {
+      // kartu yang dipilih sambil menunggu tetap terpilih
+      if (wasMyTurn || v.phase !== 'play') {
+        this.sel = new Set();
+      }
+    } else if (!wasMyTurn && !this.preMove.move) {
       this.playSound('turn');
       this.#preselect(v);
     }
@@ -114,8 +151,16 @@ export class Game extends GameController<Cfg, View> {
       this.toast(`${this.names(v.result.cleanSeat)} habis tanpa menutup kartu!`, 2400);
     }
   }
-  // Kartu yang pasti dimainkan langsung terpilih.
+  protected onEveryView(old: View | null, v: View) {
+    this.preMove.take(old, v);
+  }
+  // Kartu yang pasti dimainkan langsung terpilih. Pilihan yang dibuat sambil menunggu dipertahankan kalau bisa dimainkan.
   #preselect(v: View) {
+    const stillValid = this.mustClose || this.playable.includes(this.selected);
+    if (this.selected !== undefined && stillValid) {
+      return;
+    }
+    this.sel = new Set();
     if (v.opening) {
       this.sel = new Set([E.S7]);
     } else if (this.playable.length === 1) {
@@ -158,13 +203,22 @@ export class Game extends GameController<Cfg, View> {
       this.sorted,
       this.awaitingMe && !this.mustClose ? new Set(this.playable) : null,
       this.sel,
-      this.focus
+      this.focus,
+      new Set(this.preMove.move ? [this.preMove.move.c] : [])
     );
     scene.setCounts(v.counts, v.me);
     scene.setTurn(v.phase === 'play' ? (v.turn - v.me + 4) % 4 : -1);
   }
 
   // ---------- langkah pemain ----------
+  // Pilihan berubah berarti langkah yang disiapkan batal.
+  protected select(cards: Iterable<number>) {
+    this.preMove.clear();
+    super.select(cards);
+  }
+  #play({ c, side, closed }: PreparedMove) {
+    this.send(closed ? { a: 'close', c } : { a: 'play', c, side });
+  }
   tap(c: number) {
     const v = this.v;
     if (!v || v.phase !== 'play') {
@@ -181,21 +235,37 @@ export class Game extends GameController<Cfg, View> {
     }
     this.select([c]);
   }
+  // Tombol utama, atau Enter: menurunkan kartu, menyiapkannya sebelum giliran, atau membatalkan yang sudah disiapkan.
   playSelected(side?: AceSide) {
+    if (this.preMove.move) {
+      return this.select([]);
+    }
     const c = this.selected;
     const v = this.v;
-    if (!v || !this.awaitingMe || c === undefined) {
+    if (!v || c === undefined) {
+      return;
+    }
+    if (this.canPrepare) {
+      return this.#prepare(v, c, side);
+    }
+    if (!this.awaitingMe) {
       return;
     }
     if (this.mustClose) {
-      this.send({ a: 'close', c });
-      return;
+      return this.#play({ c, closed: true });
     }
     const r = E.check(v, v.hand, { c, side });
     if (r.err) {
       return this.warn(r.err);
     }
-    this.send({ a: 'play', c, side });
+    this.#play({ c, side });
+  }
+  #prepare(v: View, c: number, side?: AceSide) {
+    if (this.choosingSide && !side) {
+      return this.warn('Pilih A ditutup di atas atau di bawah.');
+    }
+    this.preMove.set(prepare(v, v.hand, c, side) as PreparedMove);
+    this.draw(false);
   }
   suggest() {
     const v = this.v!;

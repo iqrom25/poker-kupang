@@ -18,7 +18,15 @@ export type Cfg = {
   target: number;
   timer: number;
 };
-export type Play = { type: string; rank: number; len: number; suits: number; red?: boolean };
+export type Play = {
+  type: string;
+  rank: number;
+  len: number;
+  suits: number;
+  red?: boolean;
+  by?: number;
+};
+export type PreparedMove = { cards: number[]; skip?: false } | { skip: true };
 export type View = BaseView<Cfg> & {
   opening: boolean;
   order: number[];

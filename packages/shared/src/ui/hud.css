@@ -154,6 +154,17 @@
     inset 0 0 0 2px var(--gold),
     0 2px 8px #3a0c1266;
 }
+/* Pre-move: tombol menyiapkan langkah sengaja lebih terang dari tombol main, supaya tidak dikira sudah giliran sendiri. */
+#bar .row .prepare:not(:disabled),
+#bar .row .prepared:not(:disabled) {
+  background: var(--paper);
+  color: var(--deep);
+}
+#bar .row .prepared:not(:disabled) {
+  box-shadow:
+    inset 0 0 0 3px var(--gold),
+    0 2px 8px #3a0c1266;
+}
 #bar #hint {
   flex: 0 0 auto;
 }

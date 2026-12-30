@@ -10,11 +10,16 @@
   const { game }: { game: Game } = $props();
   const v = $derived(game.v?.phase === 'lobby' ? null : game.v);
   const canAct = $derived(game.myTurn || game.myGift);
+  const skipPrepared = $derived(!!game.preMove.move?.skip);
   const playLabel = $derived.by(() => {
     if (game.myGift) {
       return 'Berikan';
     }
-    return game.sel.size ? `Turunkan (${game.sel.size})` : 'Turunkan';
+    if (game.preparedCards.length) {
+      return 'Batal';
+    }
+    const verb = game.canPrepare ? 'Siapkan' : 'Turunkan';
+    return game.sel.size ? `${verb} (${game.sel.size})` : verb;
   });
   const place = (seat: number) => (v ? v.order.indexOf(seat) + 1 : 0);
   // r: letak dari sudut pandangku, i: nomor kursi
@@ -82,17 +87,18 @@
       </button>
       <button
         id="skip"
+        class={{ prepared: skipPrepared }}
         hidden={!!v?.ask}
-        disabled={!game.myTurn || !v?.pile}
+        disabled={!skipPrepared && !game.canPrepareSkip && !(game.myTurn && v?.pile)}
         onclick={() => game.skip()}
       >
-        Skip
+        {skipPrepared ? 'Batal skip' : 'Skip'}
       </button>
       <button
         id="play"
-        class="big"
+        class={['big', { prepare: game.canPrepare, prepared: game.preparedCards.length > 0 }]}
         hidden={!!v?.ask}
-        disabled={!canAct || !game.sel.size}
+        disabled={!(canAct || game.canPrepare) || !game.sel.size}
         onclick={() => game.playSelected()}
       >
         {playLabel}
