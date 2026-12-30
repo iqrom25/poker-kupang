@@ -1,9 +1,10 @@
 <script lang="ts">
   import '../home.css';
+  import GameCard from '../home/GameCard.svelte';
+  import HomeHeader from '../home/HomeHeader.svelte';
   import { findRoomGame, normCode } from '@dudumain/shared/client/net.js';
   import { pagePath } from '@dudumain/shared/client/pages.js';
   import person1 from '../images/person-1.webp';
-  import person2 from '../images/person-2.webp';
   import person3 from '../images/person-3.webp';
   import person4 from '../images/person-4.webp';
   import person5 from '../images/person-5.webp';
@@ -112,7 +113,7 @@
   {@html LEGACY_LINK_SCRIPT}
   <meta
     name="claude:search"
-    content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, yaitu Poker Kupang atau 7 Sekop dalam 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di balik meja bertaplak merah dengan latar jingga."
+    content="Halaman depan Dudumain, tempat main kartu gratis di browser. Pemain memilih permainan, yaitu Poker Kupang atau 7 Sekop dalam 3D untuk empat orang melawan bot atau teman, atau memasukkan kode undangan, lalu membaca cara main, cara mengajak teman, tempat main, dan tanya jawab. Tokoh berbusana tenun NTT duduk di depan dinding tenun, dengan kartu biru dan hijau untuk kedua permainan."
   />
   <meta
     name="description"
@@ -126,7 +127,7 @@
     property="og:description"
     content="Main kartu gratis di browser, lawan bot atau bareng teman lewat kode undangan. Tanpa uang, tanpa taruhan."
   />
-  <meta name="theme-color" content="#ef8a55" />
+  <meta name="theme-color" content="#4a0d17" />
 </svelte:head>
 
 {#snippet cards(text: string, ordered = false)}
@@ -135,46 +136,49 @@
   </div>
 {/snippet}
 
-<header>
-  <nav aria-label="Isi halaman">
-    <a href="#how-to-play">Cara main</a><a href="#play-together">Main bareng</a><a href="#places">
-      Tempat
-    </a><a href="#faq"> Tanya jawab </a>
-  </nav>
-  <h1>Dudumain</h1>
-  <p>Duduk dulu, baru main kartu.</p>
-  <div id="people" aria-hidden="true">
-    {#each [person1, person2, person3, person4, person5] as src (src)}<img {src} alt="" />{/each}
-  </div>
-</header>
+<HomeHeader onInvite={() => input.focus()} />
 <main>
   <section id="main">
-    <!-- Permainan baru: tambah satu <article> di sini, dengan halamannya sendiri seperti routes/kupang. Alamatnya dicatat di packages/shared/src/client/pages.js -->
-    <article>
-      <div class="card-fan" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div>
-        <h2>Poker Kupang</h2>
-        <p>Habiskan kartumu lebih dulu dari tiga lawan. Main berempat, kursi kosong diisi bot.</p>
-        <a class="main" href="./kupang" data-sveltekit-reload>Main Poker Kupang</a>
-      </div>
-    </article>
-    <article>
-      <div class="card-fan spades" aria-hidden="true">
+    <!-- Permainan baru: tambah satu <GameCard> di sini, dengan halamannya sendiri seperti routes/kupang. Alamatnya dicatat di packages/shared/src/client/pages.js -->
+    <GameCard
+      kind="kupang"
+      title="Poker Kupang"
+      path="kupang"
+      description="Habiskan kartumu lebih dulu dari 3 lawan. Main berempat, kursi kosong otomatis diisi bot."
+    >
+      {#snippet tags()}
+        <li class="hot">
+          <svg viewBox="0 0 16 18" aria-hidden="true">
+            <path d="M8 1c1 4 6 5 6 10a6 6 0 0 1-12 0c0-2 1-4 2-5 0 2 1 3 2 3 1-2 0-5 2-8z" />
+          </svg>Paling populer
+        </li>
+        <li>4 pemain • Bot</li>
+      {/snippet}
+      {#snippet fan()}<i></i><i></i><i></i>{/snippet}
+    </GameCard>
+    <GameCard
+      kind="spades"
+      title="7 Sekop"
+      path="7-sekop"
+      description="Sambung kartu naik-turun dari angka 7. Nilai kartu tertutup terkecil jadi juara!"
+    >
+      {#snippet tags()}
+        <li>
+          <svg viewBox="0 0 14 18" aria-hidden="true">
+            <path d="M9 1L1 10h5l-1 7 8-10H8z" />
+          </svg>Cepat • Taktis
+        </li>
+      {/snippet}
+      {#snippet fan()}
         {#each ['6♠', '7♠', '8♠'] as k (k)}<i style={cardPosition(k)}></i>{/each}
-      </div>
-      <div>
-        <h2>7 Sekop</h2>
-        <p>
-          Sambung kartu naik dan turun dari angka 7. Yang tidak bisa jalan harus menutup kartu, dan
-          nilai kartu tertutup terkecil jadi juara.
-        </p>
-        <a class="main" href="./7-sekop" data-sveltekit-reload>Main 7 Sekop</a>
-      </div>
-    </article>
+      {/snippet}
+    </GameCard>
     <form id="invite" onsubmit={join}>
-      <label for="invite-code">Diajak teman?</label>
-      <p id="invite-hint">Masukkan kode undangan darinya.</p>
-      <div>
+      <div class="invite-text">
+        <label for="invite-code">Diajak teman?</label>
+        <p id="invite-hint">Masukkan kode undangan darinya.</p>
+      </div>
+      <div class="invite-entry">
         <input
           id="invite-code"
           bind:this={input}
